@@ -1,0 +1,104 @@
+import { Head, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/AppLayout';
+
+type SettingItem = {
+    id: number;
+    key: string;
+    value: string | null;
+    group: string;
+    type: string;
+    label: string;
+};
+
+export default function AdminSettings({
+    settings,
+}: {
+    settings: SettingItem[];
+}) {
+    const form = useForm({
+        settings: settings.map((s) => ({
+            key: s.key,
+            value: s.value ?? '',
+            label: s.label,
+            group: s.group,
+            type: s.type,
+        })),
+    });
+
+    function updateSetting(index: number, value: string) {
+        const next = [...form.data.settings];
+        next[index] = { ...next[index], value };
+        form.setData('settings', next);
+    }
+
+    function submit(e: React.FormEvent) {
+        e.preventDefault();
+        form.put('/admin/settings');
+    }
+
+    return (
+        <AppLayout
+            title="Konfigurasi Sistem"
+            subtitle="Pengaturan instansi, format nomor surat, template disposisi, dan kebijakan AI"
+        >
+            <Head title="Konfigurasi Sistem" />
+
+            <form
+                onSubmit={submit}
+                className="max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+            >
+                {form.data.settings.map((item, idx) => (
+                    <div
+                        key={item.key}
+                        className="border-b border-slate-100 pb-4 last:border-none last:pb-0"
+                    >
+                        <div className="mb-1 flex items-center justify-between">
+                            <label className="text-sm font-semibold text-slate-900">
+                                {item.label}
+                            </label>
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-500">
+                                {item.key}
+                            </span>
+                        </div>
+
+                        {item.type === 'boolean' ? (
+                            <select
+                                value={item.value}
+                                onChange={(e) =>
+                                    updateSetting(idx, e.target.value)
+                                }
+                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                            >
+                                <option value="1">Aktif (Ya)</option>
+                                <option value="0">Nonaktif (Tidak)</option>
+                            </select>
+                        ) : (
+                            <input
+                                type={
+                                    item.type === 'integer' ? 'number' : 'text'
+                                }
+                                value={item.value}
+                                onChange={(e) =>
+                                    updateSetting(idx, e.target.value)
+                                }
+                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                            />
+                        )}
+                    </div>
+                ))}
+
+                <div className="pt-2">
+                    <button
+                        type="submit"
+                        disabled={form.processing}
+                        className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                    >
+                        {form.processing
+                            ? 'Menyimpan...'
+                            : 'Simpan Konfigurasi'}
+                    </button>
+                </div>
+            </form>
+        </AppLayout>
+    );
+}

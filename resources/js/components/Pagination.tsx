@@ -1,0 +1,65 @@
+import { Link } from '@inertiajs/react';
+import type { PaginationLink } from '@/types';
+
+export function Pagination({
+    links,
+    from,
+    to,
+    total,
+}: {
+    links: PaginationLink[];
+    from: number | null;
+    to: number | null;
+    total: number;
+}) {
+    if (links.length <= 3) {
+        return null;
+    }
+
+    return (
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row">
+            <p className="text-xs text-slate-600">
+                Menampilkan{' '}
+                <span className="font-medium text-slate-900">{from ?? 0}</span>–
+                <span className="font-medium text-slate-900">{to ?? 0}</span>{' '}
+                dari <span className="font-medium text-slate-900">{total}</span>{' '}
+                data
+            </p>
+            <nav className="flex flex-wrap items-center gap-1">
+                {links.map((link, index) => {
+                    const label = link.label
+                        .replace('&laquo; Previous', 'Sebelumnya')
+                        .replace('Next &raquo;', 'Berikutnya')
+                        .replace('&laquo;', '«')
+                        .replace('&raquo;', '»');
+
+                    if (!link.url) {
+                        return (
+                            <span
+                                key={`${index}-${label}`}
+                                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-400"
+                            >
+                                {label}
+                            </span>
+                        );
+                    }
+
+                    return (
+                        <Link
+                            key={`${index}-${label}`}
+                            href={link.url}
+                            preserveScroll
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                                link.active
+                                    ? 'border-blue-600 bg-blue-600 text-white'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                        >
+                            {label}
+                        </Link>
+                    );
+                })}
+            </nav>
+        </div>
+    );
+}

@@ -1,0 +1,38 @@
+export type RoleSummary = {
+    id: number;
+    name: string;
+    slug: string;
+};
+
+export type User = {
+    id: number;
+    name: string;
+    email: string;
+    employee_id: string | null;
+    position: string | null;
+    unit: string | null;
+    phone: string | null;
+    is_active: boolean;
+    roles: RoleSummary[];
+    [key: string]: unknown;
+};
+
+export type Auth = {
+    user: User | null;
+    permissions: string[];
+};
+
+export type FlashMessages = {
+    success: string | null;
+    error: string | null;
+};
+
+export type SharedPageProps = {
+    name: string;
+    auth: Auth;
+    flash: FlashMessages;
+    features: {
+        bps_sso_enabled: boolean;
+    };
+    [key: string]: unknown;
+};

@@ -1,0 +1,176 @@
+import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { Badge } from '@/components/StatusBadge';
+import AppLayout from '@/layouts/AppLayout';
+
+type RoleItem = {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    users_count: number;
+    permission_ids: number[];
+};
+
+type PermissionItem = {
+    id: number;
+    name: string;
+    slug: string;
+    module: string;
+};
+
+export default function AdminRoles({
+    roles,
+    permissions,
+}: {
+    roles: RoleItem[];
+    permissions: PermissionItem[];
+}) {
+    const [selectedRole, setSelectedRole] = useState<RoleItem>(roles[0]);
+
+    const form = useForm({
+        name: roles[0]?.name ?? '',
+        description: roles[0]?.description ?? '',
+        permission_ids: roles[0]?.permission_ids ?? [],
+    });
+
+    function selectRole(role: RoleItem) {
+        setSelectedRole(role);
+        form.setData({
+            name: role.name,
+            description: role.description ?? '',
+            permission_ids: role.permission_ids,
+        });
+    }
+
+    function togglePermission(id: number) {
+        const exists = form.data.permission_ids.includes(id);
+        form.setData(
+            'permission_ids',
+            exists
+                ? form.data.permission_ids.filter((pid) => pid !== id)
+                : [...form.data.permission_ids, id],
+        );
+    }
+
+    const grouped = permissions.reduce<Record<string, PermissionItem[]>>(
+        (acc, perm) => {
+            if (!acc[perm.module]) {
+                acc[perm.module] = [];
+            }
+            acc[perm.module].push(perm);
+            return acc;
+        },
+        {},
+    );
+
+    function submit(e: React.FormEvent) {
+        e.preventDefault();
+        if (!selectedRole) {
+            return;
+        }
+        form.put(`/admin/roles/${selectedRole.id}`);
+    }
+
+    return (
+        <AppLayout
+            title="Role & Permission"
+            subtitle="Atur matriks hak akses per peran pengguna"
+        >
+            <Head title="Role & Permission" />
+
+            <div className="grid gap-6 lg:grid-cols-3">
+                <div className="space-y-2">
+                    {roles.map((role) => (
+                        <button
+                            key={role.id}
+                            type="button"
+                            onClick={() => selectRole(role)}
+                            className={`w-full rounded-2xl border p-4 text-left transition ${
+                                selectedRole?.id === role.id
+                                    ? 'border-blue-600 bg-blue-50/70 shadow-xs'
+                                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                            }`}
+                        >
+                            <div className="flex items-center justify-between">
+                                <span className="font-semibold text-slate-900">
+                                    {role.name}
+                                </span>
+                                <Badge variant="blue">
+                                    {role.users_count} user
+                                </Badge>
+                            </div>
+                            <p className="mt-1 text-xs text-slate-500">
+                                {role.description}
+                            </p>
+                        </button>
+                    ))}
+                </div>
+
+                {selectedRole && (
+                    <form
+                        onSubmit={submit}
+                        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h2 className="text-lg font-bold text-slate-900">
+                                    {selectedRole.name}
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                    Slug: {selectedRole.slug}
+                                </p>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={form.processing}
+                                className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                            >
+                                {form.processing
+                                    ? 'Menyimpan...'
+                                    : 'Simpan Hak Akses'}
+                            </button>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {Object.entries(grouped).map(
+                                ([moduleName, perms]) => (
+                                    <div
+                                        key={moduleName}
+                                        className="rounded-xl border border-slate-200 p-4"
+                                    >
+                                        <p className="mb-2 text-xs font-bold tracking-wider text-slate-600 uppercase">
+                                            {moduleName.replace('_', ' ')}
+                                        </p>
+                                        <div className="space-y-1.5">
+                                            {perms.map((perm) => (
+                                                <label
+                                                    key={perm.id}
+                                                    className="flex items-start gap-2 text-xs text-slate-700"
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        className="mt-0.5"
+                                                        checked={form.data.permission_ids.includes(
+                                                            perm.id,
+                                                        )}
+                                                        onChange={() =>
+                                                            togglePermission(
+                                                                perm.id,
+                                                            )
+                                                        }
+                                                    />
+                                                    <span>{perm.name}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ),
+                            )}
+                        </div>
+                    </form>
+                )}
+            </div>
+        </AppLayout>
+    );
+}
