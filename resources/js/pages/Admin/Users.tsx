@@ -1,5 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
@@ -16,6 +17,8 @@ export default function AdminUsers({
 }) {
     const [search, setSearch] = useState(filters.search);
     const [editing, setEditing] = useState<User | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const form = useForm({
         name: '',
@@ -173,17 +176,9 @@ export default function AdminUsers({
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    if (
-                                                        confirm(
-                                                            `Hapus pengguna ${u.name}?`,
-                                                        )
-                                                    ) {
-                                                        router.delete(
-                                                            `/admin/users/${u.id}`,
-                                                        );
-                                                    }
-                                                }}
+                                                onClick={() =>
+                                                    setDeleteTarget(u)
+                                                }
                                                 className="text-xs font-semibold text-rose-600 hover:underline"
                                             >
                                                 Hapus
@@ -389,6 +384,31 @@ export default function AdminUsers({
                     </div>
                 </form>
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Pengguna"
+                itemName={
+                    deleteTarget
+                        ? `${deleteTarget.name} (${deleteTarget.email})`
+                        : null
+                }
+                description="Akun pengguna ini akan dihapus dari sistem dan tidak dapat masuk lagi."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(`/admin/users/${deleteTarget.id}`, {
+                        onFinish: () => {
+                            setDeleting(false);
+                            setDeleteTarget(null);
+                        },
+                    });
+                }}
+            />
         </AppLayout>
     );
 }

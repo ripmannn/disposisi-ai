@@ -1,4 +1,4 @@
-import { Head, Link, useForm, useHttp } from '@inertiajs/react';
+import { Head, useForm, useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import AppLayout from '@/layouts/AppLayout';
 import type { Classification, LetterLevel, ManuscriptType } from '@/types';
@@ -84,14 +84,7 @@ export default function OutgoingLettersCreate({
         <AppLayout
             title="Buat Surat Keluar & Ambil Nomor"
             subtitle="Nomor surat digenerate otomatis dan dikunci secara atomik saat disimpan"
-            actions={
-                <Link
-                    href="/outgoing-letters"
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-                >
-                    Kembali
-                </Link>
-            }
+            backHref="/outgoing-letters"
         >
             <Head title="Buat Surat Keluar" />
 

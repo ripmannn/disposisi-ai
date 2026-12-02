@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
@@ -16,6 +17,10 @@ export default function Classifications({
     const canManage = auth.permissions.includes('master.manage');
     const [search, setSearch] = useState(filters.search);
     const [editing, setEditing] = useState<Classification | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<Classification | null>(
+        null,
+    );
+    const [deleting, setDeleting] = useState(false);
 
     const form = useForm({
         code: '',
@@ -155,17 +160,9 @@ export default function Classifications({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                `Hapus klasifikasi ${item.code}?`,
-                                                            )
-                                                        ) {
-                                                            router.delete(
-                                                                `/master/classifications/${item.id}`,
-                                                            );
-                                                        }
-                                                    }}
+                                                    onClick={() =>
+                                                        setDeleteTarget(item)
+                                                    }
                                                     className="text-xs font-semibold text-rose-600 hover:underline"
                                                 >
                                                     Hapus
@@ -273,6 +270,34 @@ export default function Classifications({
                     </form>
                 )}
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Klasifikasi Arsip"
+                itemName={
+                    deleteTarget
+                        ? `${deleteTarget.code} — ${deleteTarget.name}`
+                        : null
+                }
+                description="Klasifikasi ini hanya dapat dihapus jika belum digunakan oleh surat keluar."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(
+                        `/master/classifications/${deleteTarget.id}`,
+                        {
+                            onFinish: () => {
+                                setDeleting(false);
+                                setDeleteTarget(null);
+                            },
+                        },
+                    );
+                }}
+            />
         </AppLayout>
     );
 }

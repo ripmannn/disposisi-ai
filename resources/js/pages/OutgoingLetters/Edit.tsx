@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import type { OutgoingLetter } from '@/types';
 
@@ -8,6 +8,7 @@ export default function OutgoingLettersEdit({
     letter: OutgoingLetter;
 }) {
     const form = useForm<{
+        _method: 'put';
         letter_number: string;
         letter_date: string;
         recipient: string;
@@ -15,6 +16,7 @@ export default function OutgoingLettersEdit({
         notes: string;
         file: File | null;
     }>({
+        _method: 'put',
         letter_number: letter.letter_number,
         letter_date: letter.letter_date,
         recipient: letter.recipient,
@@ -25,20 +27,13 @@ export default function OutgoingLettersEdit({
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        form.put(`/outgoing-letters/${letter.id}`, { forceFormData: true });
+        form.post(`/outgoing-letters/${letter.id}`, { forceFormData: true });
     }
 
     return (
         <AppLayout
             title={`Ubah Surat Keluar: ${letter.letter_number}`}
-            actions={
-                <Link
-                    href={`/outgoing-letters/${letter.id}`}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-                >
-                    Kembali
-                </Link>
-            }
+            backHref={`/outgoing-letters/${letter.id}`}
         >
             <Head title="Ubah Surat Keluar" />
 

@@ -84,3 +84,70 @@ test('user factory role and sso states create valid users', function () {
         ->and($pegawai->sso_subject)->toBe('bps-sub-001')
         ->and($pegawai->employee_id)->not->toBeNull();
 });
+
+test('admin and super admin can edit employee data while pegawai and pimpinan cannot', function () {
+    $superAdmin = User::factory()->superAdmin()->create();
+    $admin = User::factory()->admin()->create();
+    $pimpinan = User::factory()->pimpinan()->create();
+    $pegawai = User::factory()->pegawai()->create();
+    $target = User::factory()->pegawai()->create([
+        'name' => 'Pegawai Lama',
+        'position' => 'Staf Awal',
+    ]);
+
+    $this->actingAs($pegawai)
+        ->put("/master/employees/{$target->id}", [
+            'name' => 'Diubah Pegawai',
+            'email' => $target->email,
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($pimpinan)
+        ->put("/master/employees/{$target->id}", [
+            'name' => 'Diubah Pimpinan',
+            'email' => $target->email,
+        ])
+        ->assertForbidden();
+
+    // Admin cannot modify Super Admin account.
+    $this->actingAs($admin)
+        ->put("/master/employees/{$superAdmin->id}", [
+            'name' => 'Diubah Admin',
+            'email' => $superAdmin->email,
+        ])
+        ->assertForbidden();
+
+    // Admin can update regular employee.
+    $this->actingAs($admin)
+        ->put("/master/employees/{$target->id}", [
+            'name' => 'Pegawai Baru',
+            'email' => $target->email,
+            'employee_id' => '199501012020011009',
+            'position' => 'Arsiparis Ahli Pertama',
+            'unit' => 'Bagian Tata Usaha Sestama',
+            'phone' => '08123456789',
+            'is_active' => true,
+        ])
+        ->assertRedirect();
+
+    expect($target->fresh()?->name)->toBe('Pegawai Baru')
+        ->and($target->fresh()?->position)->toBe('Arsiparis Ahli Pertama');
+
+    // Super Admin can also update employee (including admin).
+    $this->actingAs($superAdmin)
+        ->put("/master/employees/{$target->id}", [
+            'name' => 'Pegawai Final',
+            'email' => $target->email,
+            'is_active' => false,
+        ])
+        ->assertRedirect();
+
+    expect($target->fresh()?->name)->toBe('Pegawai Final')
+        ->and($target->fresh()?->is_active)->toBeFalse();
+
+    $this->assertDatabaseHas('activity_logs', [
+        'action' => 'update',
+        'module' => 'employees',
+        'record_id' => $target->id,
+    ]);
+});

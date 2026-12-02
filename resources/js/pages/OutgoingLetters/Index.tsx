@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
@@ -30,6 +31,7 @@ export default function OutgoingLettersIndex({
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canCreate = auth.permissions.includes('outgoing_letters.create');
+    const canEdit = auth.permissions.includes('outgoing_letters.update');
     const canExport = auth.permissions.includes(
         'outgoing_letters.import_export',
     );
@@ -42,6 +44,10 @@ export default function OutgoingLettersIndex({
     const [manuscriptTypeId, setManuscriptTypeId] = useState(
         String(filters.manuscript_type_id),
     );
+    const [deleteTarget, setDeleteTarget] = useState<OutgoingLetter | null>(
+        null,
+    );
+    const [deleting, setDeleting] = useState(false);
 
     function applyFilters() {
         router.get(
@@ -82,19 +88,19 @@ export default function OutgoingLettersIndex({
         >
             <Head title="Surat Keluar" />
 
-            <div className="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-4">
+            <div className="mb-4 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
                 <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
                     placeholder="Cari nomor surat, tujuan, perihal..."
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
                 <select
                     value={manuscriptTypeId}
                     onChange={(e) => setManuscriptTypeId(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 >
                     <option value="">Semua Jenis Naskah</option>
                     {manuscriptTypes.map((m) => (
@@ -106,7 +112,7 @@ export default function OutgoingLettersIndex({
                 <select
                     value={classificationId}
                     onChange={(e) => setClassificationId(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 >
                     <option value="">Semua Klasifikasi</option>
                     {classifications.map((c) => (
@@ -118,7 +124,7 @@ export default function OutgoingLettersIndex({
                 <button
                     type="button"
                     onClick={applyFilters}
-                    className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+                    className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
                 >
                     Filter
                 </button>
@@ -160,11 +166,11 @@ export default function OutgoingLettersIndex({
                                         <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
                                             {letter.letter_date}
                                         </td>
-                                        <td className="px-4 py-3">
-                                            <p className="font-medium text-slate-900">
+                                        <td className="max-w-[220px] px-4 py-3">
+                                            <p className="truncate font-medium text-slate-900">
                                                 {letter.recipient}
                                             </p>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="truncate text-xs text-slate-500">
                                                 {letter.subject}
                                             </p>
                                         </td>
@@ -184,34 +190,28 @@ export default function OutgoingLettersIndex({
                                                 </Badge>
                                             </div>
                                         </td>
-                                        <td className="space-x-2 px-4 py-3 text-right whitespace-nowrap">
+                                        <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">
                                             <Link
                                                 href={`/outgoing-letters/${letter.id}`}
-                                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                                className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                                             >
                                                 Detail
                                             </Link>
-                                            <Link
-                                                href={`/outgoing-letters/${letter.id}/edit`}
-                                                className="text-xs font-semibold text-slate-700 hover:underline"
-                                            >
-                                                Ubah
-                                            </Link>
+                                            {canEdit && (
+                                                <Link
+                                                    href={`/outgoing-letters/${letter.id}/edit`}
+                                                    className="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                                >
+                                                    Ubah
+                                                </Link>
+                                            )}
                                             {canDelete && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                `Hapus surat keluar ${letter.letter_number}?`,
-                                                            )
-                                                        ) {
-                                                            router.delete(
-                                                                `/outgoing-letters/${letter.id}`,
-                                                            );
-                                                        }
-                                                    }}
-                                                    className="text-xs font-semibold text-rose-600 hover:underline"
+                                                    onClick={() =>
+                                                        setDeleteTarget(letter)
+                                                    }
+                                                    className="inline-flex rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                                                 >
                                                     Hapus
                                                 </button>
@@ -230,6 +230,31 @@ export default function OutgoingLettersIndex({
                     total={letters.total}
                 />
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Surat Keluar"
+                itemName={
+                    deleteTarget
+                        ? `${deleteTarget.letter_number} — ${deleteTarget.subject}`
+                        : null
+                }
+                description="Surat keluar yang dihapus akan dipindahkan ke arsip terhapus (soft delete)."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(`/outgoing-letters/${deleteTarget.id}`, {
+                        onFinish: () => {
+                            setDeleting(false);
+                            setDeleteTarget(null);
+                        },
+                    });
+                }}
+            />
         </AppLayout>
     );
 }

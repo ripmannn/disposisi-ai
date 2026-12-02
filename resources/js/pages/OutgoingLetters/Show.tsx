@@ -15,23 +15,16 @@ export default function OutgoingLettersShow({
         <AppLayout
             title={`Surat Keluar ${letter.letter_number}`}
             subtitle={letter.subject}
+            backHref="/outgoing-letters"
             actions={
-                <div className="flex gap-2">
-                    {canEdit && (
-                        <Link
-                            href={`/outgoing-letters/${letter.id}/edit`}
-                            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-                        >
-                            Ubah
-                        </Link>
-                    )}
+                canEdit ? (
                     <Link
-                        href="/outgoing-letters"
-                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                        href={`/outgoing-letters/${letter.id}/edit`}
+                        className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
                     >
-                        Kembali
+                        Ubah
                     </Link>
-                </div>
+                ) : undefined
             }
         >
             <Head title={letter.letter_number} />

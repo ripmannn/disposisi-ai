@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import type { IncomingLetter } from '@/types';
 
@@ -9,25 +9,36 @@ type EmployeeOption = {
     unit: string | null;
 };
 
+type DispositionActionOption = {
+    number: number;
+    label: string;
+};
+
 export default function DispositionsCreate({
     incomingLetters,
     employees,
     selectedLetterId,
+    dispositionActions,
 }: {
     incomingLetters: IncomingLetter[];
     employees: EmployeeOption[];
     selectedLetterId: number | null;
+    dispositionActions: DispositionActionOption[];
 }) {
     const form = useForm<{
         incoming_letter_id: string | number;
         instruction: string;
+        actions: number[];
         notes: string;
+        attachment_info: string;
         due_date: string;
         recipient_ids: number[];
     }>({
         incoming_letter_id: selectedLetterId ?? incomingLetters[0]?.id ?? '',
         instruction: '',
+        actions: [],
         notes: '',
+        attachment_info: '',
         due_date: '',
         recipient_ids: [],
     });
@@ -42,6 +53,16 @@ export default function DispositionsCreate({
         );
     }
 
+    function toggleAction(num: number) {
+        const exists = form.data.actions.includes(num);
+        form.setData(
+            'actions',
+            exists
+                ? form.data.actions.filter((n) => n !== num)
+                : [...form.data.actions, num],
+        );
+    }
+
     function submit(e: React.FormEvent) {
         e.preventDefault();
         form.post('/dispositions');
@@ -51,20 +72,13 @@ export default function DispositionsCreate({
         <AppLayout
             title="Buat Disposisi Baru"
             subtitle="Hanya surat masuk berstatus final yang dapat diteruskan melalui disposisi"
-            actions={
-                <Link
-                    href="/dispositions"
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-                >
-                    Kembali
-                </Link>
-            }
+            backHref="/dispositions"
         >
             <Head title="Buat Disposisi" />
 
             <form
                 onSubmit={submit}
-                className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                className="mx-auto max-w-4xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
             >
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
@@ -95,6 +109,35 @@ export default function DispositionsCreate({
                             {form.errors.incoming_letter_id}
                         </p>
                     )}
+                </div>
+
+                <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                        Pilihan Disposisi (Sesuai Lembar Disposisi 1–20)
+                    </label>
+                    <div className="grid gap-1.5 rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {dispositionActions.map((act) => (
+                            <label
+                                key={act.number}
+                                className="flex items-start gap-2 rounded-lg p-1 text-xs text-slate-700 hover:bg-slate-50"
+                            >
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5"
+                                    checked={form.data.actions.includes(
+                                        act.number,
+                                    )}
+                                    onChange={() => toggleAction(act.number)}
+                                />
+                                <span>
+                                    <span className="font-semibold text-slate-900">
+                                        {act.number}.
+                                    </span>{' '}
+                                    {act.label}
+                                </span>
+                            </label>
+                        ))}
+                    </div>
                 </div>
 
                 <div>
@@ -137,7 +180,7 @@ export default function DispositionsCreate({
 
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Isi Disposisi / Arahan Pimpinan
+                        Catatan / Arahan Pimpinan
                     </label>
                     <textarea
                         rows={4}
@@ -146,7 +189,7 @@ export default function DispositionsCreate({
                         onChange={(e) =>
                             form.setData('instruction', e.target.value)
                         }
-                        placeholder="Tuliskan arahan tindak lanjut..."
+                        placeholder="Tuliskan catatan atau arahan tindak lanjut..."
                         className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                     {form.errors.instruction && (
@@ -156,10 +199,10 @@ export default function DispositionsCreate({
                     )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
-                            Batas Waktu Tindak Lanjut
+                            Tgl. Penyelesaian
                         </label>
                         <input
                             type="date"
@@ -167,6 +210,20 @@ export default function DispositionsCreate({
                             onChange={(e) =>
                                 form.setData('due_date', e.target.value)
                             }
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                        />
+                    </div>
+                    <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700">
+                            Lampiran (Opsional)
+                        </label>
+                        <input
+                            type="text"
+                            value={form.data.attachment_info}
+                            onChange={(e) =>
+                                form.setData('attachment_info', e.target.value)
+                            }
+                            placeholder="Contoh: 1 berkas / 2 lembar"
                             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                         />
                     </div>

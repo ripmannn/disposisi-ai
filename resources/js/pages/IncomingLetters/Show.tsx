@@ -23,6 +23,7 @@ export default function IncomingLettersShow({
         <AppLayout
             title={`Surat Masuk ${letter.agenda_number ?? ''}`}
             subtitle={letter.subject ?? 'Detail dokumen surat masuk'}
+            backHref="/incoming-letters"
             actions={
                 <div className="flex flex-wrap items-center gap-2">
                     {canDisposition && (
@@ -36,19 +37,13 @@ export default function IncomingLettersShow({
                     {canEdit && (
                         <Link
                             href={`/incoming-letters/${letter.id}/edit`}
-                            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                            className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
                         >
                             {letter.status === 'draft'
                                 ? 'Review & Verifikasi'
                                 : 'Ubah'}
                         </Link>
                     )}
-                    <Link
-                        href="/incoming-letters"
-                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-                    >
-                        Kembali
-                    </Link>
                 </div>
             }
         >

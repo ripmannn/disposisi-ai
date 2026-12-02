@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type { ManuscriptType, SharedPageProps } from '@/types';
@@ -12,6 +13,10 @@ export default function ManuscriptTypes({
     const { auth } = usePage<SharedPageProps>().props;
     const canManage = auth.permissions.includes('master.manage');
     const [editing, setEditing] = useState<ManuscriptType | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<ManuscriptType | null>(
+        null,
+    );
+    const [deleting, setDeleting] = useState(false);
     const form = useForm({ code: '', name: '', is_active: true });
 
     function submit(e: React.FormEvent) {
@@ -96,17 +101,9 @@ export default function ManuscriptTypes({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                `Hapus jenis naskah ${item.name}?`,
-                                                            )
-                                                        ) {
-                                                            router.delete(
-                                                                `/master/manuscript-types/${item.id}`,
-                                                            );
-                                                        }
-                                                    }}
+                                                    onClick={() =>
+                                                        setDeleteTarget(item)
+                                                    }
                                                     className="text-xs font-semibold text-rose-600 hover:underline"
                                                 >
                                                     Hapus
@@ -197,6 +194,34 @@ export default function ManuscriptTypes({
                     </form>
                 )}
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Jenis Naskah"
+                itemName={
+                    deleteTarget
+                        ? `${deleteTarget.code} — ${deleteTarget.name}`
+                        : null
+                }
+                description="Jenis naskah hanya dapat dihapus jika belum digunakan oleh surat keluar."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(
+                        `/master/manuscript-types/${deleteTarget.id}`,
+                        {
+                            onFinish: () => {
+                                setDeleting(false);
+                                setDeleteTarget(null);
+                            },
+                        },
+                    );
+                }}
+            />
         </AppLayout>
     );
 }

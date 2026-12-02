@@ -33,7 +33,8 @@ class DispositionPolicy
 
     public function update(User $user, Disposition $disposition): bool
     {
-        return $user->hasPermission('dispositions.update');
+        return ($user->isSuperAdmin() || $user->hasRole('admin') || $user->hasRole('pimpinan'))
+            && $user->hasPermission('dispositions.update');
     }
 
     public function respond(User $user, Disposition $disposition): bool

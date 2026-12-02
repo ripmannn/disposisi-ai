@@ -1,5 +1,6 @@
 import { Head, Link, useHttp } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { IconSparkles } from '@/components/Icons';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
@@ -22,6 +23,10 @@ export default function AiAssistantIndex({
         useState<AiConversationItem[]>(initialConversations);
     const [activeConversation, setActiveConversation] =
         useState<AiConversationItem | null>(initialConversations[0] ?? null);
+    const [deleteTarget, setDeleteTarget] = useState<AiConversationItem | null>(
+        null,
+    );
+    const [deleting, setDeleting] = useState(false);
 
     const chatHttp = useHttp<{
         question: string;
@@ -150,7 +155,7 @@ export default function AiAssistantIndex({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => void deleteConv(conv.id)}
+                                        onClick={() => setDeleteTarget(conv)}
                                         className="ml-2 hidden text-[10px] text-rose-600 group-hover:inline"
                                     >
                                         Hapus
@@ -263,6 +268,25 @@ export default function AiAssistantIndex({
                     </form>
                 </div>
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Riwayat Percakapan"
+                itemName={deleteTarget ? deleteTarget.title : null}
+                description="Percakapan beserta riwayat pesan AI ini akan dihapus permanen."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    void deleteConv(deleteTarget.id).finally(() => {
+                        setDeleting(false);
+                        setDeleteTarget(null);
+                    });
+                }}
+            />
         </AppLayout>
     );
 }

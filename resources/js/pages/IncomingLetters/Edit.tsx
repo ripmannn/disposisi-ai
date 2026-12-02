@@ -120,6 +120,7 @@ export default function IncomingLettersEdit({
                     : `Ubah Surat: ${letter.agenda_number}`
             }
             subtitle="Periksa hasil ekstraksi AI dan pastikan metadata akurat sebelum verifikasi final"
+            backHref={`/incoming-letters/${letter.id}`}
             actions={
                 <div className="flex items-center gap-2">
                     <LetterStatusBadge status={letter.status} />

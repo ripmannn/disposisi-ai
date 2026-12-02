@@ -5,6 +5,8 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -114,6 +116,22 @@ class User extends Authenticatable
     public function aiConversations(): HasMany
     {
         return $this->hasMany(AiConversation::class, 'user_id');
+    }
+
+    /**
+     * Scope active Biro SDM Ketua Tim (role: pimpinan) used in disposition routing.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    #[Scope]
+    protected function ketuaTeams(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->where('unit', 'Biro Sumber Daya Manusia')
+            ->whereHas('roles', static fn (Builder $roleQuery): Builder => $roleQuery->where('slug', 'pimpinan'))
+            ->orderBy('id');
     }
 
     public function hasRole(string $slug): bool

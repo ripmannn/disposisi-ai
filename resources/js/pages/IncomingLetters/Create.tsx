@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { IconSparkles } from '@/components/Icons';
 import AppLayout from '@/layouts/AppLayout';
 
@@ -58,14 +58,7 @@ export default function IncomingLettersCreate({
         <AppLayout
             title="Tambah Surat Masuk"
             subtitle="Pilih input manual atau unggah dokumen untuk ekstraksi metadata AI (Draft)"
-            actions={
-                <Link
-                    href="/incoming-letters"
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-                >
-                    Kembali
-                </Link>
-            }
+            backHref="/incoming-letters"
         >
             <Head title="Tambah Surat Masuk" />
 

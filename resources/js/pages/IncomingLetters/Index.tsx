@@ -1,5 +1,6 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import {
     ExtractionStatusBadge,
@@ -29,6 +30,7 @@ export default function IncomingLettersIndex({
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canCreate = auth.permissions.includes('incoming_letters.create');
+    const canEdit = auth.permissions.includes('incoming_letters.update');
     const canImportExport = auth.permissions.includes(
         'incoming_letters.import_export',
     );
@@ -41,6 +43,10 @@ export default function IncomingLettersIndex({
     const [dateTo, setDateTo] = useState(filters.date_to);
     const [showImport, setShowImport] = useState(false);
     const [importMessage, setImportMessage] = useState<string | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<IncomingLetter | null>(
+        null,
+    );
+    const [deleting, setDeleting] = useState(false);
 
     const importHttp = useHttp<{ file: File | null }>({ file: null });
 
@@ -50,6 +56,15 @@ export default function IncomingLettersIndex({
             { search, urgency, status, date_from: dateFrom, date_to: dateTo },
             { preserveState: true },
         );
+    }
+
+    function resetFilters() {
+        setSearch('');
+        setUrgency('');
+        setStatus('');
+        setDateFrom('');
+        setDateTo('');
+        router.get('/incoming-letters', {}, { preserveState: true });
     }
 
     function submitImport(e: React.FormEvent) {
@@ -140,19 +155,19 @@ export default function IncomingLettersIndex({
                 </form>
             )}
 
-            <div className="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-6">
+            <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-12">
                 <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
                     placeholder="Cari no. agenda, no. surat, pengirim, perihal..."
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 lg:col-span-6"
                 />
                 <select
                     value={urgency}
                     onChange={(e) => setUrgency(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm lg:col-span-3"
                 >
                     <option value="">Semua Urgensi</option>
                     {urgencyOptions.map((u) => (
@@ -164,7 +179,7 @@ export default function IncomingLettersIndex({
                 <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm lg:col-span-3"
                 >
                     <option value="">Semua Status</option>
                     {statusOptions.map((s) => (
@@ -173,29 +188,50 @@ export default function IncomingLettersIndex({
                         </option>
                     ))}
                 </select>
-                <div className="flex gap-1.5">
+                <div className="flex min-w-0 items-center gap-2 lg:col-span-4">
+                    <span className="shrink-0 text-xs font-medium text-slate-500">
+                        Dari
+                    </span>
                     <input
                         type="date"
                         value={dateFrom}
                         onChange={(e) => setDateFrom(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                        className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs"
                         title="Dari tanggal"
+                        aria-label="Dari tanggal"
                     />
+                </div>
+                <div className="flex min-w-0 items-center gap-2 lg:col-span-4">
+                    <span className="shrink-0 text-xs font-medium text-slate-500">
+                        Sampai
+                    </span>
                     <input
                         type="date"
                         value={dateTo}
                         onChange={(e) => setDateTo(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                        className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs"
                         title="Sampai tanggal"
+                        aria-label="Sampai tanggal"
                     />
                 </div>
-                <button
-                    type="button"
-                    onClick={applyFilters}
-                    className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-                >
-                    Terapkan Filter
-                </button>
+                <div className="flex min-w-0 items-center justify-end gap-2 sm:col-span-2 lg:col-span-4">
+                    {(search || urgency || status || dateFrom || dateTo) && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                            Reset
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={applyFilters}
+                        className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:w-auto lg:flex-1"
+                    >
+                        Terapkan Filter
+                    </button>
+                </div>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -234,16 +270,16 @@ export default function IncomingLettersIndex({
                                         <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-blue-800">
                                             {letter.agenda_number ?? '-'}
                                         </td>
-                                        <td className="px-4 py-3">
-                                            <p className="font-medium text-slate-900">
+                                        <td className="max-w-[180px] px-4 py-3">
+                                            <p className="truncate font-medium text-slate-900">
                                                 {letter.sender ??
                                                     '(Belum diisi)'}
                                             </p>
-                                            <p className="text-xs text-slate-500">
+                                            <p className="truncate text-xs text-slate-500">
                                                 {letter.letter_number ?? '-'}
                                             </p>
                                         </td>
-                                        <td className="max-w-xs px-4 py-3">
+                                        <td className="max-w-[200px] px-4 py-3">
                                             <p className="truncate font-medium text-slate-800">
                                                 {letter.subject ??
                                                     '(Menunggu review draft)'}
@@ -269,36 +305,30 @@ export default function IncomingLettersIndex({
                                                 />
                                             </div>
                                         </td>
-                                        <td className="space-x-2 px-4 py-3 text-right whitespace-nowrap">
+                                        <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">
                                             <Link
                                                 href={`/incoming-letters/${letter.id}`}
-                                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                                className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                                             >
                                                 Detail
                                             </Link>
-                                            <Link
-                                                href={`/incoming-letters/${letter.id}/edit`}
-                                                className="text-xs font-semibold text-slate-700 hover:underline"
-                                            >
-                                                {letter.status === 'draft'
-                                                    ? 'Review'
-                                                    : 'Ubah'}
-                                            </Link>
+                                            {canEdit && (
+                                                <Link
+                                                    href={`/incoming-letters/${letter.id}/edit`}
+                                                    className="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                                >
+                                                    {letter.status === 'draft'
+                                                        ? 'Review'
+                                                        : 'Ubah'}
+                                                </Link>
+                                            )}
                                             {canDelete && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                `Hapus surat ${letter.agenda_number ?? letter.id}?`,
-                                                            )
-                                                        ) {
-                                                            router.delete(
-                                                                `/incoming-letters/${letter.id}`,
-                                                            );
-                                                        }
-                                                    }}
-                                                    className="text-xs font-semibold text-rose-600 hover:underline"
+                                                    onClick={() =>
+                                                        setDeleteTarget(letter)
+                                                    }
+                                                    className="inline-flex rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                                                 >
                                                     Hapus
                                                 </button>
@@ -317,6 +347,31 @@ export default function IncomingLettersIndex({
                     total={letters.total}
                 />
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Surat Masuk"
+                itemName={
+                    deleteTarget
+                        ? `${deleteTarget.agenda_number ?? `#${deleteTarget.id}`} — ${deleteTarget.subject ?? '(Tanpa Perihal)'}`
+                        : null
+                }
+                description="Surat masuk yang dihapus akan dipindahkan ke arsip terhapus (soft delete)."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(`/incoming-letters/${deleteTarget.id}`, {
+                        onFinish: () => {
+                            setDeleting(false);
+                            setDeleteTarget(null);
+                        },
+                    });
+                }}
+            />
         </AppLayout>
     );
 }

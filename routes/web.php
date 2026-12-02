@@ -66,7 +66,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->name('outgoing-letters.preview');
 
     // Disposisi
-    Route::resource('dispositions', DispositionController::class)->except(['edit', 'update']);
+    Route::resource('dispositions', DispositionController::class);
     Route::patch('/dispositions/{disposition}/status', [DispositionController::class, 'updateStatus'])
         ->name('dispositions.status');
 
@@ -109,6 +109,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->middleware('permission:master.manage')->name('letter-levels.destroy');
 
         Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::put('/employees/{employee}', [EmployeeController::class, 'update'])
+            ->middleware('permission:master.manage')->name('employees.update');
     });
 
     // Administrator

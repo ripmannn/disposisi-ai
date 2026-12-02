@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type { EventItem, SharedPageProps } from '@/types';
@@ -35,6 +36,8 @@ export default function EventsIndex({
     const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
     const [draggingEvent, setDraggingEvent] = useState<EventItem | null>(null);
     const [filterType, setFilterType] = useState(filters.event_type);
+    const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const form = useForm({
         title: '',
@@ -460,25 +463,9 @@ export default function EventsIndex({
                                 {editingEvent && canDelete && (
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            if (
-                                                confirm(
-                                                    `Hapus agenda "${editingEvent.title}"?`,
-                                                )
-                                            ) {
-                                                router.delete(
-                                                    `/events/${editingEvent.id}`,
-                                                    {
-                                                        onSuccess: () => {
-                                                            setEditingEvent(
-                                                                null,
-                                                            );
-                                                            form.reset();
-                                                        },
-                                                    },
-                                                );
-                                            }
-                                        }}
+                                        onClick={() =>
+                                            setDeleteTarget(editingEvent)
+                                        }
                                         className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
                                     >
                                         Hapus
@@ -530,6 +517,31 @@ export default function EventsIndex({
                     )}
                 </div>
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Agenda Kegiatan"
+                itemName={deleteTarget ? deleteTarget.title : null}
+                description="Agenda kegiatan ini akan dihapus dari kalender Sestama."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(`/events/${deleteTarget.id}`, {
+                        onSuccess: () => {
+                            setEditingEvent(null);
+                            form.reset();
+                        },
+                        onFinish: () => {
+                            setDeleting(false);
+                            setDeleteTarget(null);
+                        },
+                    });
+                }}
+            />
         </AppLayout>
     );
 }

@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type { LetterLevel, SharedPageProps } from '@/types';
@@ -12,6 +13,8 @@ export default function LetterLevels({
     const { auth } = usePage<SharedPageProps>().props;
     const canManage = auth.permissions.includes('master.manage');
     const [editing, setEditing] = useState<LetterLevel | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<LetterLevel | null>(null);
+    const [deleting, setDeleting] = useState(false);
     const form = useForm({ code: '', name: '', is_active: true });
 
     function submit(e: React.FormEvent) {
@@ -94,17 +97,9 @@ export default function LetterLevels({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                `Hapus tingkatan ${item.name}?`,
-                                                            )
-                                                        ) {
-                                                            router.delete(
-                                                                `/master/letter-levels/${item.id}`,
-                                                            );
-                                                        }
-                                                    }}
+                                                    onClick={() =>
+                                                        setDeleteTarget(item)
+                                                    }
                                                     className="text-xs font-semibold text-rose-600 hover:underline"
                                                 >
                                                     Hapus
@@ -195,6 +190,31 @@ export default function LetterLevels({
                     </form>
                 )}
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Tingkatan Surat"
+                itemName={
+                    deleteTarget
+                        ? `${deleteTarget.code} — ${deleteTarget.name}`
+                        : null
+                }
+                description="Tingkatan surat hanya dapat dihapus jika belum digunakan oleh surat keluar."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(`/master/letter-levels/${deleteTarget.id}`, {
+                        onFinish: () => {
+                            setDeleting(false);
+                            setDeleteTarget(null);
+                        },
+                    });
+                }}
+            />
         </AppLayout>
     );
 }

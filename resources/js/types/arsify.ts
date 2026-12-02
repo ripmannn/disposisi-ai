@@ -117,7 +117,9 @@ export type Disposition = {
     incoming_letter_id: number;
     disposition_number: string;
     instruction: string;
+    actions?: number[] | null;
     notes: string | null;
+    attachment_info?: string | null;
     document_path: string | null;
     status: 'pending' | 'in_progress' | 'completed';
     due_date: string | null;

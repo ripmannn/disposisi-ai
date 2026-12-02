@@ -1,9 +1,10 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { IconSparkles } from '@/components/Icons';
+import { useState } from 'react';
 import type { SharedPageProps } from '@/types';
 
 export default function Login({ status }: { status?: string | null }) {
     const { features } = usePage<SharedPageProps>().props;
+    const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors } = useForm({
         email: '',
         password: '',
@@ -21,15 +22,19 @@ export default function Login({ status }: { status?: string | null }) {
             <div className="flex min-h-screen flex-col justify-center bg-gradient-to-br from-slate-50 via-blue-50/60 to-slate-100 px-4 py-12 sm:px-6 lg:px-8">
                 <div className="mx-auto w-full max-w-md">
                     <div className="mb-8 flex flex-col items-center text-center">
-                        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0C244B] to-blue-600 text-white shadow-lg shadow-blue-900/20">
-                            <IconSparkles className="h-7 w-7" />
+                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-white p-2.5 shadow-md ring-1 ring-slate-200">
+                            <img
+                                src="/images/logo.png"
+                                alt="Logo ARSIFY AI"
+                                className="h-full w-full object-contain"
+                            />
                         </div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                             ARSIFY AI
                         </h1>
                         <p className="mt-1 text-sm text-slate-600">
                             Portal Administrasi Kesekretariatan Berbasis AI —
-                            Sestama
+                            Biro Sumber Daya Manusia
                         </p>
                     </div>
 
@@ -82,16 +87,57 @@ export default function Login({ status }: { status?: string | null }) {
                                         Lupa kata sandi?
                                     </Link>
                                 </div>
-                                <input
-                                    id="password"
-                                    type="password"
-                                    required
-                                    value={data.password}
-                                    onChange={(e) =>
-                                        setData('password', e.target.value)
-                                    }
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        required
+                                        value={data.password}
+                                        onChange={(e) =>
+                                            setData('password', e.target.value)
+                                        }
+                                        placeholder="********"
+                                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-11 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setShowPassword(!showPassword)
+                                        }
+                                        aria-label={
+                                            showPassword
+                                                ? 'Sembunyikan kata sandi'
+                                                : 'Tampilkan kata sandi'
+                                        }
+                                        aria-pressed={showPassword}
+                                        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700"
+                                    >
+                                        <svg
+                                            aria-hidden="true"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth={1.8}
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            className="h-5 w-5"
+                                        >
+                                            {showPassword ? (
+                                                <>
+                                                    <path d="M3 3l18 18" />
+                                                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                                                    <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c5 0 8.3 4.5 9 7-.3 1-1 2.1-2 3.2" />
+                                                    <path d="M6.2 6.2C3.9 7.7 2.4 10 2 12c.7 2.5 4 7 10 7a10.7 10.7 0 0 0 3-.4" />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+                                                    <circle cx="12" cy="12" r="3" />
+                                                </>
+                                            )}
+                                        </svg>
+                                    </button>
+                                </div>
                                 {errors.password && (
                                     <p className="mt-1 text-xs text-rose-600">
                                         {errors.password}

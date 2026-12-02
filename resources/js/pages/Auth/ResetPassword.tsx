@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 export default function ResetPassword({
     token,
@@ -91,6 +91,15 @@ export default function ResetPassword({
                             {processing ? 'Menyimpan...' : 'Simpan Kata Sandi'}
                         </button>
                     </form>
+
+                    <div className="mt-4 text-center">
+                        <Link
+                            href="/login"
+                            className="text-sm font-medium text-blue-700 hover:underline"
+                        >
+                            Kembali ke halaman login
+                        </Link>
+                    </div>
                 </div>
             </div>
         </>

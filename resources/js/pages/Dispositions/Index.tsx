@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import { DispositionStatusBadge, UrgencyBadge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
@@ -15,11 +16,22 @@ export default function DispositionsIndex({
     statusOptions: string[];
 }) {
     const { auth } = usePage<SharedPageProps>().props;
+    const canEditRole =
+        auth.user?.roles.some(
+            (r) =>
+                r.slug === 'super_admin' ||
+                r.slug === 'admin' ||
+                r.slug === 'pimpinan',
+        ) ?? false;
     const canCreate = auth.permissions.includes('dispositions.create');
+    const canEdit =
+        canEditRole && auth.permissions.includes('dispositions.update');
     const canDelete = auth.permissions.includes('dispositions.delete');
 
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status);
+    const [deleteTarget, setDeleteTarget] = useState<Disposition | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     function applyFilters() {
         router.get(
@@ -150,28 +162,28 @@ export default function DispositionsIndex({
                                                 status={disp.status}
                                             />
                                         </td>
-                                        <td className="space-x-2 px-4 py-3 text-right whitespace-nowrap">
+                                        <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">
                                             <Link
                                                 href={`/dispositions/${disp.id}`}
-                                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                                className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                                             >
                                                 Detail / DOCX
                                             </Link>
+                                            {canEdit && (
+                                                <Link
+                                                    href={`/dispositions/${disp.id}/edit`}
+                                                    className="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                                >
+                                                    Ubah
+                                                </Link>
+                                            )}
                                             {canDelete && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                `Hapus disposisi ${disp.disposition_number}?`,
-                                                            )
-                                                        ) {
-                                                            router.delete(
-                                                                `/dispositions/${disp.id}`,
-                                                            );
-                                                        }
-                                                    }}
-                                                    className="text-xs font-semibold text-rose-600 hover:underline"
+                                                    onClick={() =>
+                                                        setDeleteTarget(disp)
+                                                    }
+                                                    className="inline-flex rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                                                 >
                                                     Hapus
                                                 </button>
@@ -190,6 +202,27 @@ export default function DispositionsIndex({
                     total={dispositions.total}
                 />
             </div>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Disposisi"
+                itemName={deleteTarget ? deleteTarget.disposition_number : null}
+                description="Disposisi beserta daftar penerimanya akan dihapus."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(`/dispositions/${deleteTarget.id}`, {
+                        onFinish: () => {
+                            setDeleting(false);
+                            setDeleteTarget(null);
+                        },
+                    });
+                }}
+            />
         </AppLayout>
     );
 }

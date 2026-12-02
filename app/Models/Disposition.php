@@ -17,7 +17,9 @@ use Illuminate\Support\Carbon;
  * @property int $incoming_letter_id
  * @property string $disposition_number
  * @property string $instruction
+ * @property list<int>|null $actions
  * @property string|null $notes
+ * @property string|null $attachment_info
  * @property string|null $document_path
  * @property DispositionStatus $status
  * @property Carbon|null $due_date
@@ -30,7 +32,9 @@ use Illuminate\Support\Carbon;
     'incoming_letter_id',
     'disposition_number',
     'instruction',
+    'actions',
     'notes',
+    'attachment_info',
     'document_path',
     'status',
     'due_date',
@@ -40,6 +44,34 @@ class Disposition extends Model
 {
     /** @use HasFactory<DispositionFactory> */
     use HasFactory, SoftDeletes;
+
+    /**
+     * Standard 20 disposition action options matching the official BPS disposition sheet.
+     *
+     * @var array<int, string>
+     */
+    public const array STANDARD_ACTIONS = [
+        1 => 'Edarkan',
+        2 => 'Mohon dihadiri/diwakili',
+        3 => 'Dampingi',
+        4 => 'Bicarakan dengan saya',
+        5 => 'Dibahas bersama',
+        6 => 'Dijadwalkan',
+        7 => 'Teliti dan tanggapi',
+        8 => 'Siapkan draft/bahan',
+        9 => 'Siapkan jawaban sesuai ketentuan',
+        10 => 'Siapkan laporan/laporkan',
+        11 => 'Dapat disetujui',
+        12 => 'Ditolak',
+        13 => 'Perbaiki',
+        14 => 'Untuk diselesaikan',
+        15 => 'Koordinasikan',
+        16 => 'Untuk diketahui',
+        17 => 'Untuk menjadi perhatian',
+        18 => 'Tindak lanjut',
+        19 => 'Untuk arsip',
+        20 => 'Bahan TPJ',
+    ];
 
     /**
      * @var array<string, mixed>
@@ -54,6 +86,7 @@ class Disposition extends Model
     protected function casts(): array
     {
         return [
+            'actions' => 'array',
             'status' => DispositionStatus::class,
             'due_date' => 'date:Y-m-d',
         ];
