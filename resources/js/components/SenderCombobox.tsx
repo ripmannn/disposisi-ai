@@ -44,8 +44,6 @@ export function SenderCombobox({
         );
     }, [senders, query]);
 
-    const matched = senders.find((sender) => sender.code === code);
-
     function resolveClosest() {
         // Let a click on the dropdown win over the blur match.
         if (pickingRef.current) {
@@ -81,8 +79,6 @@ export function SenderCombobox({
                 }}
                 className={className}
             />
-
-           
 
             {open && (
                 <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
