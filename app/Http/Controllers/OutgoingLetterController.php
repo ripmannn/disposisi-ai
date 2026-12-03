@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreOutgoingLetterRequest;
+use App\Http\Requests\UpdateOutgoingLetterRequest;
+use App\Jobs\IndexDocumentJob;
 use App\Models\Classification;
 use App\Models\LetterLevel;
 use App\Models\ManuscriptType;
@@ -9,13 +12,11 @@ use App\Models\OutgoingLetter;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\NumberingService;
-use App\Services\SemanticSearchService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -75,27 +76,15 @@ class OutgoingLetterController extends Controller
     }
 
     public function store(
-        Request $request,
+        StoreOutgoingLetterRequest $request,
         NumberingService $numberingService,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('create', OutgoingLetter::class);
 
         /** @var User $user */
         $user = $request->user();
-        $maxSizeKb = ((int) config('arsify.ai.max_file_size_mb', 10)) * 1024;
-
-        $validated = $request->validate([
-            'manuscript_type_id' => ['required', 'exists:manuscript_types,id'],
-            'letter_level_id' => ['required', 'exists:letter_levels,id'],
-            'classification_id' => ['required', 'exists:classifications,id'],
-            'letter_date' => ['required', 'date'],
-            'recipient' => ['required', 'string', 'max:255'],
-            'subject' => ['required', 'string', 'max:255'],
-            'notes' => ['nullable', 'string'],
-            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:'.$maxSizeKb],
-        ]);
+        $validated = $request->validated();
 
         $manuscriptType = ManuscriptType::query()->findOrFail((int) $validated['manuscript_type_id']);
         $letterLevel = LetterLevel::query()->findOrFail((int) $validated['letter_level_id']);
@@ -132,7 +121,7 @@ class OutgoingLetterController extends Controller
             'created_by' => $user->id,
         ]);
 
-        $semanticSearch->indexOutgoingLetter($letter);
+        IndexDocumentJob::dispatch('outgoing_letter', $letter->id);
 
         $activityLogger->log(
             action: 'create',
@@ -172,28 +161,13 @@ class OutgoingLetterController extends Controller
     }
 
     public function update(
-        Request $request,
+        UpdateOutgoingLetterRequest $request,
         OutgoingLetter $outgoingLetter,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('update', $outgoingLetter);
 
-        $maxSizeKb = ((int) config('arsify.ai.max_file_size_mb', 10)) * 1024;
-
-        $validated = $request->validate([
-            'letter_number' => [
-                'required',
-                'string',
-                'max:150',
-                Rule::unique('outgoing_letters', 'letter_number')->ignore($outgoingLetter->id),
-            ],
-            'letter_date' => ['required', 'date'],
-            'recipient' => ['required', 'string', 'max:255'],
-            'subject' => ['required', 'string', 'max:255'],
-            'notes' => ['nullable', 'string'],
-            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:'.$maxSizeKb],
-        ]);
+        $validated = $request->validated();
 
         $oldValues = $outgoingLetter->only(['letter_number', 'letter_date', 'recipient', 'subject', 'notes']);
 
@@ -210,7 +184,7 @@ class OutgoingLetterController extends Controller
         $outgoingLetter->fill($validated);
         $outgoingLetter->save();
 
-        $semanticSearch->indexOutgoingLetter($outgoingLetter);
+        IndexDocumentJob::dispatch('outgoing_letter', $outgoingLetter->id);
 
         $activityLogger->log(
             action: 'update',
@@ -231,6 +205,8 @@ class OutgoingLetterController extends Controller
 
         $number = $outgoingLetter->letter_number;
         $outgoingLetter->delete();
+
+        IndexDocumentJob::dispatch('outgoing_letter', $outgoingLetter->id);
 
         $activityLogger->log(
             action: 'delete',

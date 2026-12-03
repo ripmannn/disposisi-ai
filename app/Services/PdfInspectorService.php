@@ -125,8 +125,24 @@ class PdfInspectorService
         }
 
         $which = Process::timeout(5)->run(['which', $configured]);
+        if ($which->successful()) {
+            $path = trim($which->output());
+            if ($path !== '' && is_file($path)) {
+                return $path;
+            }
+        }
 
-        return $which->successful() ? trim($which->output()) : null;
+        // Fallback: web/process environments frequently have a restricted PATH.
+        if (! str_contains($configured, '/')) {
+            foreach (['/usr/local/bin', '/usr/bin', '/bin', '/opt/homebrew/bin', '/opt/local/bin'] as $dir) {
+                $candidate = $dir.'/'.$configured;
+                if (is_file($candidate) && is_executable($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function parseTextOperators(string $stream): string

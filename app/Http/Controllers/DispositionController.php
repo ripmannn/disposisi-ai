@@ -4,20 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Enums\DispositionStatus;
 use App\Enums\IncomingLetterStatus;
-use App\Enums\LetterUrgency;
+use App\Http\Requests\StoreDispositionRequest;
+use App\Http\Requests\UpdateDispositionRequest;
+use App\Http\Requests\UpdateDispositionStatusRequest;
+use App\Jobs\IndexDocumentJob;
 use App\Models\Disposition;
 use App\Models\DispositionRecipient;
 use App\Models\IncomingLetter;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Notifications\DispositionAssignedNotification;
 use App\Services\ActivityLogger;
+use App\Services\ForwardRosterService;
 use App\Services\NumberingService;
-use App\Services\SemanticSearchService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,7 +73,7 @@ class DispositionController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request, ForwardRosterService $forwardRoster): Response
     {
         Gate::authorize('create', Disposition::class);
 
@@ -80,29 +84,23 @@ class DispositionController extends Controller
         // Only final incoming letters can be dispositioned.
         $finalLetters = IncomingLetter::query()
             ->where('status', IncomingLetterStatus::Final->value)
-            ->when(! $canViewConfidential, fn ($q) => $q->where('urgency', '!=', LetterUrgency::Rahasia->value))
+            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
             ->latest('id')
-            ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'letter_date']);
-
-        $employees = User::query()
-            ->ketuaTeams()
-            ->get(['id', 'name', 'position', 'unit']);
+            ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'letter_date', 'received_date', 'file_name']);
 
         return Inertia::render('Dispositions/Create', [
             'incomingLetters' => $finalLetters,
-            'employees' => $employees,
+            'forwardRoster' => $forwardRoster->options(),
             'selectedLetterId' => $request->integer('incoming_letter_id') ?: null,
-            'dispositionActions' => collect(Disposition::STANDARD_ACTIONS)
-                ->map(static fn (string $label, int $num): array => ['number' => $num, 'label' => $label])
-                ->values()
-                ->all(),
+            'dispositionActions' => $this->actionOptions(),
+            'templateHeader' => $this->templateHeader(),
         ]);
     }
 
     public function store(
-        Request $request,
+        StoreDispositionRequest $request,
+        ForwardRosterService $forwardRoster,
         NumberingService $numberingService,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('create', Disposition::class);
@@ -110,17 +108,7 @@ class DispositionController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $validated = $request->validate([
-            'incoming_letter_id' => ['required', 'exists:incoming_letters,id'],
-            'instruction' => ['required', 'string', 'max:2000'],
-            'actions' => ['nullable', 'array'],
-            'actions.*' => ['integer', 'min:1', 'max:20'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            'attachment_info' => ['nullable', 'string', 'max:255'],
-            'due_date' => ['nullable', 'date'],
-            'recipient_ids' => ['required', 'array', 'min:1'],
-            'recipient_ids.*' => ['integer', 'exists:users,id'],
-        ]);
+        $validated = $request->validated();
 
         $letter = IncomingLetter::query()->findOrFail((int) $validated['incoming_letter_id']);
         if ($letter->status !== IncomingLetterStatus::Final) {
@@ -134,11 +122,15 @@ class DispositionController extends Controller
             : [];
         sort($actions);
 
+        $forwardEntryIds = array_values(array_unique(array_map('intval', $validated['forward_entry_ids'])));
+        $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
+
         $disposition = Disposition::query()->create([
             'incoming_letter_id' => $letter->id,
             'disposition_number' => $numberingService->generateDispositionNumber(),
             'instruction' => $validated['instruction'],
             'actions' => $actions,
+            'forward_entry_ids' => $forwardEntryIds,
             'notes' => $validated['notes'] ?? null,
             'attachment_info' => $validated['attachment_info'] ?? null,
             'due_date' => $validated['due_date'] ?? null,
@@ -146,7 +138,7 @@ class DispositionController extends Controller
             'created_by' => $user->id,
         ]);
 
-        foreach (array_unique($validated['recipient_ids']) as $recipientId) {
+        foreach ($recipientIds as $recipientId) {
             DispositionRecipient::query()->create([
                 'disposition_id' => $disposition->id,
                 'user_id' => $recipientId,
@@ -154,21 +146,28 @@ class DispositionController extends Controller
             ]);
         }
 
-        $semanticSearch->indexDisposition($disposition);
+        if ($recipientIds !== []) {
+            Notification::send(
+                User::query()->whereIn('id', $recipientIds)->get(),
+                new DispositionAssignedNotification($disposition),
+            );
+        }
+
+        IndexDocumentJob::dispatch('disposition', $disposition->id);
 
         $activityLogger->log(
             action: 'create',
             module: 'dispositions',
             recordId: $disposition->id,
             description: "Membuat disposisi {$disposition->disposition_number} untuk surat {$letter->agenda_number}.",
-            newValues: ['disposition_number' => $disposition->disposition_number, 'recipient_ids' => $validated['recipient_ids']],
+            newValues: ['disposition_number' => $disposition->disposition_number, 'forward_entry_ids' => $forwardEntryIds],
         );
 
         return redirect()->route('dispositions.show', $disposition)
             ->with('success', 'Disposisi berhasil dibuat.');
     }
 
-    public function show(Disposition $disposition): Response
+    public function show(Disposition $disposition, ForwardRosterService $forwardRoster): Response
     {
         Gate::authorize('view', $disposition);
 
@@ -178,27 +177,16 @@ class DispositionController extends Controller
             'creator:id,name,position',
         ]);
 
-        $rosterUsers = User::query()
-            ->ketuaTeams()
-            ->get(['id', 'name', 'position', 'unit']);
-
         return Inertia::render('Dispositions/Show', [
             'disposition' => $disposition,
             'statusOptions' => DispositionStatus::values(),
-            'dispositionActions' => collect(Disposition::STANDARD_ACTIONS)
-                ->map(static fn (string $label, int $num): array => ['number' => $num, 'label' => $label])
-                ->values()
-                ->all(),
-            'rosterUsers' => $rosterUsers,
-            'templateHeader' => [
-                'institution_name' => SystemSetting::getValue('institution_name', (string) config('arsify.disposition.institution_name')) ?: 'BADAN PUSAT STATISTIK',
-                'unit_name' => SystemSetting::getValue('unit_name', (string) config('arsify.disposition.unit_name')) ?: 'SEKRETARIAT UTAMA',
-                'title' => SystemSetting::getValue('disposition_header_title', 'LEMBAR DISPOSISI') ?: 'LEMBAR DISPOSISI',
-            ],
+            'dispositionActions' => $this->actionOptions(),
+            'forwardRoster' => $forwardRoster->options($disposition->forward_entry_ids ?? []),
+            'templateHeader' => $this->templateHeader(),
         ]);
     }
 
-    public function edit(Request $request, Disposition $disposition): Response
+    public function edit(Request $request, Disposition $disposition, ForwardRosterService $forwardRoster): Response
     {
         Gate::authorize('update', $disposition);
 
@@ -206,17 +194,15 @@ class DispositionController extends Controller
         $user = $request->user();
         $canViewConfidential = $user->hasPermission('incoming_letters.view_confidential');
 
-        $disposition->load(['incomingLetter', 'recipients:id,disposition_id,user_id']);
+        $disposition->load(['incomingLetter']);
 
         $finalLetters = IncomingLetter::query()
             ->where('status', IncomingLetterStatus::Final->value)
-            ->when(! $canViewConfidential, fn ($q) => $q->where('urgency', '!=', LetterUrgency::Rahasia->value))
+            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
             ->latest('id')
-            ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'letter_date']);
+            ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'letter_date', 'received_date', 'file_name']);
 
-        $employees = User::query()
-            ->ketuaTeams()
-            ->get(['id', 'name', 'position', 'unit']);
+        $forwardEntryIds = $disposition->forward_entry_ids ?? [];
 
         return Inertia::render('Dispositions/Edit', [
             'disposition' => [
@@ -225,42 +211,29 @@ class DispositionController extends Controller
                 'disposition_number' => $disposition->disposition_number,
                 'instruction' => $disposition->instruction,
                 'actions' => $disposition->actions ?? [],
+                'forward_entry_ids' => $forwardEntryIds,
                 'notes' => $disposition->notes,
                 'attachment_info' => $disposition->attachment_info,
                 'due_date' => $disposition->due_date?->format('Y-m-d'),
                 'status' => $disposition->status->value,
-                'recipient_ids' => $disposition->recipients->pluck('user_id')->values()->all(),
             ],
             'incomingLetters' => $finalLetters,
-            'employees' => $employees,
+            'forwardRoster' => $forwardRoster->options($forwardEntryIds),
             'statusOptions' => DispositionStatus::values(),
-            'dispositionActions' => collect(Disposition::STANDARD_ACTIONS)
-                ->map(static fn (string $label, int $num): array => ['number' => $num, 'label' => $label])
-                ->values()
-                ->all(),
+            'dispositionActions' => $this->actionOptions(),
+            'templateHeader' => $this->templateHeader(),
         ]);
     }
 
     public function update(
-        Request $request,
+        UpdateDispositionRequest $request,
         Disposition $disposition,
-        SemanticSearchService $semanticSearch,
+        ForwardRosterService $forwardRoster,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('update', $disposition);
 
-        $validated = $request->validate([
-            'incoming_letter_id' => ['required', 'exists:incoming_letters,id'],
-            'instruction' => ['required', 'string', 'max:2000'],
-            'actions' => ['nullable', 'array'],
-            'actions.*' => ['integer', 'min:1', 'max:20'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            'attachment_info' => ['nullable', 'string', 'max:255'],
-            'due_date' => ['nullable', 'date'],
-            'status' => ['required', Rule::in(DispositionStatus::values())],
-            'recipient_ids' => ['required', 'array', 'min:1'],
-            'recipient_ids.*' => ['integer', 'exists:users,id'],
-        ]);
+        $validated = $request->validated();
 
         $letter = IncomingLetter::query()->findOrFail((int) $validated['incoming_letter_id']);
         if ($letter->status !== IncomingLetterStatus::Final) {
@@ -269,12 +242,15 @@ class DispositionController extends Controller
             ]);
         }
 
-        $oldValues = $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'notes', 'attachment_info', 'status']);
+        $oldValues = $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'forward_entry_ids', 'notes', 'attachment_info', 'status']);
 
         $actions = isset($validated['actions'])
             ? array_values(array_unique(array_map('intval', $validated['actions'])))
             : [];
         sort($actions);
+
+        $forwardEntryIds = array_values(array_unique(array_map('intval', $validated['forward_entry_ids'])));
+        $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
 
         if ($disposition->document_path !== null && Storage::disk('local')->exists($disposition->document_path)) {
             Storage::disk('local')->delete($disposition->document_path);
@@ -284,6 +260,7 @@ class DispositionController extends Controller
             'incoming_letter_id' => $letter->id,
             'instruction' => $validated['instruction'],
             'actions' => $actions,
+            'forward_entry_ids' => $forwardEntryIds,
             'notes' => $validated['notes'] ?? null,
             'attachment_info' => $validated['attachment_info'] ?? null,
             'due_date' => $validated['due_date'] ?? null,
@@ -291,11 +268,10 @@ class DispositionController extends Controller
             'document_path' => null,
         ]);
 
-        $desiredIds = array_values(array_unique(array_map('intval', $validated['recipient_ids'])));
-        $disposition->recipients()->whereNotIn('user_id', $desiredIds)->delete();
+        $disposition->recipients()->whereNotIn('user_id', $recipientIds)->delete();
         $existingIds = $disposition->recipients()->pluck('user_id')->map('intval')->all();
 
-        foreach ($desiredIds as $recipientId) {
+        foreach ($recipientIds as $recipientId) {
             if (! in_array($recipientId, $existingIds, true)) {
                 DispositionRecipient::query()->create([
                     'disposition_id' => $disposition->id,
@@ -305,7 +281,16 @@ class DispositionController extends Controller
             }
         }
 
-        $semanticSearch->indexDisposition($disposition);
+        // Only notify recipients that were added by this update.
+        $newRecipientIds = array_values(array_diff($recipientIds, $existingIds));
+        if ($newRecipientIds !== []) {
+            Notification::send(
+                User::query()->whereIn('id', $newRecipientIds)->get(),
+                new DispositionAssignedNotification($disposition),
+            );
+        }
+
+        IndexDocumentJob::dispatch('disposition', $disposition->id);
 
         $activityLogger->log(
             action: 'update',
@@ -313,7 +298,7 @@ class DispositionController extends Controller
             recordId: $disposition->id,
             description: "Memperbarui disposisi {$disposition->disposition_number}.",
             oldValues: $oldValues,
-            newValues: $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'status']),
+            newValues: $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'forward_entry_ids', 'status']),
         );
 
         return redirect()->route('dispositions.show', $disposition)
@@ -321,9 +306,8 @@ class DispositionController extends Controller
     }
 
     public function updateStatus(
-        Request $request,
+        UpdateDispositionStatusRequest $request,
         Disposition $disposition,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('respond', $disposition);
@@ -331,10 +315,7 @@ class DispositionController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $validated = $request->validate([
-            'status' => ['required', Rule::in(DispositionStatus::values())],
-            'response_notes' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $validated = $request->validated();
 
         $recipient = $disposition->recipients()->where('user_id', $user->id)->first();
         if ($recipient !== null) {
@@ -357,7 +338,7 @@ class DispositionController extends Controller
             ]);
         }
 
-        $semanticSearch->indexDisposition($disposition);
+        IndexDocumentJob::dispatch('disposition', $disposition->id);
 
         $activityLogger->log(
             action: 'update',
@@ -377,6 +358,8 @@ class DispositionController extends Controller
         $number = $disposition->disposition_number;
         $disposition->delete();
 
+        IndexDocumentJob::dispatch('disposition', $disposition->id);
+
         $activityLogger->log(
             action: 'delete',
             module: 'dispositions',
@@ -386,5 +369,29 @@ class DispositionController extends Controller
 
         return redirect()->route('dispositions.index')
             ->with('success', 'Disposisi berhasil dihapus.');
+    }
+
+    /**
+     * @return array{institution_name: string, unit_name: string, title: string}
+     */
+    private function templateHeader(): array
+    {
+        return [
+            'institution_name' => SystemSetting::getValue('institution_name', (string) config('arsify.disposition.institution_name')) ?: 'BADAN PUSAT STATISTIK',
+            'unit_name' => SystemSetting::getValue('unit_name', (string) config('arsify.disposition.unit_name')) ?: 'SEKRETARIAT UTAMA',
+            'title' => SystemSetting::getValue('disposition_header_title', 'LEMBAR DISPOSISI') ?: 'LEMBAR DISPOSISI',
+        ];
+    }
+
+    /**
+     * @return list<array{number: int, label: string}>
+     */
+    private function actionOptions(): array
+    {
+        return array_values(
+            collect(Disposition::STANDARD_ACTIONS)
+                ->map(static fn (string $label, int $num): array => ['number' => $num, 'label' => $label])
+                ->all(),
+        );
     }
 }

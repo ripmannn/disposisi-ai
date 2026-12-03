@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AiChatApiController;
 use App\Http\Controllers\Api\DispositionApiController;
 use App\Http\Controllers\Api\EventApiController;
 use App\Http\Controllers\Api\IncomingLetterApiController;
+use App\Http\Controllers\Api\OcrApiController;
 use App\Http\Controllers\Api\OutgoingLetterApiController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,10 @@ Route::middleware(['auth', 'active'])->name('api.')->group(function (): void {
     // Events export
     Route::get('/events/export', [EventApiController::class, 'export'])
         ->name('events.export');
+
+    // Local OCR (no AI) for the incoming-letter OCR mode
+    Route::post('/ocr/extract', [OcrApiController::class, 'extract'])->name('ocr.extract');
+    Route::post('/ocr/render', [OcrApiController::class, 'render'])->name('ocr.render');
 
     // AI Assistant RAG chat & history
     Route::post('/ai/chat', [AiChatApiController::class, 'chat'])->name('ai.chat');

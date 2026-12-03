@@ -6,20 +6,18 @@ import {
     useHttp,
     usePage,
 } from '@inertiajs/react';
+import { DispositionSheetPreview } from '@/components/DispositionSheetPreview';
 import { DispositionStatusBadge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
-import type { Disposition, SharedPageProps } from '@/types';
+import type {
+    Disposition,
+    ForwardRosterOption,
+    SharedPageProps,
+} from '@/types';
 
 type DispositionActionOption = {
     number: number;
     label: string;
-};
-
-type RosterUser = {
-    id: number;
-    name: string;
-    position: string | null;
-    unit: string | null;
 };
 
 type TemplateHeader = {
@@ -28,42 +26,17 @@ type TemplateHeader = {
     title: string;
 };
 
-function formatIndonesianDate(value?: string | null): string {
-    if (!value) {
-        return '';
-    }
-    const parsed = new Date(`${value.slice(0, 10)}T00:00:00`);
-    if (Number.isNaN(parsed.getTime())) {
-        return value;
-    }
-    return parsed.toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    });
-}
-
-function BpsEmblem() {
-    return (
-        <img
-            src="/images/logo.png"
-            alt="Logo Instansi"
-            className="mx-auto h-11 w-auto object-contain"
-        />
-    );
-}
-
 export default function DispositionsShow({
     disposition,
     statusOptions,
     dispositionActions,
-    rosterUsers,
+    forwardRoster,
     templateHeader,
 }: {
     disposition: Disposition;
     statusOptions: string[];
     dispositionActions: DispositionActionOption[];
-    rosterUsers: RosterUser[];
+    forwardRoster: ForwardRosterOption[];
     templateHeader: TemplateHeader;
 }) {
     const { auth } = usePage<SharedPageProps>().props;
@@ -101,21 +74,6 @@ export default function DispositionsShow({
     }
 
     const letter = disposition.incoming_letter;
-    const selectedActions = new Set((disposition.actions ?? []).map(Number));
-    const assignedUserIds = new Set(
-        (disposition.recipients ?? []).map((r) => r.user_id),
-    );
-
-    const urgencyCode =
-        letter?.urgency === 'Sangat Penting'
-            ? 'S'
-            : letter?.urgency === 'Rahasia'
-              ? 'R'
-              : 'B';
-
-    const letterDateDisplay = formatIndonesianDate(letter?.letter_date);
-    const receivedDateDisplay = formatIndonesianDate(letter?.received_date);
-    const dueDateDisplay = formatIndonesianDate(disposition.due_date);
 
     return (
         <AppLayout
@@ -167,235 +125,23 @@ export default function DispositionsShow({
             />
 
             <div className="grid gap-6 xl:grid-cols-4 print:block">
-                {/* Official Printable Lembar Disposisi matching uploaded template */}
                 <div className="xl:col-span-3 print:w-full">
-                    <div className="mx-auto max-w-[820px] rounded-2xl border border-slate-200 bg-white p-6 shadow-xs print:max-w-none print:rounded-none print:border-none print:p-0 print:shadow-none">
-                        <div className="font-serif text-[12px] leading-tight text-black">
-                            {/* Official Kop / Header */}
-                            <div className="mb-2 text-center">
-                                <BpsEmblem />
-                                <p className="mt-1 text-[13px] font-bold tracking-wide uppercase">
-                                    {templateHeader.institution_name}
-                                </p>
-                                <p className="text-[12px] font-bold uppercase">
-                                    {templateHeader.unit_name}
-                                </p>
-                            </div>
-
-                            {/* Bordered Official Grid */}
-                            <div className="border border-black">
-                                <div className="border-b border-black py-1 text-center text-[13px] font-bold tracking-wide uppercase">
-                                    {templateHeader.title}
-                                </div>
-
-                                {/* Top 2x2 Metadata Table */}
-                                <div className="grid grid-cols-2 border-b border-black">
-                                    <div className="border-r border-black px-2 py-1">
-                                        <span className="inline-block w-36">
-                                            No. Agenda/Registrasi
-                                        </span>
-                                        <span>: </span>
-                                        <span className="font-bold">
-                                            {letter?.agenda_number ?? '-'}
-                                        </span>
-                                    </div>
-                                    <div className="px-2 py-1">
-                                        <span className="inline-block w-28">
-                                            Tkt. Surat*
-                                        </span>
-                                        <span>: </span>
-                                        {(['S', 'R', 'B'] as const).map(
-                                            (code, idx) => (
-                                                <span key={code}>
-                                                    {idx > 0 && ' / '}
-                                                    <span
-                                                        className={
-                                                            urgencyCode === code
-                                                                ? 'inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-blue-800 font-bold text-blue-900'
-                                                                : ''
-                                                        }
-                                                    >
-                                                        {code}
-                                                    </span>
-                                                </span>
-                                            ),
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-2 border-b border-black">
-                                    <div className="border-r border-black px-2 py-1">
-                                        <span className="inline-block w-36">
-                                            Tgl. Penerimaan
-                                        </span>
-                                        <span>: </span>
-                                        <span>
-                                            {receivedDateDisplay || '-'}
-                                        </span>
-                                    </div>
-                                    <div className="px-2 py-1">
-                                        <span className="inline-block w-28">
-                                            Tgl. Penyelesaian
-                                        </span>
-                                        <span>: </span>
-                                        <span>{dueDateDisplay}</span>
-                                    </div>
-                                </div>
-
-                                {/* Middle Letter Info Block */}
-                                <div className="space-y-0.5 border-b border-black px-2 py-1.5">
-                                    <div className="flex">
-                                        <span className="w-32 shrink-0">
-                                            Tgl. dan No. Surat
-                                        </span>
-                                        <span className="mr-1">:</span>
-                                        <span>
-                                            {letterDateDisplay || '-'} dan{' '}
-                                            {letter?.letter_number ?? '-'}
-                                        </span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="w-32 shrink-0">
-                                            Dari
-                                        </span>
-                                        <span className="mr-1">:</span>
-                                        <span>{letter?.sender ?? '-'}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="w-32 shrink-0">
-                                            Ringkasan isi
-                                        </span>
-                                        <span className="mr-1">:</span>
-                                        <span>{letter?.subject ?? '-'}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="w-32 shrink-0">
-                                            Lampiran
-                                        </span>
-                                        <span className="mr-1">:</span>
-                                        <span>
-                                            {disposition.attachment_info ??
-                                                letter?.file_name ??
-                                                ''}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* 3-Column Body Table Header */}
-                                <div className="grid grid-cols-12 border-b border-black text-center font-bold">
-                                    <div className="col-span-3 border-r border-black py-1">
-                                        Disposisi
-                                    </div>
-                                    <div className="col-span-5 border-r border-black py-1">
-                                        Diteruskan kepada:
-                                    </div>
-                                    <div className="col-span-4 py-1">
-                                        Catatan/Arahan
-                                    </div>
-                                </div>
-
-                                {/* 3-Column Body */}
-                                <div className="grid grid-cols-12">
-                                    {/* Left Column: 1..20 Disposisi */}
-                                    <div className="col-span-3 space-y-1 border-r border-black p-2 text-[11px]">
-                                        {dispositionActions.map((act) => {
-                                            const active = selectedActions.has(
-                                                act.number,
-                                            );
-                                            return (
-                                                <div
-                                                    key={act.number}
-                                                    className="flex items-start gap-1.5"
-                                                >
-                                                    <span
-                                                        className={
-                                                            active
-                                                                ? 'inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full border-2 border-blue-800 px-0.5 text-[10px] font-bold text-blue-900'
-                                                                : 'inline-block w-4.5 shrink-0 text-right'
-                                                        }
-                                                    >
-                                                        {active
-                                                            ? act.number
-                                                            : `${act.number}.`}
-                                                    </span>
-                                                    <span
-                                                        className={
-                                                            active
-                                                                ? 'font-bold text-blue-950'
-                                                                : ''
-                                                        }
-                                                    >
-                                                        {act.label}
-                                                    </span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {/* Middle Column: Diteruskan kepada */}
-                                    <div className="col-span-5 space-y-1 border-r border-black p-2 text-[11px]">
-                                        {rosterUsers.map((person, index) => {
-                                            const num = index + 1;
-                                            const assigned =
-                                                assignedUserIds.has(person.id);
-                                            return (
-                                                <div key={person.id}>
-                                                    <div className="flex items-start gap-1">
-                                                        <span
-                                                            className={
-                                                                assigned
-                                                                    ? 'inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full border-2 border-blue-800 px-0.5 text-[10px] font-bold text-blue-900'
-                                                                    : 'inline-block w-4.5 shrink-0 font-semibold'
-                                                            }
-                                                        >
-                                                            {assigned
-                                                                ? num
-                                                                : `${num}.`}
-                                                        </span>
-                                                        <span className="font-semibold">
-                                                            {person.position ??
-                                                                person.unit ??
-                                                                'Pejabat / Staf'}{' '}
-                                                            :
-                                                        </span>
-                                                    </div>
-                                                    <div
-                                                        className={`pl-6 ${assigned ? 'font-bold text-blue-950' : ''}`}
-                                                    >
-                                                        - {person.name}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {/* Right Column: Catatan/Arahan + Paraf */}
-                                    <div className="col-span-4 flex flex-col justify-between">
-                                        <div className="min-h-64 p-2.5 text-[11px] whitespace-pre-line">
-                                            <p>{disposition.instruction}</p>
-                                            {disposition.notes && (
-                                                <p className="mt-3 text-slate-700">
-                                                    Catatan: {disposition.notes}
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        <div>
-                                            <div className="border-y border-black py-1 text-center font-bold">
-                                                Paraf
-                                            </div>
-                                            <div className="flex h-36 flex-col items-center justify-end p-2 text-center text-[10px]">
-                                                <span className="text-slate-600">
-                                                    {disposition.creator
-                                                        ?.name ?? ''}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <DispositionSheetPreview
+                        header={templateHeader}
+                        letter={letter ?? null}
+                        actions={dispositionActions}
+                        selectedActions={disposition.actions ?? []}
+                        roster={forwardRoster}
+                        instruction={disposition.instruction}
+                        notes={disposition.notes}
+                        attachment={
+                            disposition.attachment_info ??
+                            letter?.file_name ??
+                            null
+                        }
+                        dueDate={disposition.due_date}
+                        creatorName={disposition.creator?.name ?? null}
+                    />
                 </div>
 
                 {/* Screen-only Tindak Lanjut & Status Sidebar (hidden on print) */}

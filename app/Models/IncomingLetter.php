@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $letter_date
  * @property Carbon|null $received_date
  * @property string|null $sender
+ * @property string|null $sender_code
  * @property string|null $subject
  * @property LetterUrgency $urgency
  * @property string|null $file_path
@@ -46,6 +47,7 @@ use Illuminate\Support\Carbon;
     'letter_date',
     'received_date',
     'sender',
+    'sender_code',
     'subject',
     'urgency',
     'file_path',
@@ -132,12 +134,15 @@ class IncomingLetter extends Model
     #[Scope]
     protected function nonConfidential(Builder $query): Builder
     {
-        return $query->where('urgency', '!=', LetterUrgency::Rahasia->value);
+        return $query->whereNotIn('urgency', [
+            LetterUrgency::Rahasia->value,
+            LetterUrgency::SangatRahasia->value,
+        ]);
     }
 
     public function isConfidential(): bool
     {
-        return $this->urgency === LetterUrgency::Rahasia;
+        return in_array($this->urgency, [LetterUrgency::Rahasia, LetterUrgency::SangatRahasia], true);
     }
 
     public function isFinal(): bool

@@ -4,11 +4,19 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 class GeminiService
 {
     /**
-     * Extract structured letter metadata purely from OCR text (never raw files).
+     * MIME types Gemini can read directly (vision / document understanding).
+     *
+     * @var list<string>
+     */
+    private const VISION_MIMES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+    /**
+     * Extract structured letter metadata from OCR text.
      *
      * @return array{
      *     letter_number: array{value: ?string, confidence: float},
@@ -19,21 +27,76 @@ class GeminiService
      */
     public function extractMetadata(string $ocrText): array
     {
-        $apiKey = (string) config('arsify.ai.gemini_api_key', '');
-        if ($apiKey === '') {
-            throw new RuntimeException('GEMINI_API_KEY belum dikonfigurasi.');
+        return $this->requestMetadata([
+            ['text' => $this->metadataPrompt($ocrText, false)],
+        ]);
+    }
+
+    /**
+     * Extract metadata straight from the document (PDF/image) so Gemini can read
+     * the layout — including the division line next to the barcode/signature —
+     * even when local OCR misses it. Falls back to OCR text when unavailable.
+     *
+     * @return array{
+     *     letter_number: array{value: ?string, confidence: float},
+     *     letter_date: array{value: ?string, confidence: float},
+     *     sender: array{value: ?string, confidence: float},
+     *     subject: array{value: ?string, confidence: float}
+     * }
+     */
+    public function extractMetadataFromFile(string $absolutePath, string $mimeType, string $ocrText = ''): array
+    {
+        if (! $this->visionEnabled() || ! is_file($absolutePath) || ! in_array($mimeType, self::VISION_MIMES, true)) {
+            return $this->extractMetadata($ocrText);
         }
 
-        $model = (string) config('arsify.ai.gemini_model', 'gemini-2.5-flash');
-        $baseUrl = rtrim((string) config('arsify.ai.gemini_base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        $contents = (string) file_get_contents($absolutePath);
+        if ($contents === '') {
+            return $this->extractMetadata($ocrText);
+        }
 
-        $prompt = <<<PROMPT
+        try {
+            return $this->requestMetadata([
+                ['inline_data' => ['mime_type' => $mimeType, 'data' => base64_encode($contents)]],
+                ['text' => $this->metadataPrompt($ocrText, true)],
+            ]);
+        } catch (Throwable $e) {
+            if (trim($ocrText) === '') {
+                throw $e;
+            }
+
+            return $this->extractMetadata($ocrText);
+        }
+    }
+
+    private function visionEnabled(): bool
+    {
+        return (bool) config('arsify.ai.use_vision', false)
+            && (string) config('arsify.ai.gemini_api_key', '') !== '';
+    }
+
+    private function metadataPrompt(string $ocrText, bool $fromDocument): string
+    {
+        $senderFallback = $fromDocument
+            ? 'Perhatikan tata letak pada gambar/PDF: blok tanda tangan umumnya di kanan bawah, berdekatan dengan barcode/QR, cap, atau tulisan "ttd". ABAIKAN kop surat di bagian paling atas bila blok tanda tangan tersedia.'
+            : 'Jika tidak ada blok tanda tangan, gunakan nama instansi/kementerian pada kop surat.';
+
+        return <<<PROMPT
 Anda adalah sistem ekstraksi metadata surat resmi instansi pemerintah Indonesia.
-Dari teks OCR berikut, ekstrak 4 field:
+Ekstrak 4 field:
 1. letter_number (nomor surat)
 2. letter_date (tanggal surat dalam format YYYY-MM-DD jika ditemukan, atau null)
 3. sender (asal/pengirim surat)
 4. subject (perihal/judul surat)
+
+Panduan menentukan sender (asal/pengirim):
+- Blok tanda tangan surat resmi biasanya berada di kanan bawah, sering berdekatan dengan
+  barcode/QR, cap, atau tulisan "ttd". Susunan umumnya: baris pertama = jabatan/unit
+  penerbit (contoh: "Direktur Metodologi Statistik dan Sains Data"), baris berikutnya =
+  nama pejabat yang menandatangani (contoh: "Setia Pramana").
+- Gunakan baris jabatan/unit itu sebagai sender. JANGAN gunakan nama orang sebagai sender.
+- {$senderFallback}
+- Tuliskan sender apa adanya dari dokumen (tanpa menambahkan kata lain).
 
 Kembalikan HANYA JSON valid dengan struktur persis:
 {
@@ -43,18 +106,34 @@ Kembalikan HANYA JSON valid dengan struktur persis:
   "subject": {"value": string|null, "confidence": number_0_to_1}
 }
 
-Teks OCR:
+Teks OCR (bila ada; dapat diabaikan bila gambar lebih jelas):
 {$ocrText}
 PROMPT;
+    }
 
-        $response = Http::timeout(30)
+    /**
+     * @param  list<array<string, mixed>>  $parts
+     * @return array{
+     *     letter_number: array{value: ?string, confidence: float},
+     *     letter_date: array{value: ?string, confidence: float},
+     *     sender: array{value: ?string, confidence: float},
+     *     subject: array{value: ?string, confidence: float}
+     * }
+     */
+    private function requestMetadata(array $parts): array
+    {
+        $apiKey = (string) config('arsify.ai.gemini_api_key', '');
+        if ($apiKey === '') {
+            throw new RuntimeException('GEMINI_API_KEY belum dikonfigurasi.');
+        }
+
+        $model = (string) config('arsify.ai.gemini_model', 'gemini-3.5-flash-lite');
+        $baseUrl = rtrim((string) config('arsify.ai.gemini_base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+
+        $response = Http::timeout(60)
             ->post("{$baseUrl}/models/{$model}:generateContent?key={$apiKey}", [
                 'contents' => [
-                    [
-                        'parts' => [
-                            ['text' => $prompt],
-                        ],
-                    ],
+                    ['parts' => $parts],
                 ],
                 'generationConfig' => [
                     'temperature' => 0.1,
@@ -83,7 +162,7 @@ PROMPT;
         return [
             'letter_number' => $this->normalizeExtractedField($decoded['letter_number'] ?? null),
             'letter_date' => $this->normalizeExtractedField($decoded['letter_date'] ?? null),
-            'sender' => $this->normalizeExtractedField($decoded['sender'] ?? null),
+            'sender' => $this->normalizeSenderField($decoded['sender'] ?? null),
             'subject' => $this->normalizeExtractedField($decoded['subject'] ?? null),
         ];
     }
@@ -124,7 +203,7 @@ PROMPT;
             }
 
             return array_values(array_map(static fn (mixed $v): float => (float) $v, $values));
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }
@@ -201,11 +280,28 @@ PROMPT;
                     return trim($answer);
                 }
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Fall through to structured context summary.
         }
 
         return $this->buildOfflineContextSummary($question, $contexts);
+    }
+
+    /**
+     * Sender often ends with a trailing comma when read from the signature block
+     * (e.g. "Direktur Metodologi Statistik dan Sains Data,"), so trim it.
+     *
+     * @return array{value: ?string, confidence: float}
+     */
+    private function normalizeSenderField(mixed $field): array
+    {
+        $normalized = $this->normalizeExtractedField($field);
+
+        if ($normalized['value'] !== null) {
+            $normalized['value'] = rtrim($normalized['value'], " ,\t\n\r");
+        }
+
+        return $normalized;
     }
 
     /**

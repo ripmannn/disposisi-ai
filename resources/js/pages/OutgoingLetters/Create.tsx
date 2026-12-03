@@ -1,5 +1,6 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { DateField } from '@/components/DateField';
 import AppLayout from '@/layouts/AppLayout';
 import type { Classification, LetterLevel, ManuscriptType } from '@/types';
 
@@ -27,7 +28,7 @@ export default function OutgoingLettersCreate({
         manuscript_type_id: manuscriptTypes[0]?.id ?? '',
         letter_level_id: letterLevels[0]?.id ?? '',
         classification_id: classifications[0]?.id ?? '',
-        letter_date: new Date().toISOString().slice(0, 10),
+        letter_date: '',
         recipient: '',
         subject: '',
         notes: '',
@@ -164,13 +165,10 @@ export default function OutgoingLettersCreate({
                         <label className="mb-1 block text-xs font-medium text-slate-700">
                             Tanggal Surat
                         </label>
-                        <input
-                            type="date"
+                        <DateField
                             required
                             value={form.data.letter_date}
-                            onChange={(e) =>
-                                form.setData('letter_date', e.target.value)
-                            }
+                            onChange={(iso) => form.setData('letter_date', iso)}
                             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                         />
                     </div>

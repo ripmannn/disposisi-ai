@@ -1,0 +1,67 @@
+# RBAC / Hak Akses
+
+## Konsep
+
+- **Role** (`roles`) — kelompok pengguna. Tabel pivot ke user: `role_user`.
+- **Permission** (`permissions`) — hak spesifik berformat `modul.aksi`.
+- Pivot role↔permission: **`role_has_permissions`** (lihat `app/Models/Role.php`).
+- `super_admin` selalu lolos semua pemeriksaan (`User::isSuperAdmin()`).
+
+Data awal ada di `database/seeders/RbacSeeder.php`.
+
+## Cara pemeriksaan
+
+Tiga lapis yang saling melengkapi:
+
+1. **Middleware rute** `permission:<slug>` (`app/Http/Middleware/CheckPermission.php`)
+   — gerbang kasar untuk modul.
+2. **Policy** (`app/Policies/*`) via `Gate::authorize(...)` — aturan per record
+   (contoh: pegawai tidak boleh melihat surat _Rahasia / Sangat Rahasia_).
+3. **Pemeriksaan manual** di controller/`HandleInertiaRequests` untuk kebutuhan
+   khusus (mis. daftar izin untuk menu frontend).
+
+Di frontend, izin dibagikan lewat `auth.permissions` dan dibantu `can(slug)`
+di `resources/js/layouts/AppLayout.tsx`.
+
+## Daftar izin
+
+| Modul        | Izin                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard    | `dashboard.view`                                                                                                             |
+| Surat masuk  | `incoming_letters.view`, `.view_confidential`, `.create`, `.update`, `.verify`, `.delete`, `.force_delete`, `.import_export` |
+| Surat keluar | `outgoing_letters.view`, `.create`, `.update`, `.delete`, `.force_delete`, `.import_export`                                  |
+| Disposisi    | `dispositions.view`, `.create`, `.update`, `.respond`, `.generate_docx`, `.delete`                                           |
+| Master       | `master.view`, `master.manage`                                                                                               |
+| Agenda       | `events.view`, `.create`, `.update`, `.delete`, `.export`                                                                    |
+| AI           | `ai_assistant.use`, `ai_assistant.search_confidential`                                                                       |
+| Admin        | `users.manage`, `roles.manage`, `activity_logs.view`, `settings.manage`                                                      |
+
+## Matriks peran
+
+| Kemampuan                                      | Super Admin | Admin | Pimpinan | Pegawai |
+| ---------------------------------------------- | :---------: | :---: | :------: | :-----: |
+| Lihat dashboard                                |     ✅      |  ✅   |    ✅    |   ✅    |
+| Lihat surat (non-rahasia)                      |     ✅      |  ✅   |    ✅    |   ✅    |
+| Lihat surat _Rahasia / Sangat Rahasia_         |     ✅      |  ✅   |    ✅    |   ❌    |
+| Tambah/ubah surat masuk                        |     ✅      |  ✅   |    ❌    |   ❌    |
+| Verifikasi draft                               |     ✅      |  ✅   |    ❌    |   ❌    |
+| Buat/ubah surat keluar                         |     ✅      |  ✅   |    ❌    |   ❌    |
+| Buat disposisi                                 |     ✅      |  ✅   |    ✅    |   ❌    |
+| Respons disposisi                              |     ✅      |  ✅   |    ✅    |   ✅    |
+| Generate DOCX disposisi                        |     ✅      |  ✅   |    ✅    |   ❌    |
+| Kelola master data                             |     ✅      |  ✅   |    ❌    |   ❌    |
+| Kelola agenda                                  |     ✅      |  ✅   |    ❌    |   ❌    |
+| Tanya AI                                       |     ✅      |  ✅   |    ✅    |   ✅    |
+| Cari dokumen _Rahasia / Sangat Rahasia_ via AI |     ✅      |  ✅   |    ❌    |   ❌    |
+| Kelola pengguna/peran/pengaturan               |     ✅      |  ❌   |    ❌    |   ❌    |
+
+> Pegawai hanya melihat disposisi yang ditugaskan kepadanya (difilter di
+> `DispositionController::index` dan `DashboardController`).
+
+## Menambah izin baru
+
+1. Tambahkan entri di `RbacSeeder` (bagian `$permissions`).
+2. Berikan ke peran yang sesuai (bagian `$roles`).
+3. Pasang di rute (`->middleware('permission:<slug>')`) atau Policy.
+4. Jalankan `php artisan db:seed --class=RbacSeeder`.
+5. Jika perlu tampil di menu, sesuaikan `navGroups` di `AppLayout.tsx`.

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RescheduleEventRequest;
+use App\Http\Requests\StoreEventRequest;
+use App\Http\Requests\UpdateEventRequest;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -64,23 +67,14 @@ class EventController extends Controller
         ]);
     }
 
-    public function store(Request $request, ActivityLogger $activityLogger): RedirectResponse
+    public function store(StoreEventRequest $request, ActivityLogger $activityLogger): RedirectResponse
     {
         Gate::authorize('create', Event::class);
 
         /** @var User $user */
         $user = $request->user();
 
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'start_at' => ['required', 'date'],
-            'end_at' => ['required', 'date', 'after_or_equal:start_at'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'event_type' => ['required', 'string', 'max:50'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            'participant_ids' => ['nullable', 'array'],
-            'participant_ids.*' => ['integer', 'exists:users,id'],
-        ]);
+        $validated = $request->validated();
 
         $event = Event::query()->create([
             'title' => $validated['title'],
@@ -105,20 +99,11 @@ class EventController extends Controller
         return back()->with('success', 'Agenda kegiatan berhasil ditambahkan.');
     }
 
-    public function update(Request $request, Event $event, ActivityLogger $activityLogger): RedirectResponse
+    public function update(UpdateEventRequest $request, Event $event, ActivityLogger $activityLogger): RedirectResponse
     {
         Gate::authorize('update', $event);
 
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'start_at' => ['required', 'date'],
-            'end_at' => ['required', 'date', 'after_or_equal:start_at'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'event_type' => ['required', 'string', 'max:50'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            'participant_ids' => ['nullable', 'array'],
-            'participant_ids.*' => ['integer', 'exists:users,id'],
-        ]);
+        $validated = $request->validated();
 
         $old = $event->only(['title', 'location', 'event_type']);
 
@@ -147,14 +132,11 @@ class EventController extends Controller
         return back()->with('success', 'Agenda kegiatan berhasil diperbarui.');
     }
 
-    public function reschedule(Request $request, Event $event, ActivityLogger $activityLogger): RedirectResponse
+    public function reschedule(RescheduleEventRequest $request, Event $event, ActivityLogger $activityLogger): RedirectResponse
     {
         Gate::authorize('update', $event);
 
-        $validated = $request->validate([
-            'start_at' => ['required', 'date'],
-            'end_at' => ['required', 'date', 'after_or_equal:start_at'],
-        ]);
+        $validated = $request->validated();
 
         $event->update($validated);
 

@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Enums\LetterUrgency;
 use App\Models\Disposition;
+use App\Models\ForwardRosterEntry;
 use App\Models\SystemSetting;
-use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -13,6 +13,10 @@ use ZipArchive;
 
 class DispositionDocumentService
 {
+    public function __construct(
+        private readonly ForwardRosterService $forwardRoster,
+    ) {}
+
     /**
      * Generate an official printable DOCX disposition sheet matching the BPS template.
      */
@@ -27,17 +31,14 @@ class DispositionDocumentService
 
         $urgency = $letter !== null ? $letter->urgency : LetterUrgency::Biasa;
         $tktCode = match ($urgency) {
-            LetterUrgency::SangatPenting => 'S',
+            LetterUrgency::SangatRahasia => 'S',
             LetterUrgency::Rahasia => 'R',
-            default => 'B',
+            LetterUrgency::Biasa => 'B',
+            default => null,
         };
 
         $selectedActions = array_map('intval', $disposition->actions ?? []);
-        $assignedIds = $disposition->recipients->pluck('user_id')->map('intval')->all();
-
-        $roster = User::query()
-            ->ketuaTeams()
-            ->get(['id', 'name', 'position', 'unit']);
+        $selectedEntryIds = array_map('intval', $disposition->forward_entry_ids ?? []);
 
         $documentXml = $this->buildTemplateDocumentXml([
             'institution' => strtoupper($institution),
@@ -50,18 +51,27 @@ class DispositionDocumentService
             'letter_date_and_number' => trim(
                 $this->formatIndonesianDate($letter?->letter_date).' dan '.($letter !== null ? ($letter->letter_number ?? '-') : '-'),
             ),
-            'sender' => $letter !== null ? ($letter->sender ?? '-') : '-',
+            'sender' => $letter !== null ? ($letter->sender_code ?: ($letter->sender ?? '-')) : '-',
             'subject' => $letter !== null ? ($letter->subject ?? '-') : '-',
             'attachment' => $disposition->attachment_info ?? ($letter !== null ? ($letter->file_name ?? '') : ''),
             'instruction' => $disposition->instruction,
             'notes' => $disposition->notes ?? '',
             'selected_actions' => $selectedActions,
-            'roster' => array_values($roster->map(static fn (User $u): array => [
-                'id' => $u->id,
-                'name' => $u->name,
-                'label' => $u->position ?? $u->unit ?? 'Pejabat / Staf',
-                'selected' => in_array($u->id, $assignedIds, true),
-            ])->all()),
+            'roster' => array_values(
+                $this->forwardRoster->orderedEntries()
+                    ->values()
+                    ->map(fn (ForwardRosterEntry $entry): array => [
+                        'number' => $entry->sort_order,
+                        'label' => $entry->division_name,
+                        'selected' => in_array($entry->id, $selectedEntryIds, true),
+                        'members' => array_values(
+                            $entry->members
+                                ->map(static fn ($member): string => (string) ($member->name ?? ''))
+                                ->all(),
+                        ),
+                    ])
+                    ->all(),
+            ),
         ]);
 
         $relativePath = 'dispositions/'.$disposition->disposition_number.'.docx';
@@ -76,6 +86,7 @@ class DispositionDocumentService
         $zip->addFromString('[Content_Types].xml', $this->contentTypesXml());
         $zip->addFromString('_rels/.rels', $this->rootRelsXml());
         $zip->addFromString('word/_rels/document.xml.rels', $this->documentRelsXml());
+        $zip->addFromString('word/settings.xml', $this->settingsXml());
         $zip->addFromString('word/document.xml', $documentXml);
         $zip->close();
 
@@ -100,12 +111,29 @@ class DispositionDocumentService
     }
 
     /**
+     * Render a number inside a circle for selected roster entries.
+     *
+     * Uses Unicode circled digits (1-20: ①-⑳) and circled numbers (21-35: ㉑-㉟),
+     * which appear as a typed circle around the number in Word/LibreOffice.
+     */
+    private function circledNumber(int $number): string
+    {
+        $codePoint = match (true) {
+            $number >= 1 && $number <= 20 => 0x2460 + ($number - 1),
+            $number >= 21 && $number <= 35 => 0x3251 + ($number - 21),
+            default => null,
+        };
+
+        return $codePoint !== null ? mb_chr($codePoint, 'UTF-8') : "({$number})";
+    }
+
+    /**
      * @param  array{
      *     institution: string,
      *     unit: string,
      *     header_title: string,
      *     agenda_number: string,
-     *     tkt_code: string,
+     *     tkt_code: ?string,
      *     received_date: string,
      *     due_date: string,
      *     letter_date_and_number: string,
@@ -115,7 +143,7 @@ class DispositionDocumentService
      *     instruction: string,
      *     notes: string,
      *     selected_actions: list<int>,
-     *     roster: list<array{id: int, name: string, label: string, selected: bool}>
+     *     roster: list<array{number: int, label: string, selected: bool, members: list<string>}>
      * }  $data
      */
     private function buildTemplateDocumentXml(array $data): string
@@ -136,6 +164,29 @@ class DispositionDocumentService
             return '<w:p><w:pPr><w:jc w:val="'.$align.'"/><w:spacing w:before="'.$before.'" w:after="'.$after.'"/></w:pPr>'.implode('', $runs).'</w:p>';
         };
 
+        // Circled number using Word's own "enclose character" construct: an EQ
+        // field with the overstrike switch and centre alignment, EQ \o\ac(○,7).
+        // \ac overstrikes both arguments centred on each other (x and y), so the
+        // circle sits centred on the digit whatever its width; the circle run is
+        // enlarged so it actually encloses the number. The cached field result is
+        // a Unicode circled glyph, so viewers that do not evaluate the field still
+        // show a circle instead of a bare digit.
+        $enclosed = function (int $number) use ($esc): string {
+            $rpr = static fn (int $size): string => '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="'.$size.'"/><w:szCs w:val="'.$size.'"/></w:rPr>';
+            $text = $esc((string) $number);
+            $circle = "\u{25CB}";
+
+            return '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+                .'<w:r>'.$rpr(26).'<w:instrText xml:space="preserve"> EQ \o\ac(</w:instrText></w:r>'
+                .'<w:r>'.$rpr(26).'<w:instrText>'.$circle.'</w:instrText></w:r>'
+                .'<w:r>'.$rpr(17).'<w:instrText>,</w:instrText></w:r>'
+                .'<w:r>'.$rpr(17).'<w:instrText>'.$text.'</w:instrText></w:r>'
+                .'<w:r>'.$rpr(17).'<w:instrText>)</w:instrText></w:r>'
+                .'<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+                .'<w:r>'.$rpr(17).'<w:t>'.$this->circledNumber($number).'</w:t></w:r>'
+                .'<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+        };
+
         $tktDisplay = implode(' / ', array_map(
             static fn (string $code): string => $code === $data['tkt_code'] ? "[{$code}]" : $code,
             ['S', 'R', 'B'],
@@ -149,13 +200,27 @@ class DispositionDocumentService
             $actionParagraphs[] = $p($prefix.$label, $isSelected, 17, 'left', 15, 15);
         }
 
-        // Middle column: numbered units/employees with selected recipients marked.
+        // Middle column: numbered divisions, circled when selected, with their members.
         $rosterParagraphs = [];
-        foreach ($data['roster'] as $idx => $person) {
-            $num = $idx + 1;
-            $marker = $person['selected'] ? "({$num}) " : "{$num}. ";
-            $rosterParagraphs[] = $p($marker.$person['label'].' :', $person['selected'], 17, 'left', 15, 0);
-            $rosterParagraphs[] = $p('     -  '.$person['name'], $person['selected'], 17, 'left', 0, 15);
+        $labelRpr = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr>';
+
+        foreach ($data['roster'] as $entry) {
+            if ($entry['selected']) {
+                $rosterParagraphs[] = '<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="15" w:after="0"/></w:pPr>'
+                    .$enclosed((int) $entry['number'])
+                    .'<w:r>'.$labelRpr.'<w:t xml:space="preserve"> '.$esc($entry['label'].' :').'</w:t></w:r>'
+                    .'</w:p>';
+            } else {
+                $rosterParagraphs[] = $p($entry['number'].'. '.$entry['label'].' :', true, 17, 'left', 15, 0);
+            }
+
+            if ($entry['members'] === []) {
+                $rosterParagraphs[] = $p('     -  _______________________________', false, 17, 'left', 0, 15);
+            }
+
+            foreach ($entry['members'] as $name) {
+                $rosterParagraphs[] = $p('     -  '.$name, false, 17, 'left', 0, 15);
+            }
         }
 
         $notesText = trim($data['instruction'].($data['notes'] !== '' ? "\n\nCatatan:\n".$data['notes'] : ''));
@@ -245,6 +310,7 @@ class DispositionDocumentService
             .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
             .'<Default Extension="xml" ContentType="application/xml"/>'
             .'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+            .'<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
             .'</Types>';
     }
 
@@ -259,6 +325,16 @@ class DispositionDocumentService
     private function documentRelsXml(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>';
+            .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
+            .'</Relationships>';
+    }
+
+    private function settingsXml(): string
+    {
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            .'<w:updateFields w:val="true"/>'
+            .'</w:settings>';
     }
 }

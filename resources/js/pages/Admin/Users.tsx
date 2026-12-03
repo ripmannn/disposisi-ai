@@ -1,12 +1,128 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
+import { SearchMultiSelect } from '@/components/SearchMultiSelect';
+import { SendersManager } from '@/components/SendersManager';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
-import type { Paginated, RoleSummary, User } from '@/types';
+import { cn } from '@/lib/utils';
+import type {
+    Paginated,
+    RoleSummary,
+    Sender,
+    SharedPageProps,
+    User,
+} from '@/types';
+
+type RosterMember = {
+    id: number;
+    name: string | null;
+    user_id: number | null;
+    sort_order: number;
+};
+
+type RosterEntry = {
+    id: number;
+    division_name: string;
+    sort_order: number;
+    is_active: boolean;
+    members: RosterMember[];
+};
+
+type RosterUserOption = {
+    id: number;
+    name: string;
+    position: string | null;
+    unit: string | null;
+};
+
+type Tab = 'users' | 'roster' | 'divisi';
 
 export default function AdminUsers({
+    users,
+    roles,
+    filters,
+    roster,
+    rosterUsers,
+    senders,
+}: {
+    users: Paginated<User>;
+    roles: RoleSummary[];
+    filters: { search: string };
+    roster: RosterEntry[];
+    rosterUsers: RosterUserOption[];
+    senders: Sender[];
+}) {
+    const { auth } = usePage<SharedPageProps>().props;
+    const canManageMaster = auth.permissions.includes('master.manage');
+    const [tab, setTab] = useState<Tab>('users');
+
+    return (
+        <AppLayout
+            title="Manajemen Pengguna"
+            subtitle="Kelola akun, role, daftar Diteruskan Kepada, dan divisi pada lembar disposisi"
+        >
+            <Head title="Manajemen Pengguna" />
+
+            <div className="mb-5 flex gap-1 border-b border-slate-200">
+                <TabButton
+                    active={tab === 'users'}
+                    onClick={() => setTab('users')}
+                >
+                    Pengguna
+                </TabButton>
+                <TabButton
+                    active={tab === 'roster'}
+                    onClick={() => setTab('roster')}
+                >
+                    Diteruskan Kepada
+                </TabButton>
+                <TabButton
+                    active={tab === 'divisi'}
+                    onClick={() => setTab('divisi')}
+                >
+                    Divisi &amp; Singkatan
+                </TabButton>
+            </div>
+
+            {tab === 'users' ? (
+                <UsersTab users={users} roles={roles} filters={filters} />
+            ) : tab === 'roster' ? (
+                <RosterTab roster={roster} rosterUsers={rosterUsers} />
+            ) : (
+                <SendersManager senders={senders} canManage={canManageMaster} />
+            )}
+        </AppLayout>
+    );
+}
+
+function TabButton({
+    active,
+    onClick,
+    children,
+}: {
+    active: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+                '-mb-px border-b-2 px-4 py-2 text-sm font-semibold transition',
+                active
+                    ? 'border-blue-700 text-blue-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-700',
+            )}
+        >
+            {children}
+        </button>
+    );
+}
+
+function UsersTab({
     users,
     roles,
     filters,
@@ -75,12 +191,7 @@ export default function AdminUsers({
     }
 
     return (
-        <AppLayout
-            title="Manajemen Pengguna"
-            subtitle="Kelola akun pengguna, status aktif, dan penetapan role"
-        >
-            <Head title="Manajemen Pengguna" />
-
+        <>
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="lg:col-span-2">
                     <div className="mb-4 flex gap-2">
@@ -409,6 +520,301 @@ export default function AdminUsers({
                     });
                 }}
             />
-        </AppLayout>
+        </>
+    );
+}
+
+function RosterTab({
+    roster,
+    rosterUsers,
+}: {
+    roster: RosterEntry[];
+    rosterUsers: RosterUserOption[];
+}) {
+    const [editing, setEditing] = useState<RosterEntry | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<RosterEntry | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const form = useForm<{
+        division_name: string;
+        is_active: boolean;
+        sort_order: string;
+        member_user_ids: number[];
+    }>({
+        division_name: '',
+        is_active: true,
+        sort_order: '',
+        member_user_ids: [],
+    });
+
+    function startEdit(entry: RosterEntry) {
+        setEditing(entry);
+        form.setData({
+            division_name: entry.division_name,
+            is_active: entry.is_active,
+            sort_order: String(entry.sort_order),
+            member_user_ids: entry.members
+                .map((m) => m.user_id)
+                .filter((id): id is number => id !== null),
+        });
+    }
+
+    function cancelEdit() {
+        setEditing(null);
+        form.reset();
+        form.setData('is_active', true);
+    }
+
+    function submit(e: React.FormEvent) {
+        e.preventDefault();
+        if (editing) {
+            form.put(`/admin/roster/${editing.id}`, {
+                onSuccess: () => cancelEdit(),
+            });
+            return;
+        }
+        form.post('/admin/roster', { onSuccess: () => cancelEdit() });
+    }
+
+    function move(entry: RosterEntry, direction: 'up' | 'down') {
+        router.patch(
+            `/admin/roster/${entry.id}/move`,
+            { direction },
+            { preserveScroll: true },
+        );
+    }
+
+    const memberOptions = rosterUsers.map((u) => ({
+        value: u.id,
+        label: u.name,
+        hint: [u.position, u.unit].filter(Boolean).join(' · ') || undefined,
+    }));
+
+    return (
+        <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+                <p className="mb-3 text-sm text-slate-600">
+                    Daftar ini tampil berurutan pada kolom{' '}
+                    <strong>Diteruskan kepada</strong> di lembar disposisi.
+                    Nomor mengikuti urutan baris di bawah.
+                </p>
+
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <table className="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                            <tr>
+                                <th className="px-4 py-3">No</th>
+                                <th className="px-4 py-3">Divisi / Bidang</th>
+                                <th className="px-4 py-3">Nama Pegawai</th>
+                                <th className="px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {roster.map((entry, index) => (
+                                <tr
+                                    key={entry.id}
+                                    className={cn(
+                                        !entry.is_active && 'opacity-50',
+                                    )}
+                                >
+                                    <td className="px-4 py-3 font-semibold text-slate-900">
+                                        {entry.sort_order}
+                                    </td>
+                                    <td className="px-4 py-3 text-slate-800">
+                                        {entry.division_name}
+                                        {!entry.is_active && (
+                                            <Badge variant="slate">
+                                                nonaktif
+                                            </Badge>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3 text-slate-600">
+                                        {entry.members
+                                            .map((m) => m.name)
+                                            .filter(Boolean)
+                                            .join(', ') || (
+                                            <span className="text-slate-400">
+                                                -
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td className="space-x-2 px-4 py-3 text-right whitespace-nowrap">
+                                        <button
+                                            type="button"
+                                            onClick={() => move(entry, 'up')}
+                                            disabled={index === 0}
+                                            className="text-xs font-semibold text-slate-500 hover:text-slate-900 disabled:opacity-30"
+                                            aria-label="Naikkan urutan"
+                                        >
+                                            ↑
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => move(entry, 'down')}
+                                            disabled={
+                                                index === roster.length - 1
+                                            }
+                                            className="text-xs font-semibold text-slate-500 hover:text-slate-900 disabled:opacity-30"
+                                            aria-label="Turunkan urutan"
+                                        >
+                                            ↓
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => startEdit(entry)}
+                                            className="text-xs font-semibold text-blue-700 hover:underline"
+                                        >
+                                            Ubah
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setDeleteTarget(entry)
+                                            }
+                                            className="text-xs font-semibold text-rose-600 hover:underline"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                            {roster.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={4}
+                                        className="px-4 py-8 text-center text-sm text-slate-500"
+                                    >
+                                        Belum ada baris. Tambahkan di panel
+                                        sebelah.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <form
+                onSubmit={submit}
+                className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+            >
+                <h2 className="text-base font-semibold text-slate-900">
+                    {editing
+                        ? `Ubah Baris: ${editing.division_name}`
+                        : 'Tambah Baris Baru'}
+                </h2>
+
+                <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                        Nomor Urut
+                    </label>
+                    <input
+                        type="number"
+                        min={1}
+                        value={form.data.sort_order}
+                        onChange={(e) =>
+                            form.setData('sort_order', e.target.value)
+                        }
+                        placeholder="Kosong = otomatis (paling bawah)"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                    <p className="mt-1 text-xs text-slate-500">
+                        Nomor ini tampil (dan dilingkari) di lembar disposisi.
+                        Harus unik antar baris.
+                    </p>
+                    {form.errors.sort_order && (
+                        <p className="mt-1 text-xs text-rose-600">
+                            {form.errors.sort_order}
+                        </p>
+                    )}
+                </div>
+
+                <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                        Divisi / Bidang
+                    </label>
+                    <input
+                        type="text"
+                        required
+                        value={form.data.division_name}
+                        onChange={(e) =>
+                            form.setData('division_name', e.target.value)
+                        }
+                        placeholder="Contoh: Mutasi 1"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                    {form.errors.division_name && (
+                        <p className="mt-1 text-xs text-rose-600">
+                            {form.errors.division_name}
+                        </p>
+                    )}
+                </div>
+
+                <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                        Nama Pegawai (bisa lebih dari satu)
+                    </label>
+                    <SearchMultiSelect
+                        options={memberOptions}
+                        selected={form.data.member_user_ids}
+                        onChange={(ids) => form.setData('member_user_ids', ids)}
+                        placeholder="Cari nama pegawai..."
+                        emptyText="Tidak ada pengguna aktif."
+                        error={form.errors.member_user_ids}
+                    />
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <input
+                        type="checkbox"
+                        checked={form.data.is_active}
+                        onChange={(e) =>
+                            form.setData('is_active', e.target.checked)
+                        }
+                    />
+                    Tampilkan di lembar disposisi
+                </label>
+
+                <div className="flex gap-2 pt-2">
+                    <button
+                        type="submit"
+                        disabled={form.processing}
+                        className="flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                    >
+                        {editing ? 'Simpan Perubahan' : 'Tambah Baris'}
+                    </button>
+                    {editing && (
+                        <button
+                            type="button"
+                            onClick={cancelEdit}
+                            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                        >
+                            Batal
+                        </button>
+                    )}
+                </div>
+            </form>
+
+            <ConfirmDeleteModal
+                open={deleteTarget !== null}
+                title="Hapus Baris Diteruskan Kepada"
+                itemName={deleteTarget?.division_name ?? null}
+                description="Baris ini akan dihapus dari daftar lembar disposisi. Disposisi lama tetap menyimpan nomor yang sudah dipilih."
+                processing={deleting}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+                    setDeleting(true);
+                    router.delete(`/admin/roster/${deleteTarget.id}`, {
+                        onFinish: () => {
+                            setDeleting(false);
+                            setDeleteTarget(null);
+                        },
+                    });
+                }}
+            />
+        </div>
     );
 }

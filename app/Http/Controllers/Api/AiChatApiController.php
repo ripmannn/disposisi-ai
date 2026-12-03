@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AiChatRequest;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\User;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 class AiChatApiController extends Controller
 {
     public function chat(
-        Request $request,
+        AiChatRequest $request,
         SemanticSearchService $semanticSearch,
         GeminiService $geminiService,
         ActivityLogger $activityLogger,
@@ -33,10 +34,7 @@ class AiChatApiController extends Controller
             ], 403);
         }
 
-        $validated = $request->validate([
-            'question' => ['required', 'string', 'max:2000'],
-            'conversation_id' => ['nullable', 'integer', 'exists:ai_conversations,id'],
-        ]);
+        $validated = $request->validated();
 
         $conversation = null;
         if (! empty($validated['conversation_id'])) {

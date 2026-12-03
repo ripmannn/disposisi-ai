@@ -12,6 +12,8 @@ import {
     ExtractionStatusBadge,
     LetterStatusBadge,
 } from '@/components/StatusBadge';
+import { DateField } from '@/components/DateField';
+import { SenderCombobox, type SenderOption } from '@/components/SenderCombobox';
 import AppLayout from '@/layouts/AppLayout';
 import type { ExtractedField, IncomingLetter, SharedPageProps } from '@/types';
 
@@ -39,10 +41,12 @@ export default function IncomingLettersEdit({
     letter,
     urgencyOptions,
     aiReadiness,
+    senders,
 }: {
     letter: IncomingLetter;
     urgencyOptions: string[];
     aiReadiness?: { tesseract_ready: boolean; gemini_ready: boolean };
+    senders: SenderOption[];
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canVerify =
@@ -51,7 +55,8 @@ export default function IncomingLettersEdit({
     const isProcessingAi =
         letter.extraction_status === 'pending' ||
         letter.extraction_status === 'processing';
-    const isConfidential = letter.urgency === 'Rahasia';
+    const isConfidential =
+        letter.urgency === 'Rahasia' || letter.urgency === 'Sangat Rahasia';
     const [extractNotice, setExtractNotice] = useState<string | null>(null);
 
     usePoll(2500, { only: ['letter'] }, { autoStart: isProcessingAi });
@@ -60,9 +65,9 @@ export default function IncomingLettersEdit({
         agenda_number: letter.agenda_number ?? '',
         letter_number: letter.letter_number ?? '',
         letter_date: letter.letter_date ?? '',
-        received_date:
-            letter.received_date ?? new Date().toISOString().slice(0, 10),
+        received_date: letter.received_date ?? '',
         sender: letter.sender ?? '',
+        sender_code: letter.sender_code ?? '',
         subject: letter.subject ?? '',
         urgency: letter.urgency,
     });
@@ -302,11 +307,10 @@ export default function IncomingLettersEdit({
                                     }
                                 />
                             </div>
-                            <input
-                                type="date"
+                            <DateField
                                 value={form.data.letter_date}
-                                onChange={(e) =>
-                                    form.setData('letter_date', e.target.value)
+                                onChange={(iso) =>
+                                    form.setData('letter_date', iso)
                                 }
                                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                             />
@@ -320,14 +324,10 @@ export default function IncomingLettersEdit({
                             <label className="mb-1 block text-xs font-medium text-slate-700">
                                 Tanggal Terima
                             </label>
-                            <input
-                                type="date"
+                            <DateField
                                 value={form.data.received_date}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'received_date',
-                                        e.target.value,
-                                    )
+                                onChange={(iso) =>
+                                    form.setData('received_date', iso)
                                 }
                                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                             />
@@ -348,12 +348,14 @@ export default function IncomingLettersEdit({
                                 field={letter.extracted_metadata?.sender}
                             />
                         </div>
-                        <input
-                            type="text"
+                        <SenderCombobox
+                            senders={senders}
                             value={form.data.sender}
-                            onChange={(e) =>
-                                form.setData('sender', e.target.value)
-                            }
+                            code={form.data.sender_code}
+                            onChange={(name, code) => {
+                                form.setData('sender', name);
+                                form.setData('sender_code', code);
+                            }}
                             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                         />
                         {form.errors.sender && (

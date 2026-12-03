@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $disposition_number
  * @property string $instruction
  * @property list<int>|null $actions
+ * @property list<int>|null $forward_entry_ids
  * @property string|null $notes
  * @property string|null $attachment_info
  * @property string|null $document_path
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
     'disposition_number',
     'instruction',
     'actions',
+    'forward_entry_ids',
     'notes',
     'attachment_info',
     'document_path',
@@ -87,6 +89,7 @@ class Disposition extends Model
     {
         return [
             'actions' => 'array',
+            'forward_entry_ids' => 'array',
             'status' => DispositionStatus::class,
             'due_date' => 'date:Y-m-d',
         ];

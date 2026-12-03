@@ -6,7 +6,7 @@ return [
         'max_pdf_pages' => (int) env('ARSIFY_MAX_PDF_PAGES', 10),
         'allowed_mimes' => ['application/pdf', 'image/jpeg', 'image/png'],
         'block_confidential' => (bool) env('ARSIFY_BLOCK_CONFIDENTIAL', true),
-        'gemini_model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'gemini_model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'gemini_embedding_model' => env('GEMINI_EMBEDDING_MODEL', 'text-embedding-004'),
         'gemini_api_key' => env('GEMINI_API_KEY'),
         'gemini_base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
@@ -14,6 +14,13 @@ return [
         'pdftoppm_binary' => env('PDFTOPPM_BINARY', 'pdftoppm'),
         'pdftotext_binary' => env('PDFTOTEXT_BINARY', 'pdftotext'),
         'min_confidence' => (float) env('ARSIFY_AI_MIN_CONFIDENCE', 0.45),
+        'use_vision' => (bool) env('ARSIFY_AI_USE_VISION', false),
+    ],
+
+    'indexing' => [
+        // Semantic archive indexing runs off the request lifecycle. Set this to
+        // true only for demos where you accept a slower first search request.
+        'auto_index_on_search' => (bool) env('ARSIFY_AUTO_INDEX_ON_SEARCH', false),
     ],
 
     'sso' => [

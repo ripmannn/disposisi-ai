@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Enums\IncomingLetterStatus;
-use App\Enums\LetterUrgency;
+use App\Jobs\IndexArchiveJob;
 use App\Models\Disposition;
 use App\Models\DocumentEmbedding;
 use App\Models\IncomingLetter;
@@ -47,7 +47,7 @@ class SemanticSearchService
                 'content' => $content,
                 'metadata' => [
                     'urgency' => $letter->urgency->value,
-                    'is_confidential' => $letter->urgency === LetterUrgency::Rahasia,
+                    'is_confidential' => $letter->isConfidential(),
                     'date' => $letter->letter_date?->format('Y-m-d'),
                     'sender' => $letter->sender,
                     'created_by' => $letter->created_by,
@@ -138,7 +138,9 @@ class SemanticSearchService
      */
     public function search(string $query, User $user, int $limit = 5): array
     {
-        $this->ensureMinimumIndexExists();
+        if (config('arsify.indexing.auto_index_on_search', false) && ! DocumentEmbedding::query()->exists()) {
+            IndexArchiveJob::dispatch();
+        }
 
         $canSearchConfidential = $user->hasPermission('ai_assistant.search_confidential');
         $isPegawaiOnly = $user->hasRole('pegawai') && ! $user->hasPermission('dispositions.create');
@@ -202,21 +204,72 @@ class SemanticSearchService
         return array_slice($scored, 0, $limit);
     }
 
-    private function ensureMinimumIndexExists(): void
+    /**
+     * Rebuild the semantic index for a single document (used by queued jobs).
+     */
+    public function indexDocument(string $documentType, int $documentId): void
     {
-        if (DocumentEmbedding::query()->exists()) {
+        $document = match ($documentType) {
+            'incoming_letter' => IncomingLetter::query()->find($documentId),
+            'outgoing_letter' => OutgoingLetter::query()->find($documentId),
+            'disposition' => Disposition::query()->find($documentId),
+            default => null,
+        };
+
+        if ($document === null) {
+            $this->forget($documentType, $documentId);
+
             return;
         }
 
+        if ($document instanceof IncomingLetter) {
+            $this->indexIncomingLetter($document);
+        } elseif ($document instanceof OutgoingLetter) {
+            $this->indexOutgoingLetter($document);
+        } elseif ($document instanceof Disposition) {
+            $this->indexDisposition($document);
+        }
+    }
+
+    /**
+     * Drop the stored embedding for a document that no longer exists or must be hidden.
+     */
+    public function forget(string $documentType, int $documentId): void
+    {
+        DocumentEmbedding::query()
+            ->where('document_type', $documentType)
+            ->where('document_id', $documentId)
+            ->delete();
+    }
+
+    /**
+     * Rebuild the whole archive index. Intended for queued/console use only —
+     * never call this from a web request. Returns the number of documents processed.
+     */
+    public function backfillArchive(): int
+    {
+        $count = 0;
+
         IncomingLetter::query()
             ->where('status', IncomingLetterStatus::Final->value)
-            ->each(fn (IncomingLetter $letter) => $this->indexIncomingLetter($letter));
+            ->each(function (IncomingLetter $letter) use (&$count): void {
+                $this->indexIncomingLetter($letter);
+                $count++;
+            });
 
         OutgoingLetter::query()
-            ->each(fn (OutgoingLetter $letter) => $this->indexOutgoingLetter($letter));
+            ->each(function (OutgoingLetter $letter) use (&$count): void {
+                $this->indexOutgoingLetter($letter);
+                $count++;
+            });
 
         Disposition::query()
-            ->each(fn (Disposition $disposition) => $this->indexDisposition($disposition));
+            ->each(function (Disposition $disposition) use (&$count): void {
+                $this->indexDisposition($disposition);
+                $count++;
+            });
+
+        return $count;
     }
 
     /**

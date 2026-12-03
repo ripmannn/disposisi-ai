@@ -5,20 +5,23 @@ namespace App\Http\Controllers;
 use App\Enums\ExtractionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Enums\LetterUrgency;
+use App\Http\Requests\StoreIncomingLetterRequest;
+use App\Http\Requests\UpdateIncomingLetterRequest;
+use App\Http\Requests\VerifyIncomingLetterRequest;
+use App\Jobs\IndexDocumentJob;
 use App\Jobs\ProcessDocumentJob;
 use App\Models\IncomingLetter;
+use App\Models\Sender;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\NumberingService;
 use App\Services\OcrService;
 use App\Services\PdfInspectorService;
-use App\Services\SemanticSearchService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,7 +46,7 @@ class IncomingLetterController extends Controller
 
         $letters = IncomingLetter::query()
             ->with('creator:id,name')
-            ->when(! $canViewConfidential, fn ($q) => $q->where('urgency', '!=', LetterUrgency::Rahasia->value))
+            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($sub) use ($search): void {
                     $sub->where('agenda_number', 'like', "%{$search}%")
@@ -85,6 +88,7 @@ class IncomingLetterController extends Controller
             'urgencyOptions' => LetterUrgency::values(),
             'maxFileSizeMb' => (int) config('arsify.ai.max_file_size_mb', 10),
             'maxPdfPages' => (int) (SystemSetting::getValue('ai_max_pdf_pages') ?? config('arsify.ai.max_pdf_pages', 10)),
+            'senders' => Sender::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
             'aiReadiness' => [
                 'tesseract_ready' => $ocrService->isTesseractAvailable(),
                 'gemini_ready' => (string) config('arsify.ai.gemini_api_key', '') !== '',
@@ -93,44 +97,25 @@ class IncomingLetterController extends Controller
     }
 
     public function store(
-        Request $request,
+        StoreIncomingLetterRequest $request,
         NumberingService $numberingService,
         PdfInspectorService $pdfInspector,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('create', IncomingLetter::class);
 
         /** @var User $user */
         $user = $request->user();
-        $mode = $request->string('mode', 'manual')->toString();
-        $maxSizeKb = ((int) config('arsify.ai.max_file_size_mb', 10)) * 1024;
+        $validated = $request->validated();
+        $mode = (string) $validated['mode'];
         $maxPdfPages = (int) (SystemSetting::getValue('ai_max_pdf_pages') ?? config('arsify.ai.max_pdf_pages', 10));
-
-        $validated = $request->validate([
-            'mode' => ['required', Rule::in(['manual', 'ai'])],
-            'agenda_number' => ['nullable', 'string', 'max:100', Rule::unique('incoming_letters', 'agenda_number')],
-            'letter_number' => [Rule::requiredIf($mode === 'manual'), 'nullable', 'string', 'max:150'],
-            'letter_date' => [Rule::requiredIf($mode === 'manual'), 'nullable', 'date'],
-            'received_date' => [Rule::requiredIf($mode === 'manual'), 'nullable', 'date'],
-            'sender' => [Rule::requiredIf($mode === 'manual'), 'nullable', 'string', 'max:255'],
-            'subject' => [Rule::requiredIf($mode === 'manual'), 'nullable', 'string', 'max:255'],
-            'urgency' => ['required', Rule::in(LetterUrgency::values())],
-            'file' => [
-                Rule::requiredIf($mode === 'ai'),
-                'nullable',
-                'file',
-                'mimes:pdf,jpg,jpeg,png',
-                'max:'.$maxSizeKb,
-            ],
-        ]);
 
         // Mandatory backend guard: Rahasia documents cannot use AI mode.
         $blockConfidential = SystemSetting::getValue('ai_block_confidential') !== null
             ? SystemSetting::getValue('ai_block_confidential') === '1'
             : (bool) config('arsify.ai.block_confidential', true);
 
-        if ($mode === 'ai' && $blockConfidential && $validated['urgency'] === LetterUrgency::Rahasia->value) {
+        if ($mode === 'ai' && $blockConfidential && in_array($validated['urgency'], [LetterUrgency::Rahasia->value, LetterUrgency::SangatRahasia->value], true)) {
             $activityLogger->log(
                 action: 'ai_extraction_skipped',
                 module: 'incoming_letters',
@@ -179,6 +164,7 @@ class IncomingLetterController extends Controller
                 'letter_date' => $validated['letter_date'] ?? null,
                 'received_date' => $validated['received_date'] ?? now()->toDateString(),
                 'sender' => $validated['sender'] ?? null,
+                'sender_code' => $validated['sender_code'] ?? null,
                 'subject' => $validated['subject'] ?? null,
                 'urgency' => $validated['urgency'],
                 'file_path' => $filePath,
@@ -210,6 +196,7 @@ class IncomingLetterController extends Controller
             'letter_date' => $validated['letter_date'],
             'received_date' => $validated['received_date'],
             'sender' => $validated['sender'],
+            'sender_code' => $validated['sender_code'] ?? null,
             'subject' => $validated['subject'],
             'urgency' => $validated['urgency'],
             'file_path' => $filePath,
@@ -223,7 +210,7 @@ class IncomingLetterController extends Controller
             'created_by' => $user->id,
         ]);
 
-        if ($validated['urgency'] === LetterUrgency::Rahasia->value) {
+        if (in_array($validated['urgency'], [LetterUrgency::Rahasia->value, LetterUrgency::SangatRahasia->value], true)) {
             $activityLogger->log(
                 action: 'ai_extraction_skipped',
                 module: 'incoming_letters',
@@ -233,7 +220,7 @@ class IncomingLetterController extends Controller
             );
         }
 
-        $semanticSearch->indexIncomingLetter($letter);
+        IndexDocumentJob::dispatch('incoming_letter', $letter->id);
 
         $activityLogger->log(
             action: 'create',
@@ -267,6 +254,7 @@ class IncomingLetterController extends Controller
             'urgencyOptions' => LetterUrgency::values(),
             'maxFileSizeMb' => (int) config('arsify.ai.max_file_size_mb', 10),
             'maxPdfPages' => (int) (SystemSetting::getValue('ai_max_pdf_pages') ?? config('arsify.ai.max_pdf_pages', 10)),
+            'senders' => Sender::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
             'aiReadiness' => [
                 'tesseract_ready' => $ocrService->isTesseractAvailable(),
                 'gemini_ready' => (string) config('arsify.ai.gemini_api_key', '') !== '',
@@ -275,32 +263,16 @@ class IncomingLetterController extends Controller
     }
 
     public function update(
-        Request $request,
+        UpdateIncomingLetterRequest $request,
         IncomingLetter $incomingLetter,
         PdfInspectorService $pdfInspector,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('update', $incomingLetter);
 
-        $maxSizeKb = ((int) config('arsify.ai.max_file_size_mb', 10)) * 1024;
         $maxPdfPages = (int) (SystemSetting::getValue('ai_max_pdf_pages') ?? config('arsify.ai.max_pdf_pages', 10));
 
-        $validated = $request->validate([
-            'agenda_number' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('incoming_letters', 'agenda_number')->ignore($incomingLetter->id),
-            ],
-            'letter_number' => ['nullable', 'string', 'max:150'],
-            'letter_date' => ['nullable', 'date'],
-            'received_date' => ['nullable', 'date'],
-            'sender' => ['nullable', 'string', 'max:255'],
-            'subject' => ['nullable', 'string', 'max:255'],
-            'urgency' => ['required', Rule::in(LetterUrgency::values())],
-            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.$maxSizeKb],
-        ]);
+        $validated = $request->validated();
 
         $oldValues = $incomingLetter->only(['agenda_number', 'letter_number', 'letter_date', 'received_date', 'sender', 'subject', 'urgency']);
 
@@ -330,14 +302,15 @@ class IncomingLetterController extends Controller
             'letter_date' => $validated['letter_date'] ?? null,
             'received_date' => $validated['received_date'] ?? null,
             'sender' => $validated['sender'] ?? null,
+            'sender_code' => $validated['sender_code'] ?? null,
             'subject' => $validated['subject'] ?? null,
             'urgency' => $validated['urgency'],
         ]);
         $incomingLetter->save();
 
-        if ($incomingLetter->isFinal()) {
-            $semanticSearch->indexIncomingLetter($incomingLetter);
-        }
+        // Re-index asynchronously. The service drops the embedding when a letter
+        // is no longer final, so this also covers de-classification.
+        IndexDocumentJob::dispatch('incoming_letter', $incomingLetter->id);
 
         $activityLogger->log(
             action: 'update',
@@ -353,10 +326,9 @@ class IncomingLetterController extends Controller
     }
 
     public function verify(
-        Request $request,
+        VerifyIncomingLetterRequest $request,
         IncomingLetter $incomingLetter,
         NumberingService $numberingService,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
         Gate::authorize('verify', $incomingLetter);
@@ -364,20 +336,7 @@ class IncomingLetterController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $validated = $request->validate([
-            'agenda_number' => [
-                'nullable',
-                'string',
-                'max:100',
-                Rule::unique('incoming_letters', 'agenda_number')->ignore($incomingLetter->id),
-            ],
-            'letter_number' => ['required', 'string', 'max:150'],
-            'letter_date' => ['required', 'date'],
-            'received_date' => ['required', 'date'],
-            'sender' => ['required', 'string', 'max:255'],
-            'subject' => ['required', 'string', 'max:255'],
-            'urgency' => ['required', Rule::in(LetterUrgency::values())],
-        ]);
+        $validated = $request->validated();
 
         $agendaNumber = ! empty($validated['agenda_number'])
             ? (string) $validated['agenda_number']
@@ -389,6 +348,7 @@ class IncomingLetterController extends Controller
             'letter_date' => $validated['letter_date'],
             'received_date' => $validated['received_date'],
             'sender' => $validated['sender'],
+            'sender_code' => $validated['sender_code'] ?? null,
             'subject' => $validated['subject'],
             'urgency' => $validated['urgency'],
             'status' => IncomingLetterStatus::Final,
@@ -396,7 +356,7 @@ class IncomingLetterController extends Controller
             'verified_at' => now(),
         ]);
 
-        $semanticSearch->indexIncomingLetter($incomingLetter);
+        IndexDocumentJob::dispatch('incoming_letter', $incomingLetter->id);
 
         $activityLogger->log(
             action: 'verify',
@@ -416,6 +376,9 @@ class IncomingLetterController extends Controller
 
         $agenda = $incomingLetter->agenda_number ?? (string) $incomingLetter->id;
         $incomingLetter->delete();
+
+        // Soft-deleted letters must disappear from semantic search too.
+        IndexDocumentJob::dispatch('incoming_letter', $incomingLetter->id);
 
         $activityLogger->log(
             action: 'delete',

@@ -54,6 +54,7 @@ test('ai upload creates draft, runs ProcessDocumentJob, and requires manual veri
 
     $response = $this->actingAs($admin)->post('/incoming-letters', [
         'mode' => 'ai',
+        'received_date' => '2026-11-21',
         'urgency' => 'Biasa',
         'file' => $image,
     ]);
@@ -138,6 +139,7 @@ test('confidential rahasia documents are blocked from gemini ai on backend and l
     // Attempt creating via AI mode with Rahasia urgency must be rejected on backend.
     $this->actingAs($admin)->post('/incoming-letters', [
         'mode' => 'ai',
+        'received_date' => '2026-11-21',
         'urgency' => 'Rahasia',
         'file' => $file,
     ])->assertSessionHasErrors('urgency');

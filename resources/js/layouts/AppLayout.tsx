@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import {
     IconArrowLeft,
+    IconBell,
     IconCalendar,
     IconDashboard,
     IconFileCheck,
@@ -96,6 +97,13 @@ const navGroups: NavGroup[] = [
                 matchPrefix: '/master/letter-levels',
             },
             {
+                label: 'Pengirim',
+                href: '/master/senders',
+                permission: 'master.view',
+                icon: IconFolder,
+                matchPrefix: '/master/senders',
+            },
+            {
                 label: 'Data Pegawai',
                 href: '/master/employees',
                 permission: 'master.view',
@@ -175,9 +183,10 @@ export default function AppLayout({
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const { url, props } = usePage<SharedPageProps>();
-    const { auth, flash } = props;
+    const { auth, flash, notifications } = props;
     const permissions = new Set(auth.permissions ?? []);
     const user = auth.user;
+    const unreadCount = notifications?.unread_count ?? 0;
 
     const can = (permission?: string): boolean => {
         if (!permission) {
@@ -375,11 +384,22 @@ export default function AppLayout({
                             )}
                         </div>
                     </div>
-                    {actions && (
-                        <div className="flex shrink-0 items-center gap-2">
-                            {actions}
-                        </div>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                        <Link
+                            href="/notifications"
+                            className="relative rounded-lg border border-slate-200 bg-white p-2 text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
+                            title="Notifikasi"
+                            aria-label="Notifikasi"
+                        >
+                            <IconBell className="h-5 w-5" />
+                            {unreadCount > 0 && (
+                                <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                </span>
+                            )}
+                        </Link>
+                        {actions}
+                    </div>
                 </header>
 
                 <main className="flex-1 p-4 sm:p-6 print:p-0">

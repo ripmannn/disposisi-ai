@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateEmployeeRequest;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,7 +39,7 @@ class EmployeeController extends Controller
         ]);
     }
 
-    public function update(Request $request, User $employee, ActivityLogger $activityLogger): RedirectResponse
+    public function update(UpdateEmployeeRequest $request, User $employee, ActivityLogger $activityLogger): RedirectResponse
     {
         /** @var User|null $actor */
         $actor = $request->user();
@@ -52,15 +52,7 @@ class EmployeeController extends Controller
             abort(403, 'Admin tidak diperbolehkan mengubah akun Super Admin.');
         }
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($employee->id)],
-            'employee_id' => ['nullable', 'string', 'max:50', Rule::unique('users', 'employee_id')->ignore($employee->id)],
-            'position' => ['nullable', 'string', 'max:255'],
-            'unit' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         $isActive = (bool) ($validated['is_active'] ?? $employee->is_active);
         if ($actor->id === $employee->id && ! $isActive) {
