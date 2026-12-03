@@ -1,0 +1,71 @@
+# Notifikasi & Pengingat
+
+Sistem menyediakan notifikasi **in-app** (tabel `notifications`) dan **email**,
+serta pengingat terjadwal.
+
+## Kanal
+
+Kelas notifikasi ada di `app/Notifications/`:
+
+| Notifikasi                        | Dipicu oleh                  | Kanal           |
+| --------------------------------- | ---------------------------- | --------------- |
+| `DispositionAssignedNotification` | Penerima baru pada disposisi | database + mail |
+| `DispositionDueSoonNotification`  | Perintah pengingat harian    | database + mail |
+| `EventReminderNotification`       | Perintah pengingat harian    | database + mail |
+
+Semua notifikasi `ShouldQueue`, jadi **butuh queue worker aktif**.
+
+## Kapan dikirim
+
+- **Disposisi baru** — saat `DispositionController::store` dibuat, seluruh
+  penerima mendapat notifikasi.
+- **Penerima tambahan** — saat `DispositionController::update` menambahkan
+  penerima baru (yang lama tidak dikirimi ulang).
+- **Pengingat tenggat** — perintah `arsify:notify-disposition-due` mengirim ke
+  penerima disposisi yang `due_date` ≤ besok dan statusnya belum selesai.
+- **Pengingat kegiatan** — perintah `arsify:notify-event-reminder` mengirim ke
+  peserta event yang mulai besok.
+
+## Penjadwalan
+
+Didefinisikan di `routes/console.php`:
+
+```php
+Schedule::command('arsify:notify-disposition-due')->dailyAt('07:00');
+Schedule::command('arsify:notify-event-reminder')->dailyAt('07:00');
+```
+
+Di produksi, jalankan penjadwal:
+
+```bash
+php artisan schedule:work        # dev
+# atau cron: * * * * * php artisan schedule:run
+```
+
+## Antarmuka in-app
+
+- Menara lonceng di header (`AppLayout.tsx`) menampilkan jumlah belum dibaca.
+- Jumlah dibagikan lewat Inertia (`HandleInertiaRequests` → `notifications.unread_count`).
+- Halaman daftar: `/notifications` (`resources/js/pages/Notifications/Index.tsx`).
+- Aksi: tandai satu dibaca (`POST /notifications/{id}/read`) dan tandai semua
+  (`POST /notifications/read-all`).
+
+## Email
+
+Email mengikuti konfigurasi `MAIL_*`. Pada `MAIL_MAILER=log`, pesan tertulis ke
+`storage/logs/laravel.log`. Untuk mengirim sungguhan, set konfigurasi SMTP di
+`.env` (lihat [configuration.md](configuration.md#mail-notifikasi-email)).
+
+## Menambah notifikasi baru
+
+1. Buat class di `app/Notifications/` yang mengimplementasikan `ShouldQueue`,
+   dengan `via()` mengembalikan `['database', 'mail']`.
+2. `toArray()` untuk data in-app (sertakan `title`, `message`, `url`).
+3. `toMail()` untuk versi email.
+4. Kirim via `Notification::send($users, new YourNotification(...))` atau
+   `$user->notify(...)`.
+5. Jika terjadwal, buat perintah di `app/Console/Commands` dan daftarkan di
+   `routes/console.php`.
+
+> Tipe parameter `$notifiable` dideklarasikan sebagai `App\Models\User` agar
+> analisis statis (PHPStan) mengetahui akses `$notifiable->name`.

@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,14 +40,9 @@ class RoleController extends Controller
         ]);
     }
 
-    public function update(Request $request, Role $role, ActivityLogger $activityLogger): RedirectResponse
+    public function update(UpdateRoleRequest $request, Role $role, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'permission_ids' => ['required', 'array'],
-            'permission_ids.*' => ['integer', 'exists:permissions,id'],
-        ]);
+        $validated = $request->validated();
 
         $oldPerms = $role->permissions()->pluck('slug')->values()->all();
         $role->update([

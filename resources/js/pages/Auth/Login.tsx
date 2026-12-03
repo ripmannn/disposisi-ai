@@ -90,7 +90,9 @@ export default function Login({ status }: { status?: string | null }) {
                                 <div className="relative">
                                     <input
                                         id="password"
-                                        type={showPassword ? 'text' : 'password'}
+                                        type={
+                                            showPassword ? 'text' : 'password'
+                                        }
                                         required
                                         value={data.password}
                                         onChange={(e) =>
@@ -132,7 +134,11 @@ export default function Login({ status }: { status?: string | null }) {
                                             ) : (
                                                 <>
                                                     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
-                                                    <circle cx="12" cy="12" r="3" />
+                                                    <circle
+                                                        cx="12"
+                                                        cy="12"
+                                                        r="3"
+                                                    />
                                                 </>
                                             )}
                                         </svg>

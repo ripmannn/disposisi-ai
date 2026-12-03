@@ -116,6 +116,55 @@ class OcrService
         }
     }
 
+    /**
+     * Render a single PDF page to PNG bytes. Used so a PDF can also be previewed
+     * and given a focus rectangle in the OCR mode.
+     */
+    public function renderPdfPageToPng(string $absolutePath, int $page = 1, int $dpi = 200): ?string
+    {
+        if (! is_file($absolutePath)) {
+            return null;
+        }
+
+        $pdftoppm = $this->resolvePdftoppmBinary();
+        if ($pdftoppm === null) {
+            return null;
+        }
+
+        $tempDir = storage_path('app/private/tmp_render_'.Str::random(12));
+        File::ensureDirectoryExists($tempDir);
+
+        try {
+            $result = Process::timeout(90)->run([
+                $pdftoppm,
+                '-png',
+                '-r',
+                (string) $dpi,
+                '-f',
+                (string) max(1, $page),
+                '-l',
+                (string) max(1, $page),
+                $absolutePath,
+                $tempDir.DIRECTORY_SEPARATOR.'page',
+            ]);
+
+            if (! $result->successful()) {
+                return null;
+            }
+
+            $images = glob($tempDir.DIRECTORY_SEPARATOR.'page*.png');
+            if (! is_array($images) || $images === []) {
+                return null;
+            }
+
+            sort($images);
+
+            return (string) file_get_contents($images[0]);
+        } finally {
+            File::deleteDirectory($tempDir);
+        }
+    }
+
     private function runTesseractOnImage(string $imagePath): string
     {
         $tesseract = $this->resolveTesseractBinary();
@@ -175,7 +224,24 @@ class OcrService
         }
 
         $which = Process::timeout(5)->run(['which', $configured]);
+        if ($which->successful()) {
+            $path = trim($which->output());
+            if ($path !== '' && is_file($path)) {
+                return $path;
+            }
+        }
 
-        return $which->successful() ? trim($which->output()) : null;
+        // Fallback: web/process environments frequently have a restricted PATH,
+        // so also probe the standard binary directories directly.
+        if (! str_contains($configured, '/')) {
+            foreach (['/usr/local/bin', '/usr/bin', '/bin', '/opt/homebrew/bin', '/opt/local/bin'] as $dir) {
+                $candidate = $dir.'/'.$configured;
+                if (is_file($candidate) && is_executable($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return null;
     }
 }

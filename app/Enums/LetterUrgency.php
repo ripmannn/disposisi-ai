@@ -8,6 +8,7 @@ enum LetterUrgency: string
     case Penting = 'Penting';
     case SangatPenting = 'Sangat Penting';
     case Rahasia = 'Rahasia';
+    case SangatRahasia = 'Sangat Rahasia';
 
     /**
      * @return list<string>

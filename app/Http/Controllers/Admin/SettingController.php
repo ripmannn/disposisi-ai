@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateSystemSettingRequest;
 use App\Models\SystemSetting;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,13 +19,9 @@ class SettingController extends Controller
         ]);
     }
 
-    public function update(Request $request, ActivityLogger $activityLogger): RedirectResponse
+    public function update(UpdateSystemSettingRequest $request, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'settings' => ['required', 'array'],
-            'settings.*.key' => ['required', 'string', 'exists:system_settings,key'],
-            'settings.*.value' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         foreach ($validated['settings'] as $item) {
             SystemSetting::setValue($item['key'], $item['value'] ?? '');

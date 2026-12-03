@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\ForwardRosterController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
@@ -16,6 +17,8 @@ use App\Http\Controllers\Master\ClassificationController;
 use App\Http\Controllers\Master\EmployeeController;
 use App\Http\Controllers\Master\LetterLevelController;
 use App\Http\Controllers\Master\ManuscriptTypeController;
+use App\Http\Controllers\Master\SenderController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OutgoingLetterController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +55,11 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Notifikasi in-app
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
     // Surat Masuk
     Route::resource('incoming-letters', IncomingLetterController::class);
@@ -108,6 +116,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::delete('/letter-levels/{letterLevel}', [LetterLevelController::class, 'destroy'])
             ->middleware('permission:master.manage')->name('letter-levels.destroy');
 
+        Route::get('/senders', [SenderController::class, 'index'])->name('senders.index');
+        Route::post('/senders', [SenderController::class, 'store'])
+            ->middleware('permission:master.manage')->name('senders.store');
+        Route::put('/senders/{sender}', [SenderController::class, 'update'])
+            ->middleware('permission:master.manage')->name('senders.update');
+        Route::delete('/senders/{sender}', [SenderController::class, 'destroy'])
+            ->middleware('permission:master.manage')->name('senders.destroy');
+
         Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])
             ->middleware('permission:master.manage')->name('employees.update');
@@ -120,6 +136,12 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::post('/users', [UserController::class, 'store'])->name('users.store');
             Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
             Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+            // Daftar "Diteruskan kepada" pada lembar disposisi.
+            Route::post('/roster', [ForwardRosterController::class, 'store'])->name('roster.store');
+            Route::put('/roster/{entry}', [ForwardRosterController::class, 'update'])->name('roster.update');
+            Route::delete('/roster/{entry}', [ForwardRosterController::class, 'destroy'])->name('roster.destroy');
+            Route::patch('/roster/{entry}/move', [ForwardRosterController::class, 'move'])->name('roster.move');
         });
 
         Route::middleware('permission:roles.manage')->group(function (): void {

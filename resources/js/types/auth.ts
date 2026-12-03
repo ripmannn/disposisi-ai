@@ -34,5 +34,8 @@ export type SharedPageProps = {
     features: {
         bps_sso_enabled: boolean;
     };
+    notifications: {
+        unread_count: number;
+    };
     [key: string]: unknown;
 };

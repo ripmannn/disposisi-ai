@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Enums\ExtractionStatus;
-use App\Enums\LetterUrgency;
 use App\Models\IncomingLetter;
 use App\Models\SystemSetting;
 use App\Services\ActivityLogger;
@@ -41,7 +40,7 @@ class ProcessDocumentJob implements ShouldQueue
             : (bool) config('arsify.ai.block_confidential', true);
 
         // Mandatory backend guard: Rahasia documents MUST NEVER be sent to Gemini.
-        if ($blockConfidential && $letter->urgency === LetterUrgency::Rahasia) {
+        if ($blockConfidential && $letter->isConfidential()) {
             $letter->update([
                 'extraction_status' => ExtractionStatus::Skipped,
                 'extraction_error' => 'Dokumen Rahasia dilarang diproses oleh AI.',
@@ -88,24 +87,34 @@ class ProcessDocumentJob implements ShouldQueue
                 }
             }
 
-            $ocrText = $ocrService->extractTextFromFile($absolutePath, $mime);
-            if (mb_strlen(trim($ocrText)) < 15) {
-                $letter->update([
-                    'extraction_status' => ExtractionStatus::Failed,
-                    'extraction_error' => 'Ekstraksi gagal, isi manual (tidak ada teks yang terbaca dari dokumen).',
-                ]);
+            $useVision = (bool) config('arsify.ai.use_vision', false)
+                && in_array($mime, ['application/pdf', 'image/jpeg', 'image/png'], true)
+                && (string) config('arsify.ai.gemini_api_key', '') !== '';
 
-                $activityLogger->log(
-                    action: 'ai_extraction_failed',
-                    module: 'incoming_letters',
-                    recordId: $letter->id,
-                    description: 'OCR tidak menghasilkan teks yang memadai.',
-                );
+            if ($useVision) {
+                // Let Gemini read the page (incl. the barcode/signature block) directly,
+                // so the sender does not depend on local OCR quality.
+                $metadata = $geminiService->extractMetadataFromFile($absolutePath, $mime);
+            } else {
+                $ocrText = $ocrService->extractTextFromFile($absolutePath, $mime);
+                if (mb_strlen(trim($ocrText)) < 15) {
+                    $letter->update([
+                        'extraction_status' => ExtractionStatus::Failed,
+                        'extraction_error' => 'Ekstraksi gagal, isi manual (tidak ada teks yang terbaca dari dokumen).',
+                    ]);
 
-                return;
+                    $activityLogger->log(
+                        action: 'ai_extraction_failed',
+                        module: 'incoming_letters',
+                        recordId: $letter->id,
+                        description: 'OCR tidak menghasilkan teks yang memadai.',
+                    );
+
+                    return;
+                }
+
+                $metadata = $geminiService->extractMetadata($ocrText);
             }
-
-            $metadata = $geminiService->extractMetadata($ocrText);
             $minConfidence = (float) config('arsify.ai.min_confidence', 0.45);
 
             $confidences = [

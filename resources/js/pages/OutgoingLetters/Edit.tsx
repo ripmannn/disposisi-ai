@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { DateField } from '@/components/DateField';
 import AppLayout from '@/layouts/AppLayout';
 import type { OutgoingLetter } from '@/types';
 
@@ -65,13 +66,10 @@ export default function OutgoingLettersEdit({
                         <label className="mb-1 block text-xs font-medium text-slate-700">
                             Tanggal Surat
                         </label>
-                        <input
-                            type="date"
+                        <DateField
                             required
                             value={form.data.letter_date}
-                            onChange={(e) =>
-                                form.setData('letter_date', e.target.value)
-                            }
+                            onChange={(iso) => form.setData('letter_date', iso)}
                             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                         />
                     </div>

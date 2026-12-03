@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreClassificationRequest;
+use App\Http\Requests\UpdateClassificationRequest;
 use App\Models\Classification;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,14 +33,9 @@ class ClassificationController extends Controller
         ]);
     }
 
-    public function store(Request $request, ActivityLogger $activityLogger): RedirectResponse
+    public function store(StoreClassificationRequest $request, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:50', Rule::unique('classifications', 'code')],
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         $classification = Classification::query()->create([
             ...$validated,
@@ -57,14 +53,9 @@ class ClassificationController extends Controller
         return back()->with('success', 'Klasifikasi arsip berhasil ditambahkan.');
     }
 
-    public function update(Request $request, Classification $classification, ActivityLogger $activityLogger): RedirectResponse
+    public function update(UpdateClassificationRequest $request, Classification $classification, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:50', Rule::unique('classifications', 'code')->ignore($classification->id)],
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         $old = $classification->only(['code', 'name', 'is_active']);
         $classification->update($validated);

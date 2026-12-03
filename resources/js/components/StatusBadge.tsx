@@ -6,6 +6,7 @@ type BadgeVariant =
     | 'emerald'
     | 'amber'
     | 'rose'
+    | 'red'
     | 'slate'
     | 'indigo';
 
@@ -15,6 +16,7 @@ const variantStyles: Record<BadgeVariant, string> = {
     emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
     amber: 'bg-amber-50 text-amber-800 ring-amber-200',
     rose: 'bg-rose-50 text-rose-700 ring-rose-200',
+    red: 'bg-red-100 text-red-800 ring-red-300',
     slate: 'bg-slate-100 text-slate-600 ring-slate-200',
     indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
 };
@@ -43,13 +45,15 @@ export function Badge({
 
 export function UrgencyBadge({ urgency }: { urgency: string }) {
     const variant: BadgeVariant =
-        urgency === 'Rahasia'
-            ? 'rose'
-            : urgency === 'Sangat Penting'
-              ? 'amber'
-              : urgency === 'Penting'
-                ? 'blue'
-                : 'slate';
+        urgency === 'Sangat Rahasia'
+            ? 'red'
+            : urgency === 'Rahasia'
+              ? 'rose'
+              : urgency === 'Sangat Penting'
+                ? 'amber'
+                : urgency === 'Penting'
+                  ? 'blue'
+                  : 'slate';
 
     return <Badge variant={variant}>{urgency}</Badge>;
 }

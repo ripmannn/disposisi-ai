@@ -4,15 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ExtractionStatus;
 use App\Enums\IncomingLetterStatus;
-use App\Enums\LetterUrgency;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ImportIncomingLettersRequest;
+use App\Jobs\IndexDocumentJob;
 use App\Jobs\ProcessDocumentJob;
 use App\Models\IncomingLetter;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\NumberingService;
-use App\Services\SemanticSearchService;
 use App\Services\SpreadsheetService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +29,7 @@ class IncomingLetterApiController extends Controller
             ? SystemSetting::getValue('ai_block_confidential') === '1'
             : (bool) config('arsify.ai.block_confidential', true);
 
-        if ($blockConfidential && $incomingLetter->urgency === LetterUrgency::Rahasia) {
+        if ($blockConfidential && $incomingLetter->isConfidential()) {
             $incomingLetter->update([
                 'extraction_status' => ExtractionStatus::Skipped,
                 'extraction_error' => 'Dokumen Rahasia dilarang dikirim ke Gemini AI.',
@@ -106,7 +106,7 @@ class IncomingLetterApiController extends Controller
 
         $canViewConfidential = $user->hasPermission('incoming_letters.view_confidential');
         $letters = IncomingLetter::query()
-            ->when(! $canViewConfidential, fn ($q) => $q->where('urgency', '!=', LetterUrgency::Rahasia->value))
+            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
             ->latest('id')
             ->get();
 
@@ -118,10 +118,9 @@ class IncomingLetterApiController extends Controller
     }
 
     public function import(
-        Request $request,
+        ImportIncomingLettersRequest $request,
         SpreadsheetService $spreadsheetService,
         NumberingService $numberingService,
-        SemanticSearchService $semanticSearch,
         ActivityLogger $activityLogger,
     ): JsonResponse {
         Gate::authorize('create', IncomingLetter::class);
@@ -131,10 +130,6 @@ class IncomingLetterApiController extends Controller
         if (! $user->hasPermission('incoming_letters.import_export')) {
             abort(403);
         }
-
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
-        ]);
 
         $uploaded = $request->file('file');
         $parsed = $spreadsheetService->parseIncomingImport(
@@ -159,7 +154,7 @@ class IncomingLetterApiController extends Controller
                 'created_by' => $user->id,
             ]);
 
-            $semanticSearch->indexIncomingLetter($letter);
+            IndexDocumentJob::dispatch('incoming_letter', $letter->id);
             $imported++;
         }
 

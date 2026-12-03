@@ -22,8 +22,10 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RbacSeeder::class,
             MasterDataSeeder::class,
+            SenderSeeder::class,
             SystemSettingSeeder::class,
             KetuaTeamSeeder::class,
+            ForwardRosterSeeder::class,
         ]);
 
         $superAdmin = User::query()->updateOrCreate(

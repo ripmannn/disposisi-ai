@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\DispositionStatus;
 use App\Enums\IncomingLetterStatus;
-use App\Enums\LetterUrgency;
 use App\Models\Disposition;
 use App\Models\Event;
 use App\Models\IncomingLetter;
@@ -26,13 +25,13 @@ class DashboardController extends Controller
         // Draft incoming letters must NOT be counted in official dashboard KPIs.
         $incomingBaseQuery = IncomingLetter::query()
             ->where('status', IncomingLetterStatus::Final->value)
-            ->when(! $canViewConfidential, fn ($q) => $q->where('urgency', '!=', LetterUrgency::Rahasia->value));
+            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential());
 
         $totalIncoming = (clone $incomingBaseQuery)->count();
         $incomingToday = (clone $incomingBaseQuery)->whereDate('received_date', $today)->count();
         $draftIncomingCount = IncomingLetter::query()
             ->where('status', IncomingLetterStatus::Draft->value)
-            ->when(! $canViewConfidential, fn ($q) => $q->where('urgency', '!=', LetterUrgency::Rahasia->value))
+            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
             ->count();
 
         $totalOutgoing = OutgoingLetter::query()->count();

@@ -34,8 +34,14 @@ export type IncomingLetter = {
     letter_date: string | null;
     received_date: string | null;
     sender: string | null;
+    sender_code: string | null;
     subject: string | null;
-    urgency: 'Biasa' | 'Penting' | 'Sangat Penting' | 'Rahasia';
+    urgency:
+        | 'Biasa'
+        | 'Penting'
+        | 'Sangat Penting'
+        | 'Rahasia'
+        | 'Sangat Rahasia';
     file_path: string | null;
     file_name: string | null;
     file_mime: string | null;
@@ -72,6 +78,13 @@ export type ManuscriptType = {
 };
 
 export type LetterLevel = {
+    id: number;
+    code: string;
+    name: string;
+    is_active: boolean;
+};
+
+export type Sender = {
     id: number;
     code: string;
     name: string;
@@ -118,6 +131,7 @@ export type Disposition = {
     disposition_number: string;
     instruction: string;
     actions?: number[] | null;
+    forward_entry_ids?: number[] | null;
     notes: string | null;
     attachment_info?: string | null;
     document_path: string | null;
@@ -127,6 +141,19 @@ export type Disposition = {
     incoming_letter?: IncomingLetter;
     recipients?: DispositionRecipient[];
     creator?: { id: number; name: string; position?: string | null };
+};
+
+export type ForwardRosterMember = {
+    id: number;
+    name: string;
+};
+
+export type ForwardRosterOption = {
+    id: number;
+    number: number;
+    division_name: string;
+    selected: boolean;
+    members: ForwardRosterMember[];
 };
 
 export type EventItem = {

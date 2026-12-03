@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PreviewOutgoingNumberRequest;
 use App\Models\Classification;
 use App\Models\LetterLevel;
 use App\Models\ManuscriptType;
@@ -19,16 +20,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class OutgoingLetterApiController extends Controller
 {
-    public function previewNumber(Request $request, NumberingService $numberingService): JsonResponse
+    public function previewNumber(PreviewOutgoingNumberRequest $request, NumberingService $numberingService): JsonResponse
     {
         Gate::authorize('create', OutgoingLetter::class);
 
-        $validated = $request->validate([
-            'manuscript_type_id' => ['required', 'exists:manuscript_types,id'],
-            'letter_level_id' => ['required', 'exists:letter_levels,id'],
-            'classification_id' => ['required', 'exists:classifications,id'],
-            'letter_date' => ['required', 'date'],
-        ]);
+        $validated = $request->validated();
 
         $manuscriptType = ManuscriptType::query()->findOrFail((int) $validated['manuscript_type_id']);
         $letterLevel = LetterLevel::query()->findOrFail((int) $validated['letter_level_id']);

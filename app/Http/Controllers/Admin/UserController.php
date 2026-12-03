@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserRequest;
+use App\Models\ForwardRosterEntry;
 use App\Models\Role;
+use App\Models\Sender;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,23 +37,22 @@ class UserController extends Controller
             'users' => $users,
             'roles' => Role::query()->orderBy('id')->get(['id', 'name', 'slug']),
             'filters' => ['search' => $search],
+            'roster' => ForwardRosterEntry::query()
+                ->with('members')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get(),
+            'rosterUsers' => User::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'position', 'unit']),
+            'senders' => Sender::query()->orderBy('code')->get(),
         ]);
     }
 
-    public function store(Request $request, ActivityLogger $activityLogger): RedirectResponse
+    public function store(StoreUserRequest $request, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'employee_id' => ['nullable', 'string', 'max:50', Rule::unique('users', 'employee_id')],
-            'position' => ['nullable', 'string', 'max:255'],
-            'unit' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'is_active' => ['boolean'],
-            'password' => ['required', Password::defaults()],
-            'role_ids' => ['required', 'array', 'min:1'],
-            'role_ids.*' => ['integer', 'exists:roles,id'],
-        ]);
+        $validated = $request->validated();
 
         $user = User::query()->create([
             'name' => $validated['name'],
@@ -77,20 +78,9 @@ class UserController extends Controller
         return back()->with('success', 'Pengguna berhasil ditambahkan.');
     }
 
-    public function update(Request $request, User $user, ActivityLogger $activityLogger): RedirectResponse
+    public function update(UpdateUserRequest $request, User $user, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'employee_id' => ['nullable', 'string', 'max:50', Rule::unique('users', 'employee_id')->ignore($user->id)],
-            'position' => ['nullable', 'string', 'max:255'],
-            'unit' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'is_active' => ['boolean'],
-            'password' => ['nullable', Password::defaults()],
-            'role_ids' => ['required', 'array', 'min:1'],
-            'role_ids.*' => ['integer', 'exists:roles,id'],
-        ]);
+        $validated = $request->validated();
 
         $old = $user->only(['name', 'email', 'is_active']);
 

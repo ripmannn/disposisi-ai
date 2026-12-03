@@ -156,7 +156,7 @@ class SpreadsheetService
                 'subject' => $subject,
                 'letter_date' => $letterDate !== '' ? $letterDate : now()->toDateString(),
                 'received_date' => $receivedDate !== '' ? $receivedDate : now()->toDateString(),
-                'urgency' => in_array($urgency, ['Biasa', 'Penting', 'Sangat Penting', 'Rahasia'], true) ? $urgency : 'Biasa',
+                'urgency' => in_array($urgency, ['Biasa', 'Penting', 'Sangat Penting', 'Rahasia', 'Sangat Rahasia'], true) ? $urgency : 'Biasa',
             ];
         }
 

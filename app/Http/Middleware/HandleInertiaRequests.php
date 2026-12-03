@@ -63,6 +63,9 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn (): ?string => $request->session()->get('success'),
                 'error' => fn (): ?string => $request->session()->get('error'),
             ],
+            'notifications' => [
+                'unread_count' => fn (): int => $user ? $user->unreadNotifications()->count() : 0,
+            ],
             'features' => [
                 'bps_sso_enabled' => (bool) config('arsify.sso.bps_enabled'),
             ],

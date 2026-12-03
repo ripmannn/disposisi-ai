@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreLetterLevelRequest;
+use App\Http\Requests\UpdateLetterLevelRequest;
 use App\Models\LetterLevel;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,13 +20,9 @@ class LetterLevelController extends Controller
         ]);
     }
 
-    public function store(Request $request, ActivityLogger $activityLogger): RedirectResponse
+    public function store(StoreLetterLevelRequest $request, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:30', Rule::unique('letter_levels', 'code')],
-            'name' => ['required', 'string', 'max:255'],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         $level = LetterLevel::query()->create([
             ...$validated,
@@ -38,13 +34,9 @@ class LetterLevelController extends Controller
         return back()->with('success', 'Tingkatan surat berhasil ditambahkan.');
     }
 
-    public function update(Request $request, LetterLevel $letterLevel, ActivityLogger $activityLogger): RedirectResponse
+    public function update(UpdateLetterLevelRequest $request, LetterLevel $letterLevel, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:30', Rule::unique('letter_levels', 'code')->ignore($letterLevel->id)],
-            'name' => ['required', 'string', 'max:255'],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $request->validated();
 
         $letterLevel->update($validated);
         $activityLogger->log('update', 'letter_levels', $letterLevel->id, "Memperbarui tingkatan surat {$letterLevel->name}.");
