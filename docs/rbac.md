@@ -67,17 +67,20 @@ di `resources/js/layouts/AppLayout.tsx`.
 > **Menu per peran** diatur lewat `hideRoles` di `AppLayout.tsx` (hanya
 > menyembunyikan item; hak akses tidak dicabut):
 >
-> - **Kepala Biro** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan ·
->   **seluruh Master Data** (Data Pegawai + Klasifikasi/Jenis Naskah/Tingkatan/
->   Pengirim). Menu Surat Masuk/Keluar & Tanya AI disembunyikan.
+> - **Kepala Biro** — Dashboard · Tindak Lanjut (Disposisi) · **seluruh Master
+>   Data** (Data Pegawai + Klasifikasi/Jenis Naskah/Tingkatan/Pengirim). Surat
+>   Masuk/Keluar, Tanya AI, dan Agenda disembunyikan.
 > - **Sekretaris** — Dashboard · Persuratan (Surat Masuk/Keluar) · Tindak Lanjut
->   · Jadwal Kegiatan · Master Data. Tanya AI disembunyikan.
-> - **Ketua Tim** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan.
->   Menu Surat Masuk/Keluar & Tanya AI disembunyikan; Master Data tidak tampil
->   (tanpa `master.view`).
-> - **Pegawai** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan. Menu
->   Surat Masuk/Keluar & Tanya AI disembunyikan; Master Data tidak tampil.
-> - **Tanya AI** kini hanya tampil untuk Super Admin.
+>   · Master Data. Tanya AI & Agenda disembunyikan.
+> - **Ketua Tim** — Dashboard · Tindak Lanjut (Disposisi). Surat Masuk/Keluar,
+>   Tanya AI, & Agenda disembunyikan; Master Data tidak tampil (tanpa
+>   `master.view`).
+> - **Pegawai** — Dashboard · Tindak Lanjut (Disposisi). Surat Masuk/Keluar,
+>   Tanya AI, & Agenda disembunyikan; Master Data tidak tampil.
+> - **Tanya AI** & **Agenda (Jadwal Kegiatan)** kini hanya tampil untuk Super
+>   Admin. Keduanya juga dilepas dari dashboard untuk peran lain (tombol "Tanya
+>   AI" dan infо agenda). Fitur agenda hanya disembunyikan dari UI — rute,
+>   controller, dan model tetap utuh.
 
 ## Pratinjau peran (switch role)
 

@@ -4,7 +4,6 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import {
     IconArrowLeft,
     IconBell,
-    IconCalendar,
     IconDashboard,
     IconFileCheck,
     IconFolder,
@@ -18,6 +17,7 @@ import {
     IconUsers,
 } from '@/components/Icons';
 import { cn } from '@/lib/utils';
+import { tanyaAiHiddenRoles } from '@/lib/menuPolicy';
 import type { SharedPageProps } from '@/types';
 
 type NavItem = {
@@ -82,27 +82,15 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
-        title: 'Agenda & AI',
+        title: 'AI',
         items: [
-            {
-                label: 'Jadwal Kegiatan',
-                href: '/events',
-                permission: 'events.view',
-                icon: IconCalendar,
-                matchPrefix: '/events',
-            },
             {
                 label: 'Tanya AI',
                 href: '/ai-assistant',
                 permission: 'ai_assistant.use',
                 icon: IconSparkles,
                 matchPrefix: '/ai-assistant',
-                hideRoles: [
-                    'kepala_biro',
-                    'ketua_tim',
-                    'sekretaris',
-                    'pegawai',
-                ],
+                hideRoles: tanyaAiHiddenRoles,
             },
         ],
     },
@@ -190,7 +178,7 @@ const groupOrderByRole: Record<string, string[]> = {
         'Utama',
         'Persuratan',
         'Tindak Lanjut',
-        'Agenda & AI',
+        'AI',
         'Master Data',
         'Administrasi',
     ],
@@ -198,12 +186,12 @@ const groupOrderByRole: Record<string, string[]> = {
         'Utama',
         'Tindak Lanjut',
         'Persuratan',
-        'Agenda & AI',
+        'AI',
         'Master Data',
         'Administrasi',
     ],
-    ketua_tim: ['Utama', 'Tindak Lanjut', 'Persuratan', 'Agenda & AI'],
-    pegawai: ['Utama', 'Tindak Lanjut', 'Persuratan', 'Agenda & AI'],
+    ketua_tim: ['Utama', 'Tindak Lanjut', 'Persuratan', 'AI'],
+    pegawai: ['Utama', 'Tindak Lanjut', 'Persuratan', 'AI'],
 };
 
 export default function AppLayout({

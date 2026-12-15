@@ -6,7 +6,6 @@ use App\Enums\DispositionStage;
 use App\Enums\DispositionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Models\Disposition;
-use App\Models\Event;
 use App\Models\ForwardRosterEntry;
 use App\Models\IncomingLetter;
 use App\Models\OutgoingLetter;
@@ -127,39 +126,6 @@ class DashboardController extends Controller
             usort($teamProgress, static fn (array $a, array $b): int => $b['awaiting_team'] <=> $a['awaiting_team']);
         }
 
-        $todayEvents = Event::query()
-            ->with('participants:id,name')
-            ->whereDate('start_at', '<=', $today)
-            ->whereDate('end_at', '>=', $today)
-            ->orderBy('start_at')
-            ->limit(6)
-            ->get()
-            ->map(static fn (Event $event): array => [
-                'id' => $event->id,
-                'title' => $event->title,
-                'start_at' => $event->start_at->format('Y-m-d H:i'),
-                'end_at' => $event->end_at->format('Y-m-d H:i'),
-                'location' => $event->location,
-                'event_type' => $event->event_type,
-                'participants_count' => $event->participants->count(),
-            ]);
-
-        $upcomingEvents = Event::query()
-            ->with('participants:id,name')
-            ->whereBetween('start_at', [now()->startOfDay(), now()->addDays(7)->endOfDay()])
-            ->orderBy('start_at')
-            ->limit(8)
-            ->get()
-            ->map(static fn (Event $event): array => [
-                'id' => $event->id,
-                'title' => $event->title,
-                'start_at' => $event->start_at->format('Y-m-d H:i'),
-                'end_at' => $event->end_at->format('Y-m-d H:i'),
-                'location' => $event->location,
-                'event_type' => $event->event_type,
-                'participants_count' => $event->participants->count(),
-            ]);
-
         $monthlyTrend = [];
         for ($i = 5; $i >= 0; $i--) {
             $month = now()->subMonths($i);
@@ -194,7 +160,6 @@ class DashboardController extends Controller
                 'pending_dispositions' => $pendingDispositions,
                 'incoming_today' => $incomingToday,
                 'outgoing_today' => $outgoingToday,
-                'today_events_count' => $todayEvents->count(),
                 'draft_incoming_count' => $draftIncomingCount,
                 'awaiting_disposition_count' => $awaitingDispositionCount,
                 'awaiting_chief_count' => $awaitingChiefCount,
@@ -205,8 +170,6 @@ class DashboardController extends Controller
             'my_tasks' => $myTasks,
             'team_progress' => $teamProgress,
             'monthly_trend' => $monthlyTrend,
-            'today_events' => $todayEvents,
-            'upcoming_events' => $upcomingEvents,
             'recent_incoming' => $recentIncoming,
         ]);
     }

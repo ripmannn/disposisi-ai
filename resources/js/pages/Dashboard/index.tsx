@@ -1,6 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
-    IconCalendar,
     IconFileCheck,
     IconInbox,
     IconSend,
@@ -12,22 +11,13 @@ import {
     UrgencyBadge,
 } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
+import { isTanyaAiHidden } from '@/lib/menuPolicy';
 import type { SharedPageProps } from '@/types';
 
 type TrendPoint = {
     label: string;
     incoming: number;
     outgoing: number;
-};
-
-type EventSummary = {
-    id: number;
-    title: string;
-    start_at: string;
-    end_at: string;
-    location: string | null;
-    event_type: string;
-    participants_count: number;
 };
 
 type RecentLetter = {
@@ -46,7 +36,7 @@ type MyTask = {
     subject: string | null;
     sender: string | null;
     urgency: string | null;
-    stage: 'awaiting_secretary' | 'awaiting_team' | 'done';
+    stage: 'awaiting_chief' | 'awaiting_secretary' | 'awaiting_team' | 'done';
     due_date: string | null;
     creator: string | null;
 };
@@ -65,7 +55,6 @@ type DashboardProps = {
         pending_dispositions: number;
         incoming_today: number;
         outgoing_today: number;
-        today_events_count: number;
         draft_incoming_count: number;
         awaiting_disposition_count: number;
         awaiting_chief_count: number;
@@ -76,8 +65,6 @@ type DashboardProps = {
     my_tasks: MyTask[];
     team_progress: TeamProgress[];
     monthly_trend: TrendPoint[];
-    today_events: EventSummary[];
-    upcoming_events: EventSummary[];
     recent_incoming: RecentLetter[];
 };
 
@@ -87,8 +74,6 @@ export default function DashboardIndex({
     my_tasks,
     team_progress,
     monthly_trend,
-    today_events,
-    upcoming_events,
     recent_incoming,
 }: DashboardProps) {
     const { auth } = usePage<SharedPageProps>().props;
@@ -96,19 +81,24 @@ export default function DashboardIndex({
         1,
         ...monthly_trend.flatMap((t) => [t.incoming, t.outgoing]),
     );
+    const effectiveRoleSlug =
+        auth.impersonation?.role?.slug ?? auth.user?.roles?.[0]?.slug ?? '';
+    const showTanyaAi = !isTanyaAiHidden(effectiveRoleSlug);
 
     return (
         <AppLayout
             title="Dashboard Analitik"
-            subtitle="Ringkasan operasional persuratan, disposisi, dan agenda Sestama"
+            subtitle="Ringkasan operasional persuratan, disposisi, dan tindak lanjut"
             actions={
-                <Link
-                    href="/ai-assistant"
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-800 sm:text-sm"
-                >
-                    <IconSparkles className="h-4 w-4" />
-                    <span>Tanya AI</span>
-                </Link>
+                showTanyaAi ? (
+                    <Link
+                        href="/ai-assistant"
+                        className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-800 sm:text-sm"
+                    >
+                        <IconSparkles className="h-4 w-4" />
+                        <span>Tanya AI</span>
+                    </Link>
+                ) : undefined
             }
         >
             <Head title="Dashboard" />
@@ -125,8 +115,7 @@ export default function DashboardIndex({
                             </h2>
                             <p className="mt-1 text-sm text-blue-100">
                                 {kpis.incoming_today} surat masuk hari ini ·{' '}
-                                {kpis.outgoing_today} surat keluar hari ini ·{' '}
-                                {kpis.today_events_count} agenda hari ini
+                                {kpis.outgoing_today} surat keluar hari ini
                             </p>
                         </div>
                         {kpis.draft_incoming_count > 0 && (
@@ -164,15 +153,6 @@ export default function DashboardIndex({
                             <IconFileCheck className="h-5 w-5 text-amber-700" />
                         }
                         accent="bg-amber-50"
-                    />
-                    <KpiCard
-                        title="Agenda Hari Ini"
-                        value={kpis.today_events_count}
-                        hint={`${upcoming_events.length} agenda 7 hari ke depan`}
-                        icon={
-                            <IconCalendar className="h-5 w-5 text-emerald-700" />
-                        }
-                        accent="bg-emerald-50"
                     />
                 </section>
 
@@ -306,8 +286,8 @@ export default function DashboardIndex({
                     </section>
                 )}
 
-                <section className="grid gap-6 lg:grid-cols-3">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
+                <section>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                         <div className="mb-4 flex items-center justify-between">
                             <div>
                                 <h3 className="text-base font-semibold text-slate-900">
@@ -380,96 +360,9 @@ export default function DashboardIndex({
                             })}
                         </div>
                     </div>
-
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <div className="mb-3 flex items-center justify-between">
-                            <h3 className="text-base font-semibold text-slate-900">
-                                Agenda Hari Ini
-                            </h3>
-                            <Link
-                                href="/events"
-                                className="text-xs font-semibold text-blue-700 hover:underline"
-                            >
-                                Kalender
-                            </Link>
-                        </div>
-                        {today_events.length === 0 ? (
-                            <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                                Tidak ada agenda kegiatan terjadwal hari ini.
-                            </p>
-                        ) : (
-                            <ul className="space-y-3">
-                                {today_events.map((event) => (
-                                    <li
-                                        key={event.id}
-                                        className="rounded-xl border border-slate-100 bg-slate-50 p-3"
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <Badge variant="blue">
-                                                {event.event_type}
-                                            </Badge>
-                                            <span className="text-[11px] font-medium text-slate-500">
-                                                {event.start_at.slice(11, 16)}–
-                                                {event.end_at.slice(11, 16)}
-                                            </span>
-                                        </div>
-                                        <p className="mt-1.5 text-sm font-semibold text-slate-900">
-                                            {event.title}
-                                        </p>
-                                        <p className="mt-0.5 text-xs text-slate-500">
-                                            {event.location ??
-                                                'Lokasi belum ditentukan'}{' '}
-                                            · {event.participants_count} peserta
-                                        </p>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
                 </section>
 
-                <section className="grid gap-6 lg:grid-cols-2">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <div className="mb-3 flex items-center justify-between">
-                            <h3 className="text-base font-semibold text-slate-900">
-                                Agenda 7 Hari Ke Depan
-                            </h3>
-                            <Link
-                                href="/events"
-                                className="text-xs font-semibold text-blue-700 hover:underline"
-                            >
-                                Lihat Semua
-                            </Link>
-                        </div>
-                        {upcoming_events.length === 0 ? (
-                            <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                                Belum ada agenda kegiatan dalam 7 hari ke depan.
-                            </p>
-                        ) : (
-                            <div className="divide-y divide-slate-100">
-                                {upcoming_events.map((event) => (
-                                    <div
-                                        key={event.id}
-                                        className="flex items-start justify-between gap-3 py-3"
-                                    >
-                                        <div>
-                                            <p className="text-sm font-medium text-slate-900">
-                                                {event.title}
-                                            </p>
-                                            <p className="text-xs text-slate-500">
-                                                {event.start_at} ·{' '}
-                                                {event.location ?? '-'}
-                                            </p>
-                                        </div>
-                                        <Badge variant="slate">
-                                            {event.event_type}
-                                        </Badge>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
+                <section>
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                         <div className="mb-3 flex items-center justify-between">
                             <h3 className="text-base font-semibold text-slate-900">
