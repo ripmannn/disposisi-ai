@@ -139,6 +139,7 @@ export type Disposition = {
     status: 'pending' | 'in_progress' | 'completed';
     stage: 'awaiting_chief' | 'awaiting_secretary' | 'awaiting_team' | 'done';
     due_date: string | null;
+    completed_at: string | null;
     created_at: string;
     incoming_letter?: IncomingLetter;
     recipients?: DispositionRecipient[];

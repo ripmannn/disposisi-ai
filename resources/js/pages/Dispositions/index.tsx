@@ -211,8 +211,14 @@ export default function DispositionsIndex({
                                     Surat Masuk Terkait
                                 </th>
                                 <th className="px-4 py-3">Dari</th>
+                                <th className="px-4 py-3 whitespace-nowrap">
+                                    Tgl Terima
+                                </th>
                                 <th className="px-4 py-3">Penerima</th>
                                 <th className="px-4 py-3">Tahap</th>
+                                <th className="px-4 py-3 whitespace-nowrap">
+                                    Tgl Selesai
+                                </th>
                                 <th className="px-4 py-3">Tim</th>
                                 <th className="px-4 py-3 text-right">Aksi</th>
                             </tr>
@@ -245,6 +251,9 @@ export default function DispositionsIndex({
                                                 </div>
                                             )}
                                         </td>
+                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
+                                            {letter.received_date ?? '-'}
+                                        </td>
                                         <td className="px-4 py-3 text-xs text-slate-400">
                                             -
                                         </td>
@@ -252,6 +261,9 @@ export default function DispositionsIndex({
                                             <Badge variant="amber">
                                                 Belum didisposisi
                                             </Badge>
+                                        </td>
+                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-400">
+                                            -
                                         </td>
                                         <td className="px-4 py-3 text-xs text-slate-400">
                                             -
@@ -304,6 +316,10 @@ export default function DispositionsIndex({
                                                 </div>
                                             )}
                                         </td>
+                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
+                                            {disp.incoming_letter
+                                                ?.received_date ?? '-'}
+                                        </td>
                                         <td className="px-4 py-3 text-xs text-slate-700">
                                             {disp.recipients
                                                 ?.map((r) => r.user?.name)
@@ -314,6 +330,11 @@ export default function DispositionsIndex({
                                             <DispositionStageBadge
                                                 stage={disp.stage}
                                             />
+                                        </td>
+                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
+                                            {disp.completed_at
+                                                ? disp.completed_at.slice(0, 10)
+                                                : '-'}
                                         </td>
                                         <td className="px-4 py-3 text-xs text-slate-700">
                                             {disp.forward_entry_ids &&
@@ -372,7 +393,7 @@ export default function DispositionsIndex({
                                     : 0) === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={7}
+                                            colSpan={9}
                                             className="px-4 py-8 text-center text-sm text-slate-500"
                                         >
                                             Belum ada data disposisi.
@@ -410,6 +431,9 @@ export default function DispositionsIndex({
                             <p className="mt-0.5 text-xs text-slate-500">
                                 {letter.sender} · {letter.letter_number}
                             </p>
+                            <p className="mt-0.5 text-xs text-slate-500">
+                                Tgl terima: {letter.received_date ?? '-'}
+                            </p>
                             <Link
                                 href={`/dispositions/create?incoming_letter_id=${letter.id}`}
                                 className="mt-3 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
@@ -446,6 +470,15 @@ export default function DispositionsIndex({
                                 </div>
                                 <div className="flex gap-2">
                                     <dt className="w-16 shrink-0 text-slate-400">
+                                        Tgl Terima
+                                    </dt>
+                                    <dd className="text-slate-700">
+                                        {disp.incoming_letter?.received_date ??
+                                            '-'}
+                                    </dd>
+                                </div>
+                                <div className="flex gap-2">
+                                    <dt className="w-16 shrink-0 text-slate-400">
                                         Penerima
                                     </dt>
                                     <dd className="text-slate-700">
@@ -468,6 +501,16 @@ export default function DispositionsIndex({
                                                   )
                                                   .filter(Boolean)
                                                   .join(', ')
+                                            : '-'}
+                                    </dd>
+                                </div>
+                                <div className="flex gap-2">
+                                    <dt className="w-16 shrink-0 text-slate-400">
+                                        Tgl Selesai
+                                    </dt>
+                                    <dd className="text-slate-700">
+                                        {disp.completed_at
+                                            ? disp.completed_at.slice(0, 10)
                                             : '-'}
                                     </dd>
                                 </div>

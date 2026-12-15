@@ -44,7 +44,7 @@ class DispositionController extends Controller
 
         $dispositions = Disposition::query()
             ->with([
-                'incomingLetter:id,agenda_number,letter_number,sender,subject,urgency,letter_date',
+                'incomingLetter:id,agenda_number,letter_number,sender,subject,urgency,letter_date,received_date',
                 'recipients.user:id,name,position',
                 'creator:id,name',
             ])
@@ -409,6 +409,7 @@ class DispositionController extends Controller
         $disposition->update([
             'status' => $allCompleted ? DispositionStatus::Completed : DispositionStatus::InProgress,
             'stage' => $allCompleted ? DispositionStage::Done : DispositionStage::AwaitingTeam,
+            'completed_at' => $allCompleted ? now() : null,
         ]);
 
         return 'Disposisi sudah di-ACC Ketua Tim.';
@@ -428,6 +429,7 @@ class DispositionController extends Controller
         $disposition->update([
             'status' => DispositionStatus::InProgress,
             'stage' => DispositionStage::AwaitingTeam,
+            'completed_at' => null,
         ]);
 
         return 'ACC dibatalkan; kembali menunggu ACC Ketua Tim.';

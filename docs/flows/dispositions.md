@@ -55,7 +55,8 @@ untuk pencarian AI (lewat queue).
 | `done`               | Sudah di ACC Ketua Tim         | Ketua Tim sudah ACC                  |
 
 `status` (`pending`/`in_progress`/`completed`) tetap dipakai sebagai agregat.
-Enum: `App\Enums\DispositionStage`.
+`completed_at` diisi saat tahap `done` (dan dikosongkan bila Ketua Tim membatalkan
+ACC). Enum: `App\Enums\DispositionStage`.
 
 ## Daftar Diteruskan kepada (roster)
 

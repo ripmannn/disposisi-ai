@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $document_path
  * @property DispositionStatus $status
  * @property DispositionStage $stage
+ * @property Carbon|null $completed_at
  * @property Carbon|null $due_date
  * @property int $created_by
  * @property Carbon|null $created_at
@@ -42,6 +43,7 @@ use Illuminate\Support\Carbon;
     'document_path',
     'status',
     'stage',
+    'completed_at',
     'due_date',
     'created_by',
 ])]
@@ -96,6 +98,7 @@ class Disposition extends Model
             'forward_entry_ids' => 'array',
             'status' => DispositionStatus::class,
             'stage' => DispositionStage::class,
+            'completed_at' => 'datetime',
             'due_date' => 'date:Y-m-d',
         ];
     }

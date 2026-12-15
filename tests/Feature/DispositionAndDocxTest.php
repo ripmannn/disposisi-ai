@@ -89,7 +89,8 @@ test('kepala biro disposes, sekretaris forwards, then ketua tim completes', func
 
     $disposition->refresh();
     expect($disposition->status)->toBe(DispositionStatus::Completed)
-        ->and($disposition->stage)->toBe(DispositionStage::Done);
+        ->and($disposition->stage)->toBe(DispositionStage::Done)
+        ->and($disposition->completed_at)->not->toBeNull();
 
     // Generate & verify real DOCX archive.
     $this->actingAs($sekretaris)
