@@ -15,7 +15,7 @@ class LetterLevelController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Master/LetterLevels', [
+        return Inertia::render('Master/letter-levels', [
             'letterLevels' => LetterLevel::query()->orderBy('id')->get(),
         ]);
     }

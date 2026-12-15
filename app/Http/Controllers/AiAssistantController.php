@@ -22,7 +22,7 @@ class AiAssistantController extends Controller
             ->limit(25)
             ->get();
 
-        return Inertia::render('AiAssistant/Index', [
+        return Inertia::render('AiAssistant/index', [
             'conversations' => $conversations,
             'canSearchConfidential' => $user->hasPermission('ai_assistant.search_confidential'),
         ]);

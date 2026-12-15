@@ -15,7 +15,7 @@ class SenderController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Master/Senders', [
+        return Inertia::render('Master/senders', [
             'senders' => Sender::query()->orderBy('code')->get(),
         ]);
     }

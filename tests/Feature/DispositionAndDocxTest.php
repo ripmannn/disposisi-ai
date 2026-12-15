@@ -198,7 +198,7 @@ test('disposition forwarded roster reflects the managed roster', function () {
         ->get(route('dispositions.create'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Dispositions/Create')
+            ->component('Dispositions/create')
             ->has('forwardRoster', 23)
             ->where('forwardRoster.0.division_name', 'Perencanaan Kebutuhan, Pengadaan ASN, dan Seleksi Pejabat Pimpinan Tinggi')
             ->where('forwardRoster.0.members.0.name', 'Maya Rachmawati')
@@ -212,7 +212,7 @@ test('disposition forwarded roster reflects the managed roster', function () {
         ->get(route('dispositions.edit', $disposition))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Dispositions/Edit')
+            ->component('Dispositions/edit')
             ->has('forwardRoster', 23)
         );
 
@@ -220,7 +220,7 @@ test('disposition forwarded roster reflects the managed roster', function () {
         ->get(route('dispositions.show', $disposition))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Dispositions/Show')
+            ->component('Dispositions/show')
             ->has('forwardRoster', 23)
         );
 

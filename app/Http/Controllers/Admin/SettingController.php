@@ -14,7 +14,7 @@ class SettingController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Admin/Settings', [
+        return Inertia::render('Admin/settings', [
             'settings' => SystemSetting::query()->orderBy('group')->orderBy('id')->get(),
         ]);
     }

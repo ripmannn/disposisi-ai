@@ -33,7 +33,7 @@ class UserController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return Inertia::render('Admin/Users', [
+        return Inertia::render('Admin/users', [
             'users' => $users,
             'roles' => Role::query()->orderBy('id')->get(['id', 'name', 'slug']),
             'filters' => ['search' => $search],

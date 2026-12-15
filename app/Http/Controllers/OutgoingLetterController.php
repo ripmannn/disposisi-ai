@@ -50,7 +50,7 @@ class OutgoingLetterController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        return Inertia::render('OutgoingLetters/Index', [
+        return Inertia::render('OutgoingLetters/index', [
             'letters' => $letters,
             'filters' => [
                 'search' => $search,
@@ -68,7 +68,7 @@ class OutgoingLetterController extends Controller
     {
         Gate::authorize('create', OutgoingLetter::class);
 
-        return Inertia::render('OutgoingLetters/Create', [
+        return Inertia::render('OutgoingLetters/create', [
             'classifications' => Classification::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
             'manuscriptTypes' => ManuscriptType::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']),
             'letterLevels' => LetterLevel::query()->where('is_active', true)->orderBy('id')->get(['id', 'code', 'name']),
@@ -141,7 +141,7 @@ class OutgoingLetterController extends Controller
 
         $outgoingLetter->load(['manuscriptType', 'letterLevel', 'classification', 'creator:id,name']);
 
-        return Inertia::render('OutgoingLetters/Show', [
+        return Inertia::render('OutgoingLetters/show', [
             'letter' => $outgoingLetter,
         ]);
     }
@@ -152,7 +152,7 @@ class OutgoingLetterController extends Controller
 
         $outgoingLetter->load(['manuscriptType', 'letterLevel', 'classification']);
 
-        return Inertia::render('OutgoingLetters/Edit', [
+        return Inertia::render('OutgoingLetters/edit', [
             'letter' => $outgoingLetter,
             'classifications' => Classification::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
             'manuscriptTypes' => ManuscriptType::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']),

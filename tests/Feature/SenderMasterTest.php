@@ -56,7 +56,7 @@ test('the user management page exposes the division list', function () {
         ->get('/admin/users')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Admin/Users')
+            ->component('Admin/users')
             ->has('senders', 1)
             ->where('senders.0.code', 'DTMS')
         );
@@ -70,7 +70,7 @@ test('the incoming letter form receives the sender list', function () {
         ->get('/incoming-letters/create')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('IncomingLetters/Create')
+            ->component('IncomingLetters/create')
             ->has('senders', 1)
             ->where('senders.0.code', 'DTMS')
         );

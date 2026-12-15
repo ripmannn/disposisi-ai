@@ -27,7 +27,7 @@ class ClassificationController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return Inertia::render('Master/Classifications', [
+        return Inertia::render('Master/classifications', [
             'classifications' => $classifications,
             'filters' => ['search' => $search],
         ]);

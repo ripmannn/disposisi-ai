@@ -56,7 +56,7 @@ class EventController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'position', 'unit']);
 
-        return Inertia::render('Events/Index', [
+        return Inertia::render('Events/index', [
             'events' => $events,
             'employees' => $employees,
             'filters' => [

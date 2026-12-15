@@ -43,7 +43,7 @@ resources/
     components/         Komponen React bersama
     layouts/            AppLayout (shell aplikasi)
     lib/                Utilitas bersama (mis. senderMatch)
-    pages/              Halaman Inertia (1 halaman = 1 file)
+    pages/              Halaman Inertia, satu folder per modul (lihat konvensi)
     types/              Tipe TypeScript bersama
   views/app.blade.php   Template Inertia
 routes/
@@ -52,6 +52,24 @@ routes/
   console.php           Perintah & penjadwalan
 tests/                  Test Pest
 ```
+
+### Konvensi penamaan halaman
+
+Folder `resources/js/pages` mengikuti gaya Next.js (Pages Router): **satu folder
+per modul**, nama file **lowercase-kebab**, dan halaman daftar bernama
+`index.tsx`. String `Inertia::render('Modul/halaman')` di controller memetakan
+langsung ke `resources/js/pages/Modul/halaman.tsx`.
+
+| Halaman        | Nama file    |
+| -------------- | ------------ |
+| Daftar/landing | `index.tsx`  |
+| Form tambah    | `create.tsx` |
+| Form ubah      | `edit.tsx`   |
+| Detail         | `show.tsx`   |
+| Satu layar     | `<nama>.tsx` |
+
+Contoh: `Inertia::render('IncomingLetters/index')` →
+`resources/js/pages/IncomingLetters/index.tsx`.
 
 ## Lapisan dan tanggung jawab
 
@@ -98,7 +116,7 @@ tests/                  Test Pest
 
 | Kebutuhan          | Lokasi                                                            |
 | ------------------ | ----------------------------------------------------------------- |
-| Halaman baru       | `resources/js/pages/<Modul>/<Halaman>.tsx` + rute + controller    |
+| Halaman baru       | `resources/js/pages/<Modul>/<halaman>.tsx` + rute + controller    |
 | Aksi JSON          | `app/Http/Controllers/Api/...` + `routes/api.php`                 |
 | Validasi form baru | `app/Http/Requests/...` lalu pakai di controller                  |
 | Logika domain baru | `app/Services/...`                                                |

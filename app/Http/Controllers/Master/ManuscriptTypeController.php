@@ -15,7 +15,7 @@ class ManuscriptTypeController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Master/ManuscriptTypes', [
+        return Inertia::render('Master/manuscript-types', [
             'manuscriptTypes' => ManuscriptType::query()->orderBy('name')->get(),
         ]);
     }

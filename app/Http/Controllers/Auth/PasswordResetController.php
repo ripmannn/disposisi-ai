@@ -18,7 +18,7 @@ class PasswordResetController extends Controller
 {
     public function create(): Response
     {
-        return Inertia::render('Auth/ForgotPassword', [
+        return Inertia::render('Auth/forgot-password', [
             'status' => session('status'),
         ]);
     }
@@ -32,7 +32,7 @@ class PasswordResetController extends Controller
 
     public function edit(Request $request, string $token): Response
     {
-        return Inertia::render('Auth/ResetPassword', [
+        return Inertia::render('Auth/reset-password', [
             'token' => $token,
             'email' => (string) $request->query('email', ''),
         ]);

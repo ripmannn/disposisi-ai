@@ -31,7 +31,7 @@ class ActivityLogController extends Controller
         $modules = ActivityLog::query()->distinct()->orderBy('module')->pluck('module');
         $actions = ActivityLog::query()->distinct()->orderBy('action')->pluck('action');
 
-        return Inertia::render('Admin/ActivityLogs', [
+        return Inertia::render('Admin/activity-logs', [
             'logs' => $logs,
             'modules' => $modules,
             'actions' => $actions,

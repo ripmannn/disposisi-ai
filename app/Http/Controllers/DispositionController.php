@@ -63,7 +63,7 @@ class DispositionController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        return Inertia::render('Dispositions/Index', [
+        return Inertia::render('Dispositions/index', [
             'dispositions' => $dispositions,
             'filters' => [
                 'search' => $search,
@@ -88,7 +88,7 @@ class DispositionController extends Controller
             ->latest('id')
             ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'letter_date', 'received_date', 'file_name']);
 
-        return Inertia::render('Dispositions/Create', [
+        return Inertia::render('Dispositions/create', [
             'incomingLetters' => $finalLetters,
             'forwardRoster' => $forwardRoster->options(),
             'selectedLetterId' => $request->integer('incoming_letter_id') ?: null,
@@ -177,7 +177,7 @@ class DispositionController extends Controller
             'creator:id,name,position',
         ]);
 
-        return Inertia::render('Dispositions/Show', [
+        return Inertia::render('Dispositions/show', [
             'disposition' => $disposition,
             'statusOptions' => DispositionStatus::values(),
             'dispositionActions' => $this->actionOptions(),
@@ -204,7 +204,7 @@ class DispositionController extends Controller
 
         $forwardEntryIds = $disposition->forward_entry_ids ?? [];
 
-        return Inertia::render('Dispositions/Edit', [
+        return Inertia::render('Dispositions/edit', [
             'disposition' => [
                 'id' => $disposition->id,
                 'incoming_letter_id' => $disposition->incoming_letter_id,

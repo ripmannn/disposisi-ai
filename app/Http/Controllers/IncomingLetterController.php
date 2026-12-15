@@ -64,7 +64,7 @@ class IncomingLetterController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        return Inertia::render('IncomingLetters/Index', [
+        return Inertia::render('IncomingLetters/index', [
             'letters' => $letters,
             'filters' => [
                 'search' => $search,
@@ -83,7 +83,7 @@ class IncomingLetterController extends Controller
     {
         Gate::authorize('create', IncomingLetter::class);
 
-        return Inertia::render('IncomingLetters/Create', [
+        return Inertia::render('IncomingLetters/create', [
             'suggestedAgendaNumber' => $numberingService->generateIncomingAgendaNumber(),
             'urgencyOptions' => LetterUrgency::values(),
             'maxFileSizeMb' => (int) config('arsify.ai.max_file_size_mb', 10),
@@ -240,7 +240,7 @@ class IncomingLetterController extends Controller
 
         $incomingLetter->load(['creator:id,name', 'verifier:id,name', 'dispositions.recipients.user:id,name']);
 
-        return Inertia::render('IncomingLetters/Show', [
+        return Inertia::render('IncomingLetters/show', [
             'letter' => $incomingLetter,
         ]);
     }
@@ -249,7 +249,7 @@ class IncomingLetterController extends Controller
     {
         Gate::authorize('update', $incomingLetter);
 
-        return Inertia::render('IncomingLetters/Edit', [
+        return Inertia::render('IncomingLetters/edit', [
             'letter' => $incomingLetter,
             'urgencyOptions' => LetterUrgency::values(),
             'maxFileSizeMb' => (int) config('arsify.ai.max_file_size_mb', 10),

@@ -20,7 +20,7 @@ class ProfileController extends Controller
         $user = $request->user();
         $user->load('roles');
 
-        return Inertia::render('Profile/Edit', [
+        return Inertia::render('Profile/edit', [
             'profile' => [
                 'id' => $user->id,
                 'name' => $user->name,

@@ -33,7 +33,7 @@ class EmployeeController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return Inertia::render('Master/Employees', [
+        return Inertia::render('Master/employees', [
             'employees' => $employees,
             'filters' => ['search' => $search],
         ]);

@@ -34,7 +34,7 @@ class RoleController extends Controller
             ->orderBy('id')
             ->get(['id', 'name', 'slug', 'module']);
 
-        return Inertia::render('Admin/Roles', [
+        return Inertia::render('Admin/roles', [
             'roles' => $roles,
             'permissions' => $permissions,
         ]);

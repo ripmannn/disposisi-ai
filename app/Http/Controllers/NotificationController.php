@@ -13,7 +13,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
-        return Inertia::render('Notifications/Index', [
+        return Inertia::render('Notifications/index', [
             'notifications' => $user->notifications()->paginate(20),
             'unreadCount' => $user->unreadNotifications()->count(),
         ]);

@@ -107,7 +107,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'received_date']);
 
-        return Inertia::render('Dashboard/Index', [
+        return Inertia::render('Dashboard/index', [
             'kpis' => [
                 'total_incoming' => $totalIncoming,
                 'total_outgoing' => $totalOutgoing,
