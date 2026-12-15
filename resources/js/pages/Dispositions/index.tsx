@@ -189,7 +189,7 @@ export default function DispositionsIndex({
                 </div>
             )}
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 text-sm">
                         <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
@@ -372,6 +372,135 @@ export default function DispositionsIndex({
                     to={dispositions.to}
                     total={dispositions.total}
                 />
+            </div>
+
+            {/* Tampilan kartu untuk layar kecil (hp) */}
+            <div className="space-y-3 md:hidden">
+                {disposableLetters.map((letter) => (
+                    <div
+                        key={`letter-card-${letter.id}`}
+                        className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 shadow-xs"
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <Badge variant="amber">Belum didisposisi</Badge>
+                            {letter.urgency && (
+                                <UrgencyBadge urgency={letter.urgency} />
+                            )}
+                        </div>
+                        <p className="mt-2 font-medium text-slate-900">
+                            {letter.subject ?? '-'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            {letter.sender} · {letter.letter_number}
+                        </p>
+                        <Link
+                            href={`/dispositions/create?incoming_letter_id=${letter.id}`}
+                            className="mt-3 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                        >
+                            Beri Disposisi
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                    </div>
+                ))}
+
+                {dispositions.data.map((disp) => (
+                    <div
+                        key={`disp-card-${disp.id}`}
+                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-semibold text-blue-800">
+                                {disp.disposition_number}
+                            </span>
+                            <DispositionStageBadge stage={disp.stage} />
+                        </div>
+                        <p className="mt-2 text-sm font-medium text-slate-900">
+                            {disp.incoming_letter?.subject ?? '-'}
+                        </p>
+                        <dl className="mt-2 space-y-1 text-xs">
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Dari
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.incoming_letter?.sender ?? '-'}
+                                </dd>
+                            </div>
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Penerima
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.recipients
+                                        ?.map((r) => r.user?.name)
+                                        .filter(Boolean)
+                                        .join(', ') || '-'}
+                                </dd>
+                            </div>
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Tim
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.forward_entry_ids &&
+                                    disp.forward_entry_ids.length > 0
+                                        ? disp.forward_entry_ids
+                                              .map((id) => teamNameById.get(id))
+                                              .filter(Boolean)
+                                              .join(', ')
+                                        : '-'}
+                                </dd>
+                            </div>
+                        </dl>
+                        <div className="mt-3 flex items-center justify-end gap-1.5">
+                            <Link
+                                href={`/dispositions/${disp.id}`}
+                                title="Detail / DOCX"
+                                aria-label="Detail / DOCX"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                            >
+                                <Eye className="h-4 w-4" />
+                            </Link>
+                            {canEdit && (
+                                <Link
+                                    href={`/dispositions/${disp.id}/edit`}
+                                    title="Ubah"
+                                    aria-label="Ubah"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Link>
+                            )}
+                            {canDelete && (
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteTarget(disp)}
+                                    title="Hapus"
+                                    aria-label="Hapus"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                >
+                                    <Trash className="h-4 w-4" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                ))}
+
+                {dispositions.data.length === 0 &&
+                    disposableLetters.length === 0 && (
+                        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
+                            Belum ada data disposisi.
+                        </div>
+                    )}
+
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <Pagination
+                        links={dispositions.links}
+                        from={dispositions.from}
+                        to={dispositions.to}
+                        total={dispositions.total}
+                    />
+                </div>
             </div>
 
             <ConfirmDeleteModal
