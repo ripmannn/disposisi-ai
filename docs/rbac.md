@@ -81,6 +81,14 @@ di `resources/js/layouts/AppLayout.tsx`.
 >   Admin. Keduanya juga dilepas dari dashboard untuk peran lain (tombol "Tanya
 >   AI" dan infо agenda). Fitur agenda hanya disembunyikan dari UI — rute,
 >   controller, dan model tetap utuh.
+>
+> **Dashboard per peran** (`DashboardController::index`, `disposition_scope`):
+>
+> - Panel **"Surat Masuk Terbaru"** hanya untuk **Sekretaris & Super Admin**
+>   (`can_see_recent_incoming`).
+> - Daftar disposisi: **Kepala Biro & Super Admin → semua disposisi**
+>   (`scope=all`); **Sekretaris → progres per tim** (`scope=team`); **Ketua Tim
+>   & Pegawai → tugas sendiri** (`scope=own`).
 
 ## Pratinjau peran (switch role)
 

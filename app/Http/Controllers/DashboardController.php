@@ -50,6 +50,17 @@ class DashboardController extends Controller
                 fn ($q) => $q->whereHas('recipients', fn ($rq) => $rq->where('user_id', $user->id)),
             );
 
+        // Cakupan daftar disposisi di dashboard:
+        //  all  -> Kepala Biro & Super Admin (semua disposisi)
+        //  team -> Sekretaris (progres per tim)
+        //  own  -> Ketua Tim & Pegawai (tugas sendiri)
+        $dispositionScope = 'own';
+        if ($user->hasPermission('dispositions.create')) {
+            $dispositionScope = 'all';
+        } elseif ($user->hasPermission('dispositions.forward')) {
+            $dispositionScope = 'team';
+        }
+
         $totalDispositions = (clone $dispositionBaseQuery)->count();
         $pendingDispositions = (clone $dispositionBaseQuery)
             ->where('status', DispositionStatus::Pending->value)
@@ -72,10 +83,9 @@ class DashboardController extends Controller
             ->where('stage', DispositionStage::AwaitingTeam->value)
             ->count();
 
-        // Ketua Tim: daftar tugas pribadi yang belum selesai.
-        $myTasks = $seesEveryDisposition
-            ? []
-            : (clone $dispositionBaseQuery)
+        // Ketua Tim / Pegawai: daftar tugas pribadi yang belum selesai.
+        $myTasks = $dispositionScope === 'own'
+            ? (clone $dispositionBaseQuery)
                 ->with(['incomingLetter:id,subject,letter_number,sender,urgency', 'creator:id,name'])
                 ->where('stage', '!=', DispositionStage::Done->value)
                 ->latest('id')
@@ -92,11 +102,12 @@ class DashboardController extends Controller
                     'creator' => $d->creator?->name,
                 ])
                 ->values()
-                ->all();
+                ->all()
+            : [];
 
-        // Sekretaris/Kepala Biro: progres per tim (divisi pada Diteruskan Kepada).
+        // Sekretaris: progres per tim (divisi pada Diteruskan Kepada).
         $teamProgress = [];
-        if ($seesEveryDisposition) {
+        if ($dispositionScope === 'team') {
             $divisions = ForwardRosterEntry::query()->pluck('division_name', 'id');
             $progress = [];
 
@@ -147,10 +158,39 @@ class DashboardController extends Controller
             ];
         }
 
-        $recentIncoming = (clone $incomingBaseQuery)
-            ->latest('id')
-            ->limit(5)
-            ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'received_date']);
+        // Kepala Biro & Super Admin: daftar seluruh disposisi terbaru.
+        $recentDispositions = $dispositionScope === 'all'
+            ? (clone $dispositionBaseQuery)
+                ->with(['incomingLetter:id,subject,sender,urgency', 'creator:id,name', 'recipients.user:id,name'])
+                ->latest('id')
+                ->limit(8)
+                ->get()
+                ->map(static fn (Disposition $d): array => [
+                    'id' => $d->id,
+                    'disposition_number' => $d->disposition_number,
+                    'subject' => $d->incomingLetter?->subject,
+                    'sender' => $d->incomingLetter?->sender,
+                    'stage' => $d->stage->value,
+                    'due_date' => $d->due_date,
+                    'creator' => $d->creator?->name,
+                    'recipients' => $d->recipients
+                        ->map(static fn ($recipient): ?string => $recipient->user?->name)
+                        ->filter()
+                        ->values()
+                        ->all(),
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        // Panel "Surat Masuk Terbaru" hanya untuk Sekretaris & Super Admin.
+        $canSeeRecentIncoming = $user->hasPermission('incoming_letters.create');
+        $recentIncoming = $canSeeRecentIncoming
+            ? (clone $incomingBaseQuery)
+                ->latest('id')
+                ->limit(5)
+                ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'received_date'])
+            : [];
 
         return Inertia::render('Dashboard/index', [
             'kpis' => [
@@ -166,9 +206,11 @@ class DashboardController extends Controller
                 'awaiting_forward_count' => $awaitingForwardCount,
                 'awaiting_team_count' => $awaitingTeamCount,
             ],
-            'sees_every_disposition' => $seesEveryDisposition,
+            'disposition_scope' => $dispositionScope,
             'my_tasks' => $myTasks,
             'team_progress' => $teamProgress,
+            'recent_dispositions' => $recentDispositions,
+            'can_see_recent_incoming' => $canSeeRecentIncoming,
             'monthly_trend' => $monthlyTrend,
             'recent_incoming' => $recentIncoming,
         ]);
