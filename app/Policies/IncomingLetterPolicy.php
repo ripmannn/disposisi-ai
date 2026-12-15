@@ -19,6 +19,14 @@ class IncomingLetterPolicy
             return false;
         }
 
+        // Draft adalah pekerjaan Sekretaris; peran lain tidak boleh melihatnya.
+        if (
+            $incomingLetter->status === IncomingLetterStatus::Draft
+            && ! $user->hasPermission('incoming_letters.create')
+        ) {
+            return false;
+        }
+
         if ($incomingLetter->isConfidential() && ! $user->hasPermission('incoming_letters.view_confidential')) {
             return false;
         }

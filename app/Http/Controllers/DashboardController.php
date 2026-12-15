@@ -31,10 +31,13 @@ class DashboardController extends Controller
 
         $totalIncoming = (clone $incomingBaseQuery)->count();
         $incomingToday = (clone $incomingBaseQuery)->whereDate('received_date', $today)->count();
-        $draftIncomingCount = IncomingLetter::query()
-            ->where('status', IncomingLetterStatus::Draft->value)
-            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
-            ->count();
+        // Draft hanya relevan bagi Sekretaris (pembuat surat).
+        $draftIncomingCount = $user->hasPermission('incoming_letters.create')
+            ? IncomingLetter::query()
+                ->where('status', IncomingLetterStatus::Draft->value)
+                ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
+                ->count()
+            : 0;
 
         $totalOutgoing = OutgoingLetter::query()->count();
         $outgoingToday = OutgoingLetter::query()->whereDate('letter_date', $today)->count();

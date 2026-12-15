@@ -41,6 +41,16 @@ Saat menambah surat (`IncomingLetters/Create`), pengguna memilih mode:
 Hanya surat berstatus **final** yang dihitung di dashboard dan dapat
 didisposisi. Draft tidak dihitung (lihat `DashboardController`).
 
+**Draft adalah pekerjaan Sekretaris.** Hanya peran dengan izin
+`incoming_letters.create` (Sekretaris, Super Admin) yang melihat draft — baik di
+daftar, membukanya, maupun kartu "Draft Menunggu Verifikasi" di dashboard. Peran
+lain (Kepala Biro, Ketua Tim, Pegawai) hanya melihat surat `final`/`archived`
+(`IncomingLetterController::index` + `IncomingLetterPolicy::view`).
+
+Daftar juga mendukung filter `?awaiting_disposition=1` — surat **final** yang
+belum punya disposisi (dipakai tautan KPI "Surat Menunggu Disposisi" di dashboard
+Kepala Biro).
+
 ## Siklus hidup mode AI
 
 ```

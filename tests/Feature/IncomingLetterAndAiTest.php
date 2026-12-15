@@ -3,6 +3,7 @@
 use App\Enums\ExtractionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Jobs\ProcessDocumentJob;
+use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -14,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function (): void {
     Storage::fake('local');
@@ -222,4 +224,56 @@ test('ai extract endpoint surfaces actionable error when ocr binary or gemini ke
     $letter->refresh();
     expect($letter->extraction_status)->toBe(ExtractionStatus::Failed)
         ->and($letter->extraction_error)->toContain('Tesseract OCR belum terpasang');
+});
+
+test('draft incoming letters are only visible to the secretary', function () {
+    $sekretaris = User::factory()->sekretaris()->create();
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+
+    $draft = IncomingLetter::factory()->draft()->create(['created_by' => $sekretaris->id]);
+
+    // Sekretaris (pembuat surat) dapat melihat draft.
+    $this->actingAs($sekretaris)->get(route('incoming-letters.show', $draft))->assertOk();
+    $this->actingAs($sekretaris)
+        ->get(route('incoming-letters.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('IncomingLetters/index')
+            ->has('letters.data', 1)
+            ->where('canSeeDrafts', true)
+        );
+
+    // Kepala Biro tidak boleh melihat draft, baik membuka maupun di daftar.
+    $this->actingAs($kepalaBiro)->get(route('incoming-letters.show', $draft))->assertForbidden();
+    $this->actingAs($kepalaBiro)
+        ->get(route('incoming-letters.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('IncomingLetters/index')
+            ->has('letters.data', 0)
+            ->where('canSeeDrafts', false)
+        );
+});
+
+test('incoming letters can be filtered to those awaiting disposition', function () {
+    $sekretaris = User::factory()->sekretaris()->create();
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+
+    $awaiting = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+    $disposed = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+
+    Disposition::factory()->create([
+        'incoming_letter_id' => $disposed->id,
+        'instruction' => 'Sudah didisposisi.',
+        'created_by' => $kepalaBiro->id,
+    ]);
+
+    $this->actingAs($kepalaBiro)
+        ->get(route('incoming-letters.index', ['awaiting_disposition' => 1]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('IncomingLetters/index')
+            ->has('letters.data', 1)
+            ->where('letters.data.0.id', $awaiting->id)
+        );
 });

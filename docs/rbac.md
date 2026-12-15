@@ -42,6 +42,7 @@ di `resources/js/layouts/AppLayout.tsx`.
 | ---------------------------------------------- | :---------: | :--------: | :---------: | :-------: |
 | Lihat dashboard                                |     ✅      |     ✅     |     ✅      |    ✅     |
 | Lihat surat (non-rahasia)                      |     ✅      |     ✅     |     ✅      |    ✅     |
+| Lihat **draft** surat masuk                    |     ✅      |     ✅     |     ❌      |    ❌     |
 | Lihat surat _Rahasia / Sangat Rahasia_         |     ✅      |     ✅     |     ✅      |    ❌     |
 | Tambah/ubah surat masuk & keluar               |     ✅      |     ✅     |     ❌      |    ❌     |
 | Verifikasi draft                               |     ✅      |     ✅     |     ❌      |    ❌     |

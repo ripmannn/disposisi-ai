@@ -178,13 +178,14 @@ export default function DashboardIndex({
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <KpiCard
-                        title="Surat Belum Didisposisi"
+                        title="Surat Menunggu Disposisi"
                         value={kpis.awaiting_disposition_count}
-                        hint="Surat final belum ada disposisi"
+                        hint="Klik untuk melihat daftar surat"
                         icon={
                             <IconFileCheck className="h-5 w-5 text-slate-700" />
                         }
                         accent="bg-slate-100"
+                        href="/incoming-letters?awaiting_disposition=1"
                     />
                     <KpiCard
                         title="Menunggu ACC Kepala Biro"
@@ -194,6 +195,7 @@ export default function DashboardIndex({
                             <IconFileCheck className="h-5 w-5 text-rose-700" />
                         }
                         accent="bg-rose-50"
+                        href="/dispositions?stage=awaiting_chief"
                     />
                     <KpiCard
                         title="Menunggu Diteruskan Sekretaris"
@@ -203,6 +205,7 @@ export default function DashboardIndex({
                             <IconFileCheck className="h-5 w-5 text-amber-700" />
                         }
                         accent="bg-amber-50"
+                        href="/dispositions?stage=awaiting_secretary"
                     />
                     <KpiCard
                         title="Menunggu ACC Ketua Tim"
@@ -212,6 +215,7 @@ export default function DashboardIndex({
                             <IconFileCheck className="h-5 w-5 text-blue-700" />
                         }
                         accent="bg-blue-50"
+                        href="/dispositions?stage=awaiting_team"
                     />
                 </section>
 
@@ -520,15 +524,17 @@ function KpiCard({
     hint,
     icon,
     accent,
+    href,
 }: {
     title: string;
     value: number;
     hint: string;
     icon: React.ReactNode;
     accent: string;
+    href?: string;
 }) {
-    return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    const body = (
+        <>
             <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-slate-500">{title}</p>
                 <div
@@ -541,6 +547,23 @@ function KpiCard({
                 {value}
             </p>
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
+        </>
+    );
+
+    if (href) {
+        return (
+            <Link
+                href={href}
+                className="block rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/40"
+            >
+                {body}
+            </Link>
+        );
+    }
+
+    return (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            {body}
         </div>
     );
 }

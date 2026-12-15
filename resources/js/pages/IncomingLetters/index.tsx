@@ -24,6 +24,7 @@ export default function IncomingLettersIndex({
         date_from: string;
         date_to: string;
         sender: string;
+        awaiting_disposition?: boolean;
     };
     urgencyOptions: string[];
     statusOptions: string[];
@@ -115,6 +116,21 @@ export default function IncomingLettersIndex({
             }
         >
             <Head title="Surat Masuk" />
+
+            {filters.awaiting_disposition && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <span>
+                        Menampilkan{' '}
+                        <strong>surat final yang menunggu disposisi</strong>.
+                    </span>
+                    <Link
+                        href="/incoming-letters"
+                        className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                    >
+                        Tampilkan semua surat
+                    </Link>
+                </div>
+            )}
 
             {importMessage && (
                 <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
