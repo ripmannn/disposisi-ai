@@ -144,9 +144,12 @@ class RbacSeeder extends Seeder
                     'ai_assistant.use',
                 ],
             ],
+            // Peran umum: alur khususnya belum ditentukan. Kemungkinan nanti
+            // menerima informasi yang diteruskan Ketua Tim; untuk sekarang cukup
+            // akses lihat + menindaklanjuti disposisi yang ditugaskan.
             'pegawai' => [
                 'name' => 'Pegawai',
-                'description' => 'Melihat surat non-rahasia, jadwal kegiatan, menindaklanjuti disposisi yang ditugaskan, dan Tanya AI terbatas.',
+                'description' => 'Peran umum (berada di bawah Ketua Tim). Belum ada alur khusus: dapat melihat surat non-rahasia & agenda, Tanya AI terbatas, dan menindaklanjuti disposisi yang ditugaskan.',
                 'permissions' => [
                     'dashboard.view',
                     'incoming_letters.view',

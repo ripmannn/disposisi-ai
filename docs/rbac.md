@@ -57,6 +57,11 @@ di `resources/js/layouts/AppLayout.tsx`.
 
 > Ketua Tim hanya melihat disposisi yang ditugaskan kepadanya; Sekretaris dan
 > Kepala Biro melihat seluruh disposisi beserta progres per tim.
+>
+> **Pegawai** (di bawah Ketua Tim) sengaja dibiarkan **umum** karena alurnya
+> belum ditentukan. Saat ini hanya: melihat surat non-rahasia & agenda, Tanya AI
+> terbatas, dan menindaklanjuti disposisi yang ditugaskan. Kemungkinan nanti
+> menerima informasi yang diteruskan Ketua Tim — alur menyusul.
 
 ## Pratinjau peran (switch role)
 
