@@ -360,6 +360,53 @@ export default function DashboardIndex({
                 {visibility.letter_stats && (
                     <section>
                         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                            <div className="mb-3 flex items-center justify-between">
+                                <h3 className="text-base font-semibold text-slate-900">
+                                    Surat Masuk Terbaru
+                                </h3>
+                                <Link
+                                    href="/incoming-letters"
+                                    className="text-xs font-semibold text-blue-700 hover:underline"
+                                >
+                                    Lihat Semua
+                                </Link>
+                            </div>
+                            {recent_incoming.length === 0 ? (
+                                <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
+                                    Belum ada surat masuk terverifikasi.
+                                </p>
+                            ) : (
+                                <div className="divide-y divide-slate-100">
+                                    {recent_incoming.map((letter) => (
+                                        <Link
+                                            key={letter.id}
+                                            href={`/incoming-letters/${letter.id}`}
+                                            className="flex items-start justify-between gap-3 py-3 transition hover:bg-slate-50"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-medium text-slate-900">
+                                                    {letter.subject ??
+                                                        '(Tanpa Perihal)'}
+                                                </p>
+                                                <p className="truncate text-xs text-slate-500">
+                                                    {letter.agenda_number} ·{' '}
+                                                    {letter.sender}
+                                                </p>
+                                            </div>
+                                            <UrgencyBadge
+                                                urgency={letter.urgency}
+                                            />
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </section>
+                )}
+
+                {visibility.letter_stats && (
+                    <section>
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                             <div className="mb-4 flex items-center justify-between">
                                 <div>
                                     <h3 className="text-base font-semibold text-slate-900">
@@ -433,53 +480,6 @@ export default function DashboardIndex({
                                     );
                                 })}
                             </div>
-                        </div>
-                    </section>
-                )}
-
-                {visibility.letter_stats && (
-                    <section>
-                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                            <div className="mb-3 flex items-center justify-between">
-                                <h3 className="text-base font-semibold text-slate-900">
-                                    Surat Masuk Terbaru
-                                </h3>
-                                <Link
-                                    href="/incoming-letters"
-                                    className="text-xs font-semibold text-blue-700 hover:underline"
-                                >
-                                    Lihat Semua
-                                </Link>
-                            </div>
-                            {recent_incoming.length === 0 ? (
-                                <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                                    Belum ada surat masuk terverifikasi.
-                                </p>
-                            ) : (
-                                <div className="divide-y divide-slate-100">
-                                    {recent_incoming.map((letter) => (
-                                        <Link
-                                            key={letter.id}
-                                            href={`/incoming-letters/${letter.id}`}
-                                            className="flex items-start justify-between gap-3 py-3 transition hover:bg-slate-50"
-                                        >
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-medium text-slate-900">
-                                                    {letter.subject ??
-                                                        '(Tanpa Perihal)'}
-                                                </p>
-                                                <p className="truncate text-xs text-slate-500">
-                                                    {letter.agenda_number} ·{' '}
-                                                    {letter.sender}
-                                                </p>
-                                            </div>
-                                            <UrgencyBadge
-                                                urgency={letter.urgency}
-                                            />
-                                        </Link>
-                                    ))}
-                                </div>
-                            )}
                         </div>
                     </section>
                 )}
