@@ -137,10 +137,13 @@ export default function DashboardIndex({
                         {kpis.draft_incoming_count > 0 && (
                             <Link
                                 href="/incoming-letters?status=draft"
-                                className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-4 py-2 text-xs font-semibold text-amber-700 shadow-sm ring-1 ring-white/60 transition hover:bg-amber-50"
+                                className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-4 py-2 text-xs font-semibold text-emerald-700 shadow-sm ring-1 ring-emerald-200 transition hover:bg-emerald-50"
                             >
-                                {kpis.draft_incoming_count} Draft Menunggu
-                                Verifikasi
+                                <span>
+                                    {kpis.draft_incoming_count} Draft Menunggu
+                                    Verifikasi
+                                </span>
+                                <ArrowUpRight className="h-3.5 w-3.5 text-emerald-600" />
                             </Link>
                         )}
                     </div>
