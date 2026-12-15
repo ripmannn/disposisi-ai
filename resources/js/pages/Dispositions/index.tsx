@@ -3,6 +3,7 @@ import { Eye, Pencil, Trash, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
+import { SelectMenu } from '@/components/SelectMenu';
 import {
     Badge,
     DispositionStageBadge,
@@ -112,43 +113,34 @@ export default function DispositionsIndex({
                     placeholder="Cari nomor disposisi, perihal surat, pengirim..."
                     className="min-w-[12rem] flex-1 basis-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:basis-auto"
                 />
-                <select
+                <SelectMenu
                     value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="max-w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                >
-                    <option value="">Semua Status</option>
-                    {statusOptions.map((s) => (
-                        <option key={s} value={s}>
-                            {s}
-                        </option>
-                    ))}
-                </select>
-                <select
+                    onChange={setStatus}
+                    placeholder="Semua Status"
+                    className="w-full sm:w-40"
+                    options={statusOptions.map((s) => ({ value: s, label: s }))}
+                />
+                <SelectMenu
                     value={stage}
-                    onChange={(e) => setStage(e.target.value)}
-                    className="max-w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                >
-                    <option value="">Semua Tahap</option>
-                    {stageOptions.map((s) => (
-                        <option key={s.value} value={s.value}>
-                            {s.label}
-                        </option>
-                    ))}
-                </select>
+                    onChange={setStage}
+                    placeholder="Semua Tahap"
+                    className="w-full sm:w-56"
+                    options={stageOptions.map((s) => ({
+                        value: s.value,
+                        label: s.label,
+                    }))}
+                />
                 {canSeeAll && (
-                    <select
+                    <SelectMenu
                         value={team}
-                        onChange={(e) => setTeam(e.target.value)}
-                        className="max-w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:max-w-[16rem]"
-                    >
-                        <option value="">Semua Tim</option>
-                        {teamOptions.map((t) => (
-                            <option key={t.id} value={t.id}>
-                                {t.division_name}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={setTeam}
+                        placeholder="Semua Tim"
+                        className="w-full sm:w-72"
+                        options={teamOptions.map((t) => ({
+                            value: String(t.id),
+                            label: t.division_name,
+                        }))}
+                    />
                 )}
                 <button
                     type="button"
