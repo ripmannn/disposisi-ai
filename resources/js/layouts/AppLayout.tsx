@@ -26,6 +26,8 @@ type NavItem = {
     permission?: string;
     icon: React.ComponentType<{ className?: string }>;
     matchPrefix: string;
+    /** Sembunyikan item ini untuk peran tertentu (mis. kepala biro). */
+    hideRoles?: string[];
 };
 
 type NavGroup = {
@@ -67,6 +69,7 @@ const navGroups: NavGroup[] = [
                 permission: 'incoming_letters.view',
                 icon: IconInbox,
                 matchPrefix: '/incoming-letters',
+                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Surat Keluar',
@@ -74,6 +77,7 @@ const navGroups: NavGroup[] = [
                 permission: 'outgoing_letters.view',
                 icon: IconSend,
                 matchPrefix: '/outgoing-letters',
+                hideRoles: ['kepala_biro'],
             },
         ],
     },
@@ -93,6 +97,7 @@ const navGroups: NavGroup[] = [
                 permission: 'ai_assistant.use',
                 icon: IconSparkles,
                 matchPrefix: '/ai-assistant',
+                hideRoles: ['kepala_biro'],
             },
         ],
     },
@@ -105,6 +110,7 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/classifications',
+                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Jenis Naskah',
@@ -112,6 +118,7 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/manuscript-types',
+                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Tingkatan Surat',
@@ -119,6 +126,7 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/letter-levels',
+                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Pengirim',
@@ -126,6 +134,7 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/senders',
+                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Data Pegawai',
@@ -366,8 +375,10 @@ export default function AppLayout({
 
                 <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
                     {orderedNavGroups.map((group) => {
-                        const visibleItems = group.items.filter((item) =>
-                            can(item.permission),
+                        const visibleItems = group.items.filter(
+                            (item) =>
+                                can(item.permission) &&
+                                !item.hideRoles?.includes(effectiveRoleSlug),
                         );
                         if (visibleItems.length === 0) {
                             return null;

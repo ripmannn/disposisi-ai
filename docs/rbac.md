@@ -63,6 +63,12 @@ di `resources/js/layouts/AppLayout.tsx`.
 > belum ditentukan. Saat ini hanya: melihat surat non-rahasia & agenda, Tanya AI
 > terbatas, dan menindaklanjuti disposisi yang ditugaskan. Kemungkinan nanti
 > menerima informasi yang diteruskan Ketua Tim — alur menyusul.
+>
+> **Menu Kepala Biro** dirampingkan: **Dashboard · Tindak Lanjut (Disposisi) ·
+> Jadwal Kegiatan · Master Data → Data Pegawai saja**. Menu Surat Masuk/Keluar,
+> Tanya AI, dan master lainnya disembunyikan lewat `hideRoles` di
+> `AppLayout.tsx` (hak akses tidak dicabut — mis. daftar "surat menunggu
+> disposisi" tetap bisa dibuka dari KPI dashboard).
 
 ## Pratinjau peran (switch role)
 
