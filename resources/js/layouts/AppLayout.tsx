@@ -187,6 +187,10 @@ export default function AppLayout({
     const permissions = new Set(auth.permissions ?? []);
     const user = auth.user;
     const unreadCount = notifications?.unread_count ?? 0;
+    const impersonation = auth.impersonation;
+    const canSwitchRole = (impersonation?.roles?.length ?? 0) > 0;
+    const isImpersonating = impersonation?.active === true;
+    const impersonatedRoleId = impersonation?.role?.id ?? null;
 
     const can = (permission?: string): boolean => {
         if (!permission) {
@@ -194,6 +198,19 @@ export default function AppLayout({
         }
         return permissions.has(permission);
     };
+
+    function handleRoleSwitch(event: React.ChangeEvent<HTMLSelectElement>) {
+        const value = event.target.value;
+
+        if (value === '') {
+            if (isImpersonating) {
+                router.post('/impersonate/stop', {}, { preserveScroll: true });
+            }
+            return;
+        }
+
+        router.post(`/impersonate/${value}`, {}, { preserveScroll: true });
+    }
 
     function handleBack() {
         if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -219,6 +236,7 @@ export default function AppLayout({
     }
 
     const primaryRole = user?.roles?.[0]?.name ?? 'Pengguna';
+    const displayRole = impersonation?.role?.name ?? primaryRole;
 
     return (
         <div className="flex min-h-screen bg-slate-50 text-slate-900 print:block print:bg-white">
@@ -308,6 +326,33 @@ export default function AppLayout({
 
                 {user && (
                     <div className="border-t border-white/10 p-3">
+                        {canSwitchRole && (
+                            <div className="mb-2 rounded-xl bg-white/5 p-2.5">
+                                <label
+                                    htmlFor="role-switch"
+                                    className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase"
+                                >
+                                    Lihat sebagai peran
+                                </label>
+                                <select
+                                    id="role-switch"
+                                    value={
+                                        impersonatedRoleId
+                                            ? String(impersonatedRoleId)
+                                            : ''
+                                    }
+                                    onChange={handleRoleSwitch}
+                                    className="w-full rounded-lg border border-white/20 bg-[#0C244B] px-2 py-1.5 text-xs font-medium text-white outline-none focus:ring-2 focus:ring-blue-400/60"
+                                >
+                                    <option value="">Super Admin (saya)</option>
+                                    {impersonation?.roles?.map((role) => (
+                                        <option key={role.id} value={role.id}>
+                                            {role.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
                         <Link
                             href="/profile"
                             className="flex items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10"
@@ -320,7 +365,7 @@ export default function AppLayout({
                                     {user.name}
                                 </p>
                                 <p className="truncate text-[11px] text-blue-200/80">
-                                    {primaryRole}
+                                    {displayRole}
                                 </p>
                             </div>
                         </Link>
@@ -403,6 +448,28 @@ export default function AppLayout({
                 </header>
 
                 <main className="flex-1 p-4 sm:p-6 print:p-0">
+                    {isImpersonating && (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">
+                            <span>
+                                Melihat sebagai{' '}
+                                <strong>{impersonation?.role?.name}</strong> —
+                                menu dan izin mengikuti peran ini.
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(
+                                        '/impersonate/stop',
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                            >
+                                Kembali ke Super Admin
+                            </button>
+                        </div>
+                    )}
                     {flash?.success && (
                         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 print:hidden">
                             {flash.success}

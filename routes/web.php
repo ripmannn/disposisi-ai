@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DispositionController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\IncomingLetterController;
 use App\Http\Controllers\Master\ClassificationController;
 use App\Http\Controllers\Master\EmployeeController;
@@ -47,6 +48,12 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    // Pratinjau UI per peran (khusus Super Admin).
+    Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
+    Route::post('/impersonate/{role}', [ImpersonationController::class, 'start'])
+        ->whereNumber('role')
+        ->name('impersonate.start');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:dashboard.view')

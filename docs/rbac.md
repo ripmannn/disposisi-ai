@@ -58,6 +58,24 @@ di `resources/js/layouts/AppLayout.tsx`.
 > Pegawai hanya melihat disposisi yang ditugaskan kepadanya (difilter di
 > `DispositionController::index` dan `DashboardController`).
 
+## Pratinjau peran (switch role)
+
+Super Admin dapat melihat tampilan tiap peran tanpa akun kedua:
+
+- Dropdown **"Lihat sebagai peran"** di bilah samping (hanya tampil untuk akun
+  yang benar-benar Super Admin).
+- Pilihan disimpan di session (`impersonated_role_slug`) dan **benar-benar
+  mengubah izin** — menu, middleware `permission:`, Policy, dan `Gate::before`
+  semuanya mengikuti peran yang dipilih (`User::hasRole`, `hasPermission`,
+  `permissionSlugs`).
+- Banner kuning muncul saat aktif, dengan tombol **Kembali ke Super Admin**.
+- Akun asli tidak berubah; peralihan dicatat di activity log
+  (`impersonate` / `impersonate_stop`).
+- Peran `super_admin` tidak bisa dipratinjau (itu peran Anda sendiri).
+
+Rute: `POST /impersonate/{role}` dan `POST /impersonate/stop`
+(`app/Http/Controllers/ImpersonationController.php`, `App\Services\ImpersonationService`).
+
 ## Menambah izin baru
 
 1. Tambahkan entri di `RbacSeeder` (bagian `$permissions`).

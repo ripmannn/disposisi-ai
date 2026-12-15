@@ -17,9 +17,22 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type ImpersonationRole = {
+    id: number;
+    name: string;
+    slug: string;
+};
+
+export type Impersonation = {
+    active: boolean;
+    role: ImpersonationRole | null;
+    roles: ImpersonationRole[];
+};
+
 export type Auth = {
     user: User | null;
     permissions: string[];
+    impersonation: Impersonation;
 };
 
 export type FlashMessages = {

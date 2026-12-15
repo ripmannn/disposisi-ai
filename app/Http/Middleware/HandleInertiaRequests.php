@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Role;
+use App\Services\ImpersonationService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,6 +40,10 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $user?->loadMissing('roles:id,name,slug');
 
+        $impersonation = app(ImpersonationService::class);
+        $impersonating = $impersonation->role();
+        $isRealSuperAdmin = $impersonation->isRealSuperAdmin($user);
+
         return [
             ...parent::share($request),
             'name' => config('app.name', 'ARSIFY AI'),
@@ -58,6 +64,27 @@ class HandleInertiaRequests extends Middleware
                     ])->values()->all(),
                 ] : null,
                 'permissions' => $user ? $user->permissionSlugs() : [],
+                'impersonation' => [
+                    'active' => $impersonating !== null,
+                    'role' => $impersonating ? [
+                        'id' => $impersonating->id,
+                        'name' => $impersonating->name,
+                        'slug' => $impersonating->slug,
+                    ] : null,
+                    'roles' => $isRealSuperAdmin
+                        ? Role::query()
+                            ->where('slug', '!=', 'super_admin')
+                            ->orderBy('name')
+                            ->get(['id', 'name', 'slug'])
+                            ->map(static fn (Role $role): array => [
+                                'id' => $role->id,
+                                'name' => $role->name,
+                                'slug' => $role->slug,
+                            ])
+                            ->values()
+                            ->all()
+                        : [],
+                ],
             ],
             'flash' => [
                 'success' => fn (): ?string => $request->session()->get('success'),
