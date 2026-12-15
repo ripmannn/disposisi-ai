@@ -10,16 +10,35 @@ import {
 import AppLayout from '@/layouts/AppLayout';
 import type { Disposition, Paginated, SharedPageProps } from '@/types';
 
+type TeamOption = {
+    id: number;
+    division_name: string;
+};
+
+type TeamSummary = {
+    id: number;
+    division: string;
+    total: number;
+    awaiting_team: number;
+    done: number;
+};
+
 export default function DispositionsIndex({
     dispositions,
     filters,
     statusOptions,
     stageOptions,
+    teamOptions,
+    canSeeAll,
+    teamSummary,
 }: {
     dispositions: Paginated<Disposition>;
-    filters: { search: string; status: string; stage: string };
+    filters: { search: string; status: string; stage: string; team: string };
     statusOptions: string[];
     stageOptions: { value: string; label: string }[];
+    teamOptions: TeamOption[];
+    canSeeAll: boolean;
+    teamSummary: TeamSummary[];
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canCreate = auth.permissions.includes('dispositions.create');
@@ -29,13 +48,27 @@ export default function DispositionsIndex({
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status);
     const [stage, setStage] = useState(filters.stage);
+    const [team, setTeam] = useState(filters.team);
     const [deleteTarget, setDeleteTarget] = useState<Disposition | null>(null);
     const [deleting, setDeleting] = useState(false);
+
+    const teamNameById = new Map(
+        teamOptions.map((t) => [t.id, t.division_name] as const),
+    );
 
     function applyFilters() {
         router.get(
             '/dispositions',
-            { search, status, stage },
+            { search, status, stage, team },
+            { preserveState: true },
+        );
+    }
+
+    function filterByTeam(id: number) {
+        setTeam(String(id));
+        router.get(
+            '/dispositions',
+            { search, status, stage, team: String(id) },
             { preserveState: true },
         );
     }
@@ -90,6 +123,20 @@ export default function DispositionsIndex({
                         </option>
                     ))}
                 </select>
+                {canSeeAll && (
+                    <select
+                        value={team}
+                        onChange={(e) => setTeam(e.target.value)}
+                        className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    >
+                        <option value="">Semua Tim</option>
+                        {teamOptions.map((t) => (
+                            <option key={t.id} value={t.id}>
+                                {t.division_name}
+                            </option>
+                        ))}
+                    </select>
+                )}
                 <button
                     type="button"
                     onClick={applyFilters}
@@ -98,6 +145,36 @@ export default function DispositionsIndex({
                     Filter
                 </button>
             </div>
+
+            {canSeeAll && team === '' && teamSummary.length > 0 && (
+                <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <div className="mb-2 flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-slate-900">
+                            Jumlah Disposisi per Tim
+                        </h3>
+                        <span className="text-xs text-slate-500">
+                            Klik untuk memfilter
+                        </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        {teamSummary.map((t) => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => filterByTeam(t.id)}
+                                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50"
+                            >
+                                <span className="max-w-[18rem] truncate">
+                                    {t.division}
+                                </span>
+                                <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                                    {t.total}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div className="overflow-x-auto">
@@ -111,6 +188,7 @@ export default function DispositionsIndex({
                                 <th className="px-4 py-3">Penerima</th>
                                 <th className="px-4 py-3">Status</th>
                                 <th className="px-4 py-3">Tahap</th>
+                                <th className="px-4 py-3">Tim</th>
                                 <th className="px-4 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -118,7 +196,7 @@ export default function DispositionsIndex({
                             {dispositions.data.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="px-4 py-8 text-center text-sm text-slate-500"
                                     >
                                         Belum ada data disposisi.
@@ -178,6 +256,17 @@ export default function DispositionsIndex({
                                             <DispositionStageBadge
                                                 stage={disp.stage}
                                             />
+                                        </td>
+                                        <td className="px-4 py-3 text-xs text-slate-700">
+                                            {disp.forward_entry_ids &&
+                                            disp.forward_entry_ids.length > 0
+                                                ? disp.forward_entry_ids
+                                                      .map((id) =>
+                                                          teamNameById.get(id),
+                                                      )
+                                                      .filter(Boolean)
+                                                      .join(', ')
+                                                : '-'}
                                         </td>
                                         <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">
                                             <Link

@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateDispositionStatusRequest;
 use App\Jobs\IndexDocumentJob;
 use App\Models\Disposition;
 use App\Models\DispositionRecipient;
+use App\Models\ForwardRosterEntry;
 use App\Models\IncomingLetter;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -39,6 +40,8 @@ class DispositionController extends Controller
         $search = trim($request->string('search')->toString());
         $status = $request->string('status')->toString();
         $stage = $request->string('stage')->toString();
+        $team = $request->string('team')->toString();
+        $seesEvery = $this->seesEveryDisposition($user);
 
         $dispositions = Disposition::query()
             ->with([
@@ -47,11 +50,15 @@ class DispositionController extends Controller
                 'creator:id,name',
             ])
             ->when(
-                ! $this->seesEveryDisposition($user),
+                ! $seesEvery,
                 fn ($q) => $q->whereHas('recipients', fn ($rq) => $rq->where('user_id', $user->id)),
             )
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($stage !== '', fn ($q) => $q->where('stage', $stage))
+            ->when(
+                $seesEvery && $team !== '',
+                fn ($q) => $q->whereJsonContains('forward_entry_ids', (int) $team),
+            )
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($sub) use ($search): void {
                     $sub->where('disposition_number', 'like', "%{$search}%")
@@ -73,9 +80,13 @@ class DispositionController extends Controller
                 'search' => $search,
                 'status' => $status,
                 'stage' => $stage,
+                'team' => $team,
             ],
             'statusOptions' => DispositionStatus::values(),
             'stageOptions' => $this->stageOptions(),
+            'teamOptions' => $this->teamOptions(),
+            'canSeeAll' => $seesEvery,
+            'teamSummary' => $seesEvery && $team === '' ? $this->teamSummary() : [],
         ]);
     }
 
@@ -455,6 +466,61 @@ class DispositionController extends Controller
             'unit_name' => SystemSetting::getValue('unit_name', (string) config('arsify.disposition.unit_name')) ?: 'SEKRETARIAT UTAMA',
             'title' => SystemSetting::getValue('disposition_header_title', 'LEMBAR DISPOSISI') ?: 'LEMBAR DISPOSISI',
         ];
+    }
+
+    /**
+     * @return list<array{id: int, division_name: string}>
+     */
+    private function teamOptions(): array
+    {
+        return array_values(
+            ForwardRosterEntry::query()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get(['id', 'division_name'])
+                ->map(static fn (ForwardRosterEntry $entry): array => [
+                    'id' => $entry->id,
+                    'division_name' => $entry->division_name,
+                ])
+                ->all(),
+        );
+    }
+
+    /**
+     * Progress per tim (division) for users who oversee every disposition.
+     *
+     * @return list<array{id: int, division: string, total: int, awaiting_team: int, done: int}>
+     */
+    private function teamSummary(): array
+    {
+        $divisions = ForwardRosterEntry::query()->pluck('division_name', 'id');
+        $summary = [];
+
+        Disposition::query()
+            ->get(['id', 'stage', 'forward_entry_ids'])
+            ->each(function (Disposition $disposition) use (&$summary, $divisions): void {
+                foreach ($disposition->forward_entry_ids ?? [] as $entryId) {
+                    $summary[$entryId] ??= [
+                        'id' => $entryId,
+                        'division' => (string) ($divisions[$entryId] ?? 'Tim #'.$entryId),
+                        'total' => 0,
+                        'awaiting_team' => 0,
+                        'done' => 0,
+                    ];
+
+                    $summary[$entryId]['total']++;
+
+                    if ($disposition->stage === DispositionStage::Done) {
+                        $summary[$entryId]['done']++;
+                    } elseif ($disposition->stage === DispositionStage::AwaitingTeam) {
+                        $summary[$entryId]['awaiting_team']++;
+                    }
+                }
+            });
+
+        usort($summary, static fn (array $a, array $b): int => $b['total'] <=> $a['total']);
+
+        return $summary;
     }
 
     /**

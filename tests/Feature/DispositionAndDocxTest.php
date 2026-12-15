@@ -228,6 +228,51 @@ test('kepala biro and super admin can edit disposition while ketua tim cannot', 
         ->and($disposition->recipients()->pluck('user_id')->all())->toBe([$ketuaTim2->id]);
 });
 
+test('dispositions list can be filtered and summarised by team', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $ketuaTimA = User::factory()->ketuaTim()->create();
+    $ketuaTimB = User::factory()->ketuaTim()->create();
+    ['entry' => $entryA] = rosterEntryFor($ketuaTimA, 'Tim A', 1);
+    ['entry' => $entryB] = rosterEntryFor($ketuaTimB, 'Tim B', 2);
+
+    $letterA = IncomingLetter::factory()->create(['created_by' => $kepalaBiro->id]);
+    $letterB = IncomingLetter::factory()->create(['created_by' => $kepalaBiro->id]);
+
+    $dispA = Disposition::factory()->create([
+        'incoming_letter_id' => $letterA->id,
+        'instruction' => 'Untuk Tim A.',
+        'forward_entry_ids' => [$entryA->id],
+        'created_by' => $kepalaBiro->id,
+    ]);
+    Disposition::factory()->create([
+        'incoming_letter_id' => $letterB->id,
+        'instruction' => 'Untuk Tim B.',
+        'forward_entry_ids' => [$entryB->id],
+        'created_by' => $kepalaBiro->id,
+    ]);
+
+    // Without a filter, the summary lists both teams.
+    $this->actingAs($kepalaBiro)
+        ->get(route('dispositions.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dispositions/index')
+            ->has('teamSummary', 2)
+            ->has('teamOptions')
+        );
+
+    // Filtered by team A, only its disposition is returned.
+    $this->actingAs($kepalaBiro)
+        ->get(route('dispositions.index', ['team' => $entryA->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dispositions/index')
+            ->has('dispositions.data', 1)
+            ->where('dispositions.data.0.id', $dispA->id)
+            ->has('teamSummary', 0)
+        );
+});
+
 test('disposition forwarded roster reflects the managed roster', function () {
     $this->seed([KetuaTeamSeeder::class, ForwardRosterSeeder::class]);
 
