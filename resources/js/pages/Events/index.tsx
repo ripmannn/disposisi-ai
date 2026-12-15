@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { useMemo, useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Badge } from '@/components/StatusBadge';
@@ -302,8 +303,8 @@ export default function EventsIndex({
 
                 <div className="space-y-4">
                     {(canCreate || (canUpdate && editingEvent)) && (
-                        <form
-                            onSubmit={submit}
+                        <ConfirmForm
+                            onConfirm={submit}
                             className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                         >
                             <div className="flex items-center justify-between">
@@ -484,7 +485,7 @@ export default function EventsIndex({
                                     </button>
                                 )}
                             </div>
-                        </form>
+                        </ConfirmForm>
                     )}
 
                     {!canCreate && editingEvent && (

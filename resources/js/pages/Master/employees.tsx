@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/Pagination';
@@ -235,8 +236,8 @@ export default function Employees({
                 </div>
 
                 {canManage && editing && (
-                    <form
-                        onSubmit={submit}
+                    <ConfirmForm
+                        onConfirm={submit}
                         className="h-fit space-y-3.5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                     >
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -404,7 +405,7 @@ export default function Employees({
                                 Batal
                             </button>
                         </div>
-                    </form>
+                    </ConfirmForm>
                 )}
             </div>
         </AppLayout>

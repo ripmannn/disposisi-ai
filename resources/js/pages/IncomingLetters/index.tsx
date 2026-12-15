@@ -1,4 +1,5 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { Eye, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -141,8 +142,8 @@ export default function IncomingLettersIndex({
             )}
 
             {showImport && (
-                <form
-                    onSubmit={submitImport}
+                <ConfirmForm
+                    onConfirm={submitImport}
                     className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4"
                 >
                     <input
@@ -170,7 +171,7 @@ export default function IncomingLettersIndex({
                             ? 'Mengimpor...'
                             : 'Unggah & Impor'}
                     </button>
-                </form>
+                </ConfirmForm>
             )}
 
             <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-12">

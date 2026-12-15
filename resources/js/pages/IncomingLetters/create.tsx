@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { useEffect, useState } from 'react';
 import { IconSparkles } from '@/components/Icons';
 import { OcrExtractor, type OcrFieldKey } from '@/components/OcrExtractor';
@@ -158,7 +159,10 @@ export default function IncomingLettersCreate({
         >
             <Head title="Tambah Surat Masuk" />
 
-            <form onSubmit={submit} className="mx-auto max-w-5xl space-y-6">
+            <ConfirmForm
+                onConfirm={submit}
+                className="mx-auto max-w-5xl space-y-6"
+            >
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                     <p className="mb-3 text-sm font-semibold text-slate-900">
                         Metode Pencatatan
@@ -574,7 +578,7 @@ export default function IncomingLettersCreate({
                         </button>
                     </div>
                 </div>
-            </form>
+            </ConfirmForm>
         </AppLayout>
     );
 }

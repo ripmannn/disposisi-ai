@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -127,8 +128,8 @@ export default function ManuscriptTypes({
                 </div>
 
                 {canManage && (
-                    <form
-                        onSubmit={submit}
+                    <ConfirmForm
+                        onConfirm={submit}
                         className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                     >
                         <h2 className="text-base font-semibold text-slate-900">
@@ -200,7 +201,7 @@ export default function ManuscriptTypes({
                                 </button>
                             )}
                         </div>
-                    </form>
+                    </ConfirmForm>
                 )}
             </div>
 

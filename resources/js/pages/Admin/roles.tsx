@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { useState } from 'react';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
@@ -108,8 +109,8 @@ export default function AdminRoles({
                 </div>
 
                 {selectedRole && (
-                    <form
-                        onSubmit={submit}
+                    <ConfirmForm
+                        onConfirm={submit}
                         className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2"
                     >
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -168,7 +169,7 @@ export default function AdminRoles({
                                 ),
                             )}
                         </div>
-                    </form>
+                    </ConfirmForm>
                 )}
             </div>
         </AppLayout>

@@ -1,5 +1,7 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { Check } from 'lucide-react';
+import { ConfirmModal } from '@/components/ConfirmModal';
 import { DispositionSheetPreview } from '@/components/DispositionSheetPreview';
 import {
     DispositionStageBadge,
@@ -50,11 +52,56 @@ export default function DispositionsShow({
 
     const [busy, setBusy] = useState(false);
     const [notes, setNotes] = useState('');
+    const [pendingAction, setPendingAction] = useState<string | null>(null);
     const generateHttp = useHttp({});
 
-    // Each action maps to one step of the flow; the backend re-validates the
-    // stage, so an out-of-order action is rejected.
+    const transitionLabels: Record<
+        string,
+        { title: string; description: string; confirmLabel: string }
+    > = {
+        ajukan: {
+            title: 'Ajukan ke Kepala Biro',
+            description:
+                'Disposisi akan diajukan ke Kepala Biro untuk di-ACC. Lanjutkan?',
+            confirmLabel: 'Ya, Ajukan',
+        },
+        acc_chief: {
+            title: 'ACC sebagai Kepala Biro',
+            description:
+                'Setujui disposisi ini? Disposisi dikembalikan ke Sekretaris untuk diteruskan.',
+            confirmLabel: 'Ya, ACC',
+        },
+        teruskan: {
+            title: 'Teruskan ke Ketua Tim',
+            description:
+                'Disposisi akan diteruskan ke Ketua Tim terpilih dan mereka menerima notifikasi. Lanjutkan?',
+            confirmLabel: 'Ya, Teruskan',
+        },
+        terima: {
+            title: 'Terima (ACC Ketua Tim)',
+            description:
+                'Tandai disposisi ini sudah di-ACC dan selesai ditindaklanjuti?',
+            confirmLabel: 'Ya, Terima',
+        },
+        batal: {
+            title: 'Batalkan ACC',
+            description:
+                'Batalkan ACC? Disposisi kembali ke status menunggu ACC Ketua Tim.',
+            confirmLabel: 'Ya, Batalkan',
+        },
+    };
+
+    // Setiap aksi memunculkan konfirmasi sebelum dikirim.
     function transition(action: string) {
+        setPendingAction(action);
+    }
+
+    function runTransition() {
+        if (!pendingAction) {
+            return;
+        }
+        const action = pendingAction;
+        setPendingAction(null);
         setBusy(true);
         router.post(
             `/dispositions/${disposition.id}/transition`,
@@ -285,6 +332,29 @@ export default function DispositionsShow({
                     )}
                 </div>
             </div>
+
+            <ConfirmModal
+                open={pendingAction !== null}
+                tone="primary"
+                title={
+                    (pendingAction && transitionLabels[pendingAction]?.title) ||
+                    'Konfirmasi'
+                }
+                description={
+                    (pendingAction &&
+                        transitionLabels[pendingAction]?.description) ||
+                    ''
+                }
+                confirmLabel={
+                    (pendingAction &&
+                        transitionLabels[pendingAction]?.confirmLabel) ||
+                    'Ya, Lanjutkan'
+                }
+                processingLabel="Memproses..."
+                icon={<Check className="h-5 w-5" />}
+                onConfirm={runTransition}
+                onClose={() => setPendingAction(null)}
+            />
         </AppLayout>
     );
 }

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 export function ConfirmModal({
     open,
@@ -9,6 +10,7 @@ export function ConfirmModal({
     confirmLabel,
     processingLabel = 'Memproses...',
     processing = false,
+    tone = 'danger',
     icon,
     onConfirm,
     onClose,
@@ -20,6 +22,7 @@ export function ConfirmModal({
     confirmLabel: string;
     processingLabel?: string;
     processing?: boolean;
+    tone?: 'danger' | 'primary';
     icon: ReactNode;
     onConfirm: () => void;
     onClose: () => void;
@@ -60,7 +63,14 @@ export function ConfirmModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-start gap-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600 ring-1 ring-rose-200">
+                    <div
+                        className={cn(
+                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1',
+                            tone === 'danger'
+                                ? 'bg-rose-50 text-rose-600 ring-rose-200'
+                                : 'bg-blue-50 text-blue-600 ring-blue-200',
+                        )}
+                    >
                         {icon}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -74,7 +84,14 @@ export function ConfirmModal({
                             {description}
                         </p>
                         {itemName && (
-                            <p className="mt-2 rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-800">
+                            <p
+                                className={cn(
+                                    'mt-2 rounded-xl border px-3 py-2 text-xs font-semibold',
+                                    tone === 'danger'
+                                        ? 'border-rose-100 bg-rose-50/70 text-rose-800'
+                                        : 'border-blue-100 bg-blue-50/70 text-blue-800',
+                                )}
+                            >
                                 {itemName}
                             </p>
                         )}
@@ -94,7 +111,12 @@ export function ConfirmModal({
                         type="button"
                         disabled={processing}
                         onClick={onConfirm}
-                        className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-rose-700 disabled:opacity-60"
+                        className={cn(
+                            'rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-xs disabled:opacity-60',
+                            tone === 'danger'
+                                ? 'bg-rose-600 hover:bg-rose-700'
+                                : 'bg-blue-700 hover:bg-blue-800',
+                        )}
                     >
                         {processing ? processingLabel : confirmLabel}
                     </button>

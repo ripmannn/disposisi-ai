@@ -1,4 +1,5 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { useEffect, useState } from 'react';
 import { DateField } from '@/components/DateField';
 import AppLayout from '@/layouts/AppLayout';
@@ -89,8 +90,8 @@ export default function OutgoingLettersCreate({
         >
             <Head title="Buat Surat Keluar" />
 
-            <form
-                onSubmit={submit}
+            <ConfirmForm
+                onConfirm={submit}
                 className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
             >
                 <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
@@ -271,7 +272,7 @@ export default function OutgoingLettersCreate({
                             : 'Simpan & Generate Nomor Surat'}
                     </button>
                 </div>
-            </form>
+            </ConfirmForm>
         </AppLayout>
     );
 }

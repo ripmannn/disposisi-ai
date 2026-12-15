@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import {
     DispositionSheetPreview,
     SheetPreviewFrame,
@@ -112,8 +113,8 @@ export default function DispositionsCreate({
                 </div>
 
                 <div className="xl:col-span-3">
-                    <form
-                        onSubmit={submit}
+                    <ConfirmForm
+                        onConfirm={submit}
                         className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
                     >
                         <div>
@@ -277,7 +278,7 @@ export default function DispositionsCreate({
                                     : 'Simpan Disposisi'}
                             </button>
                         </div>
-                    </form>
+                    </ConfirmForm>
                 </div>
             </div>
         </AppLayout>

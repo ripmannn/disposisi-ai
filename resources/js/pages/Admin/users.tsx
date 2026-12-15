@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -315,8 +316,8 @@ function UsersTab({
                     </div>
                 </div>
 
-                <form
-                    onSubmit={submit}
+                <ConfirmForm
+                    onConfirm={submit}
                     className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                 >
                     <h2 className="text-base font-semibold text-slate-900">
@@ -500,7 +501,7 @@ function UsersTab({
                             </button>
                         )}
                     </div>
-                </form>
+                </ConfirmForm>
             </div>
 
             <ConfirmDeleteModal
@@ -705,8 +706,8 @@ function RosterTab({
                 </div>
             </div>
 
-            <form
-                onSubmit={submit}
+            <ConfirmForm
+                onConfirm={submit}
                 className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
             >
                 <h2 className="text-base font-semibold text-slate-900">
@@ -804,7 +805,7 @@ function RosterTab({
                         </button>
                     )}
                 </div>
-            </form>
+            </ConfirmForm>
 
             <ConfirmDeleteModal
                 open={deleteTarget !== null}
