@@ -332,9 +332,7 @@ export default function DispositionsIndex({
                                             />
                                         </td>
                                         <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                            {disp.completed_at
-                                                ? disp.completed_at.slice(0, 10)
-                                                : '-'}
+                                            {disp.completed_at ?? '-'}
                                         </td>
                                         <td className="px-4 py-3 text-xs text-slate-700">
                                             {disp.forward_entry_ids &&
@@ -509,9 +507,7 @@ export default function DispositionsIndex({
                                         Tgl Selesai
                                     </dt>
                                     <dd className="text-slate-700">
-                                        {disp.completed_at
-                                            ? disp.completed_at.slice(0, 10)
-                                            : '-'}
+                                        {disp.completed_at ?? '-'}
                                     </dd>
                                 </div>
                             </dl>

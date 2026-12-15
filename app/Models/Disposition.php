@@ -98,7 +98,7 @@ class Disposition extends Model
             'forward_entry_ids' => 'array',
             'status' => DispositionStatus::class,
             'stage' => DispositionStage::class,
-            'completed_at' => 'datetime',
+            'completed_at' => 'date:Y-m-d',
             'due_date' => 'date:Y-m-d',
         ];
     }
