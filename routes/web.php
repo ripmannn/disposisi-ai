@@ -167,4 +167,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         });
     });
+
+    // Pintasan pratinjau peran untuk Super Admin: /a /b /t /s /p (lihat peran).
+    Route::get('/{roleCode}', [ImpersonationController::class, 'switchByCode'])
+        ->whereIn('roleCode', ['a', 'b', 't', 's', 'p'])
+        ->name('role-preview');
 });

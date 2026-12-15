@@ -315,6 +315,55 @@ export default function AppLayout({
                     </div>
                 </div>
 
+                {user && (
+                    <div className="space-y-2 border-b border-white/10 px-3 py-3">
+                        <Link
+                            href="/profile"
+                            className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-white/10"
+                        >
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-xs font-bold text-blue-100 ring-1 ring-white/20">
+                                {user.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-white">
+                                    {user.name}
+                                </p>
+                                <p className="truncate text-[11px] text-blue-200/80">
+                                    {displayRole}
+                                </p>
+                            </div>
+                        </Link>
+
+                        {canSwitchRole && (
+                            <div className="rounded-xl bg-white/5 p-2.5">
+                                <label
+                                    htmlFor="role-switch"
+                                    className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase"
+                                >
+                                    Lihat sebagai peran
+                                </label>
+                                <select
+                                    id="role-switch"
+                                    value={
+                                        impersonatedRoleId
+                                            ? String(impersonatedRoleId)
+                                            : ''
+                                    }
+                                    onChange={handleRoleSwitch}
+                                    className="w-full rounded-lg border border-white/20 bg-[#0C244B] px-2 py-1.5 text-xs font-medium text-white outline-none focus:ring-2 focus:ring-blue-400/60"
+                                >
+                                    <option value="">Super Admin (saya)</option>
+                                    {impersonation?.roles?.map((role) => (
+                                        <option key={role.id} value={role.id}>
+                                            {role.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
                     {orderedNavGroups.map((group) => {
                         const visibleItems = group.items.filter((item) =>
@@ -370,53 +419,10 @@ export default function AppLayout({
 
                 {user && (
                     <div className="border-t border-white/10 p-3">
-                        {canSwitchRole && (
-                            <div className="mb-2 rounded-xl bg-white/5 p-2.5">
-                                <label
-                                    htmlFor="role-switch"
-                                    className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase"
-                                >
-                                    Lihat sebagai peran
-                                </label>
-                                <select
-                                    id="role-switch"
-                                    value={
-                                        impersonatedRoleId
-                                            ? String(impersonatedRoleId)
-                                            : ''
-                                    }
-                                    onChange={handleRoleSwitch}
-                                    className="w-full rounded-lg border border-white/20 bg-[#0C244B] px-2 py-1.5 text-xs font-medium text-white outline-none focus:ring-2 focus:ring-blue-400/60"
-                                >
-                                    <option value="">Super Admin (saya)</option>
-                                    {impersonation?.roles?.map((role) => (
-                                        <option key={role.id} value={role.id}>
-                                            {role.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        )}
-                        <Link
-                            href="/profile"
-                            className="flex items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10"
-                        >
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-xs font-bold text-blue-100 ring-1 ring-white/20">
-                                {user.name.slice(0, 2).toUpperCase()}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-medium text-white">
-                                    {user.name}
-                                </p>
-                                <p className="truncate text-[11px] text-blue-200/80">
-                                    {displayRole}
-                                </p>
-                            </div>
-                        </Link>
                         <button
                             type="button"
                             onClick={() => setShowLogoutModal(true)}
-                            className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-blue-200 transition hover:bg-rose-500/20 hover:text-white"
+                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-blue-200 transition hover:bg-rose-500/20 hover:text-white"
                         >
                             <IconLogout className="h-4 w-4" />
                             <span>Keluar</span>

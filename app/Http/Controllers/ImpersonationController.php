@@ -34,7 +34,8 @@ class ImpersonationController extends Controller
             newValues: ['role' => $role->slug],
         );
 
-        return back()->with('success', "Sekarang melihat sebagai {$role->name}.");
+        return redirect()->route('dashboard')
+            ->with('success', "Sekarang melihat sebagai {$role->name}.");
     }
 
     /**
@@ -56,6 +57,59 @@ class ImpersonationController extends Controller
             oldValues: ['role' => $current?->slug],
         );
 
-        return back()->with('success', 'Kembali ke peran Super Admin.');
+        return redirect()->route('dashboard')
+            ->with('success', 'Kembali ke peran Super Admin.');
+    }
+
+    /**
+     * Shortcut paths to preview a role (Super Admin only):
+     * `/a` Super Admin, `/b` Kepala Biro, `/t` Ketua Tim, `/s` Sekretaris,
+     * `/p` Pegawai. Always lands on the dashboard.
+     */
+    public function switchByCode(
+        string $roleCode,
+        ImpersonationService $impersonation,
+        ActivityLogger $activityLogger,
+    ): RedirectResponse {
+        abort_unless($impersonation->isRealSuperAdmin(), 403);
+
+        $roleSlug = match ($roleCode) {
+            'a' => 'super_admin',
+            'b' => 'kepala_biro',
+            't' => 'ketua_tim',
+            's' => 'sekretaris',
+            'p' => 'pegawai',
+            default => null,
+        };
+
+        abort_if($roleSlug === null, 404);
+
+        if ($roleSlug === 'super_admin') {
+            $current = $impersonation->role();
+            $impersonation->stop();
+
+            $activityLogger->log(
+                action: 'impersonate_stop',
+                module: 'admin',
+                description: 'Kembali ke peran Super Admin.',
+                oldValues: ['role' => $current?->slug],
+            );
+
+            return redirect()->route('dashboard')
+                ->with('success', 'Kembali ke peran Super Admin.');
+        }
+
+        $role = Role::query()->where('slug', $roleSlug)->firstOrFail();
+        $impersonation->start($role);
+
+        $activityLogger->log(
+            action: 'impersonate',
+            module: 'admin',
+            description: "Beralih melihat sebagai peran {$role->name}.",
+            newValues: ['role' => $role->slug],
+        );
+
+        return redirect()->route('dashboard')
+            ->with('success', "Sekarang melihat sebagai {$role->name}.");
     }
 }

@@ -82,3 +82,34 @@ test('super admin cannot preview the super admin role itself', function () {
         ->post("/impersonate/{$superRole->id}")
         ->assertStatus(422);
 });
+
+test('super admin switches roles via shortcut paths and lands on the dashboard', function () {
+    $superAdmin = User::factory()->superAdmin()->create();
+
+    $expected = [
+        'b' => 'kepala_biro',
+        't' => 'ketua_tim',
+        's' => 'sekretaris',
+        'p' => 'pegawai',
+    ];
+
+    foreach ($expected as $code => $slug) {
+        $this->actingAs($superAdmin)
+            ->get("/{$code}")
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('impersonated_role_slug', $slug);
+    }
+
+    // /a returns to the real Super Admin and clears the preview.
+    $this->actingAs($superAdmin)
+        ->withSession(['impersonated_role_slug' => 'pegawai'])
+        ->get('/a')
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionMissing('impersonated_role_slug');
+});
+
+test('non super admin cannot use the role shortcut paths', function () {
+    $sekretaris = User::factory()->sekretaris()->create();
+
+    $this->actingAs($sekretaris)->get('/b')->assertForbidden();
+});

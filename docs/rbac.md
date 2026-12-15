@@ -67,8 +67,10 @@ di `resources/js/layouts/AppLayout.tsx`.
 
 Super Admin dapat melihat tampilan tiap peran tanpa akun kedua:
 
-- Dropdown **"Lihat sebagai peran"** di bilah samping (hanya tampil untuk akun
-  yang benar-benar Super Admin).
+- Blok **profil + dropdown "Lihat sebagai peran"** ada di **baris atas bilah
+  samping, sebelum menu utama** (hanya tampil untuk akun yang benar-benar Super
+  Admin).
+- Setiap perpindahan peran **selalu diarahkan ke `/dashboard`**.
 - Pilihan disimpan di session (`impersonated_role_slug`) dan **benar-benar
   mengubah izin** — menu, middleware `permission:`, Policy, dan `Gate::before`
   semuanya mengikuti peran yang dipilih (`User::hasRole`, `hasPermission`,
@@ -78,8 +80,22 @@ Super Admin dapat melihat tampilan tiap peran tanpa akun kedua:
   (`impersonate` / `impersonate_stop`).
 - Peran `super_admin` tidak bisa dipratinjau (itu peran Anda sendiri).
 
-Rute: `POST /impersonate/{role}` dan `POST /impersonate/stop`
-(`app/Http/Controllers/ImpersonationController.php`, `App\Services\ImpersonationService`).
+### Path pintasan
+
+Khusus Super Admin, cukup buka URL berikut (langsung ke dashboard):
+
+| Path | Melihat sebagai       |
+| ---- | --------------------- |
+| `/a` | Super Admin (kembali) |
+| `/b` | Kepala Biro           |
+| `/t` | Ketua Tim             |
+| `/s` | Sekretaris            |
+| `/p` | Pegawai               |
+
+Rute: `POST /impersonate/{role}`, `POST /impersonate/stop`, dan
+`GET /{roleCode}` (`a/b/t/s/p`) — lihat
+`app/Http/Controllers/ImpersonationController.php` &
+`App\Services\ImpersonationService`.
 
 ## Menambah izin baru
 
