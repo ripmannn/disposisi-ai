@@ -124,7 +124,7 @@ export default function DashboardIndex({
             <Head title="Dashboard" />
 
             <div className="space-y-6">
-                <section className="relative overflow-hidden rounded-2xl bg-blue-700 p-6 text-white shadow-sm">
+                <section className="relative overflow-hidden rounded-2xl bg-blue-800 p-6 text-white shadow-sm">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                         <div>
                             <p className="text-xs font-medium tracking-wider text-blue-200 uppercase">
