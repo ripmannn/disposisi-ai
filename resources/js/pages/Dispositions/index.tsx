@@ -32,7 +32,6 @@ type DisposableLetter = {
     subject: string | null;
     urgency: string;
     received_date: string | null;
-    dispositions_count?: number;
 };
 
 export default function DispositionsIndex({
@@ -160,70 +159,6 @@ export default function DispositionsIndex({
                 </button>
             </div>
 
-            {disposableLetters.length > 0 && (
-                <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-slate-900">
-                            Surat Siap Didisposisi
-                        </h3>
-                        <span className="text-xs text-slate-500">
-                            Klik surat untuk langsung memberi disposisi
-                        </span>
-                    </div>
-                    <div className="divide-y divide-slate-100">
-                        {disposableLetters.map((letter) =>
-                            (letter.dispositions_count ?? 0) > 0 ? (
-                                <div
-                                    key={letter.id}
-                                    className="flex items-center justify-between gap-3 py-2.5"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-medium text-slate-900">
-                                            {letter.subject ??
-                                                '(Tanpa perihal)'}
-                                        </p>
-                                        <p className="truncate text-xs text-slate-500">
-                                            {letter.agenda_number} ·{' '}
-                                            {letter.sender}
-                                        </p>
-                                    </div>
-                                    <Badge variant="emerald">
-                                        Sudah didisposisi
-                                    </Badge>
-                                </div>
-                            ) : (
-                                <Link
-                                    key={letter.id}
-                                    href={`/dispositions/create?incoming_letter_id=${letter.id}`}
-                                    className="flex items-center justify-between gap-3 py-2.5 transition hover:bg-slate-50"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-medium text-slate-900">
-                                            {letter.subject ??
-                                                '(Tanpa perihal)'}
-                                        </p>
-                                        <p className="truncate text-xs text-slate-500">
-                                            {letter.agenda_number} ·{' '}
-                                            {letter.sender} ·{' '}
-                                            {letter.letter_number}
-                                        </p>
-                                    </div>
-                                    <div className="flex shrink-0 items-center gap-2">
-                                        <UrgencyBadge
-                                            urgency={letter.urgency}
-                                        />
-                                        <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                                            Beri Disposisi
-                                            <ArrowUpRight className="h-3.5 w-3.5" />
-                                        </span>
-                                    </div>
-                                </Link>
-                            ),
-                        )}
-                    </div>
-                </div>
-            )}
-
             {canSeeAll && team === '' && teamSummary.length > 0 && (
                 <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                     <div className="mb-2 flex items-center justify-between">
@@ -270,7 +205,53 @@ export default function DispositionsIndex({
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {dispositions.data.length === 0 ? (
+                            {disposableLetters.map((letter) => (
+                                <tr
+                                    key={`letter-${letter.id}`}
+                                    className="bg-amber-50/40 hover:bg-amber-50"
+                                >
+                                    <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap text-amber-700">
+                                        Belum
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <p className="font-medium text-slate-900">
+                                            {letter.subject ?? '-'}
+                                        </p>
+                                        <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
+                                            <span>{letter.letter_number}</span>
+                                            <span>·</span>
+                                            <span>{letter.sender}</span>
+                                            {letter.urgency && (
+                                                <UrgencyBadge
+                                                    urgency={letter.urgency}
+                                                />
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td className="px-4 py-3 text-xs text-slate-400">
+                                        -
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                        <Badge variant="amber">
+                                            Belum didisposisi
+                                        </Badge>
+                                    </td>
+                                    <td className="px-4 py-3 text-xs text-slate-400">
+                                        -
+                                    </td>
+                                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                                        <Link
+                                            href={`/dispositions/create?incoming_letter_id=${letter.id}`}
+                                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                                        >
+                                            Beri Disposisi
+                                            <ArrowUpRight className="h-3.5 w-3.5" />
+                                        </Link>
+                                    </td>
+                                </tr>
+                            ))}
+                            {dispositions.data.length === 0 &&
+                            disposableLetters.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={6}

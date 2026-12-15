@@ -608,8 +608,8 @@ class DispositionController extends Controller
         return array_values(
             IncomingLetter::query()
                 ->where('status', IncomingLetterStatus::Final->value)
+                ->whereDoesntHave('dispositions')
                 ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
-                ->withCount('dispositions')
                 ->latest('id')
                 ->limit(50)
                 ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'received_date'])
@@ -621,7 +621,6 @@ class DispositionController extends Controller
                     'subject' => $letter->subject,
                     'urgency' => $letter->urgency,
                     'received_date' => $letter->received_date,
-                    'dispositions_count' => $letter->dispositions_count,
                 ])
                 ->all(),
         );
