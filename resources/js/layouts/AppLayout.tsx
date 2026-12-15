@@ -499,7 +499,7 @@ export default function AppLayout({
 
                 <main className="flex-1 p-4 sm:p-6 print:p-0">
                     {isImpersonating && (
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-900 print:hidden">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 print:hidden">
                             <span>
                                 Melihat sebagai{' '}
                                 <strong>{impersonation?.role?.name}</strong> —
