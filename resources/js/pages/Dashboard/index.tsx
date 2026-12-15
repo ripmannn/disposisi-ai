@@ -507,21 +507,21 @@ function KpiCard({
         <>
             <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-slate-500">{title}</p>
-                <div className="flex items-center gap-1.5">
-                    {href && (
-                        <ArrowUpRight className="h-4 w-4 text-slate-400 transition group-hover:text-blue-600" />
-                    )}
-                    <div
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${accent}`}
-                    >
-                        {icon}
-                    </div>
+                <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl ${accent}`}
+                >
+                    {icon}
                 </div>
             </div>
             <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
                 {value}
             </p>
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
+            {href && (
+                <div className="mt-2 flex justify-end">
+                    <ArrowUpRight className="h-4 w-4 text-slate-400 transition group-hover:text-blue-600" />
+                </div>
+            )}
         </>
     );
 
