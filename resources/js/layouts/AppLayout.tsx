@@ -432,7 +432,7 @@ export default function AppLayout({
                 )}
             </aside>
 
-            <div className="flex min-w-0 flex-1 flex-col bg-white">
+            <div className="flex min-w-0 flex-1 flex-col bg-slate-50">
                 <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6 print:hidden">
                     <div className="flex min-w-0 items-center gap-3">
                         <button
