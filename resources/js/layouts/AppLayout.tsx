@@ -444,7 +444,7 @@ export default function AppLayout({
 
             <div className="flex min-w-0 flex-1 flex-col">
                 {isImpersonating && (
-                    <div className="m-3 mb-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-yellow-300 bg-yellow-300/40 px-4 py-3 text-sm font-semibold text-yellow-950 shadow-[0_0_30px_rgba(250,204,21,0.7)] ring-1 ring-yellow-200 backdrop-blur sm:m-4 sm:mb-0 print:hidden">
+                    <div className="m-3 mb-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-yellow-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-[0_0_30px_rgba(250,204,21,0.65)] ring-1 ring-yellow-200 sm:m-4 sm:mb-0 print:hidden">
                         <span className="flex items-center gap-2">
                             <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-yellow-500" />
                             <span>
@@ -462,7 +462,7 @@ export default function AppLayout({
                                     { preserveScroll: true },
                                 )
                             }
-                            className="rounded-lg bg-yellow-500 px-3 py-1.5 text-xs font-bold text-yellow-950 shadow-sm transition hover:bg-yellow-400"
+                            className="rounded-lg bg-[#153E7E] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B]"
                         >
                             Kembali ke Super Admin
                         </button>
