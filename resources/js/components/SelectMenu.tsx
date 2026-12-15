@@ -54,6 +54,7 @@ export function SelectMenu({
     }, [open]);
 
     const current = options.find((option) => option.value === value);
+    const hasEmptyOption = options.some((option) => option.value === '');
 
     return (
         <div ref={ref} className={cn('relative', className)}>
@@ -96,14 +97,16 @@ export function SelectMenu({
 
             {open && (
                 <div className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                    <OptionRow
-                        label={placeholder}
-                        active={value === ''}
-                        onClick={() => {
-                            onChange('');
-                            setOpen(false);
-                        }}
-                    />
+                    {!hasEmptyOption && (
+                        <OptionRow
+                            label={placeholder}
+                            active={value === ''}
+                            onClick={() => {
+                                onChange('');
+                                setOpen(false);
+                            }}
+                        />
+                    )}
                     {options.map((option) => (
                         <OptionRow
                             key={option.value}
