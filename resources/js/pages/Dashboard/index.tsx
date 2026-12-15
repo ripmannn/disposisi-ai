@@ -125,31 +125,28 @@ export default function DashboardIndex({
 
             <div className="space-y-6">
                 <section className="relative overflow-hidden rounded-2xl bg-[#153E7E] p-6 text-white shadow-sm">
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                        <div>
-                            <p className="text-xs font-medium tracking-wider text-blue-200 uppercase">
-                                Portal Kesekretariatan Sestama
-                            </p>
-                            <h2 className="mt-1 text-xl font-bold sm:text-2xl">
-                                Selamat datang, {auth.user?.name}
-                            </h2>
-                        </div>
-                        {kpis.draft_incoming_count > 0 && (
-                            <Link
-                                href="/incoming-letters?status=draft"
-                                className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-4 py-2 text-xs font-semibold text-emerald-700 shadow-sm ring-1 ring-emerald-200 transition hover:bg-emerald-50"
-                            >
-                                <span>
-                                    {kpis.draft_incoming_count} Draft Menunggu
-                                    Verifikasi
-                                </span>
-                                <ArrowUpRight className="h-3.5 w-3.5 text-emerald-600" />
-                            </Link>
-                        )}
-                    </div>
+                    <p className="text-xs font-medium tracking-wider text-blue-200 uppercase">
+                        Portal Kesekretariatan Sestama
+                    </p>
+                    <h2 className="mt-1 text-xl font-bold sm:text-2xl">
+                        Selamat datang, {auth.user?.name}
+                    </h2>
                 </section>
 
                 <section className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
+                    {visibility.letter_stats &&
+                        kpis.draft_incoming_count > 0 && (
+                            <KpiCard
+                                title="Draft Menunggu Verifikasi"
+                                value={kpis.draft_incoming_count}
+                                hint="Klik untuk memverifikasi"
+                                icon={
+                                    <IconFileCheck className="h-5 w-5 text-emerald-700" />
+                                }
+                                accent="bg-emerald-50"
+                                href="/incoming-letters?status=draft"
+                            />
+                        )}
                     {visibility.letter_stats && (
                         <>
                             <KpiCard
