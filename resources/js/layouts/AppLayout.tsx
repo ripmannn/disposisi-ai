@@ -333,21 +333,10 @@ export default function AppLayout({
                         </Link>
 
                         {canSwitchRole && (
-                            <div
-                                className={cn(
-                                    'rounded-xl bg-white/5 p-2.5 transition',
-                                    isImpersonating &&
-                                        'bg-yellow-300/25 shadow-[0_0_22px_rgba(250,204,21,0.75)] ring-2 ring-yellow-300',
-                                )}
-                            >
+                            <div className="rounded-xl bg-white/5 p-2.5">
                                 <label
                                     htmlFor="role-switch"
-                                    className={cn(
-                                        'mb-1 block text-[11px] font-semibold tracking-wider uppercase',
-                                        isImpersonating
-                                            ? 'text-yellow-200'
-                                            : 'text-blue-200/70',
-                                    )}
+                                    className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase"
                                 >
                                     Lihat sebagai peran
                                 </label>
@@ -442,7 +431,7 @@ export default function AppLayout({
                 )}
             </aside>
 
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col bg-white">
                 {isImpersonating && (
                     <div className="bg-white px-3 pt-3 sm:px-4 sm:pt-4 print:hidden">
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-yellow-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-[0_0_16px_rgba(250,204,21,0.55)] ring-1 ring-yellow-200">
