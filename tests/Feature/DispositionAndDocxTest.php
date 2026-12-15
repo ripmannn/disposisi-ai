@@ -71,7 +71,7 @@ test('kepala biro disposes, sekretaris forwards, then ketua tim completes', func
 
     // Sekretaris forwards to the selected team, assigning the Ketua Tim.
     $this->actingAs($sekretaris)
-        ->post(route('dispositions.forward', $disposition))
+        ->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])
         ->assertRedirect();
 
     $disposition->refresh();
@@ -82,8 +82,8 @@ test('kepala biro disposes, sekretaris forwards, then ketua tim completes', func
 
     // Assigned Ketua Tim can view and complete the task.
     $this->actingAs($ketuaTim)->get(route('dispositions.show', $disposition))->assertOk();
-    $this->actingAs($ketuaTim)->patch(route('dispositions.status', $disposition), [
-        'status' => DispositionStatus::Completed->value,
+    $this->actingAs($ketuaTim)->post(route('dispositions.transition', $disposition), [
+        'action' => 'terima',
         'response_notes' => 'Bahan paparan telah dikirim ke Sestama.',
     ])->assertRedirect();
 
@@ -133,15 +133,15 @@ test('only the sekretaris can forward and only while awaiting the secretary', fu
     ]);
 
     // Kepala Biro and Ketua Tim cannot forward.
-    $this->actingAs($kepalaBiro)->post(route('dispositions.forward', $disposition))->assertForbidden();
-    $this->actingAs($ketuaTim)->post(route('dispositions.forward', $disposition))->assertForbidden();
+    $this->actingAs($kepalaBiro)->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])->assertForbidden();
+    $this->actingAs($ketuaTim)->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])->assertForbidden();
 
     // Sekretaris can forward once.
-    $this->actingAs($sekretaris)->post(route('dispositions.forward', $disposition))->assertRedirect();
+    $this->actingAs($sekretaris)->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])->assertRedirect();
     expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingTeam);
 
     // Once forwarded, it can no longer be forwarded again.
-    $this->actingAs($sekretaris)->post(route('dispositions.forward', $disposition))->assertForbidden();
+    $this->actingAs($sekretaris)->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])->assertForbidden();
 });
 
 test('forwarding a team without members is rejected', function () {
@@ -164,7 +164,7 @@ test('forwarding a team without members is rejected', function () {
     ]);
 
     $this->actingAs($sekretaris)
-        ->post(route('dispositions.forward', $disposition))
+        ->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])
         ->assertSessionHasErrors('forward');
 
     expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingSecretary);
@@ -271,6 +271,62 @@ test('dispositions list can be filtered and summarised by team', function () {
             ->where('dispositions.data.0.id', $dispA->id)
             ->has('teamSummary', 0)
         );
+});
+
+test('tindak lanjut mengikuti alur peran dan menolak lompatan tahap', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    $ketuaTim = User::factory()->ketuaTim()->create();
+    ['entry' => $entry] = rosterEntryFor($ketuaTim, 'Tim Alur', 1);
+
+    $letter = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+    $disposition = Disposition::factory()->create([
+        'incoming_letter_id' => $letter->id,
+        'instruction' => 'Ikuti alur.',
+        'forward_entry_ids' => [$entry->id],
+        'created_by' => $kepalaBiro->id,
+        'stage' => DispositionStage::AwaitingSecretary,
+    ]);
+
+    // Ketua Tim tidak bisa melompat: belum ada penerima / belum diteruskan.
+    $this->actingAs($ketuaTim)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'terima'])
+        ->assertForbidden();
+
+    // Sekretaris ajukan ke Kepala Biro.
+    $this->actingAs($sekretaris)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'ajukan'])
+        ->assertRedirect();
+    expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingChief);
+
+    // Tidak bisa teruskan selama menunggu ACC Kepala Biro.
+    $this->actingAs($sekretaris)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])
+        ->assertForbidden();
+
+    // Kepala Biro ACC -> kembali ke Sekretaris.
+    $this->actingAs($kepalaBiro)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'acc_chief'])
+        ->assertRedirect();
+    expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingSecretary);
+
+    // Sekretaris teruskan ke Ketua Tim.
+    $this->actingAs($sekretaris)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])
+        ->assertRedirect();
+    expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingTeam);
+
+    // Ketua Tim terima -> selesai.
+    $this->actingAs($ketuaTim)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'terima'])
+        ->assertRedirect();
+    expect($disposition->fresh()?->stage)->toBe(DispositionStage::Done);
+
+    // Ketua Tim batal -> kembali menunggu ACC Ketua Tim.
+    $this->actingAs($ketuaTim)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'batal'])
+        ->assertRedirect();
+    expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingTeam);
 });
 
 test('disposition forwarded roster reflects the managed roster', function () {

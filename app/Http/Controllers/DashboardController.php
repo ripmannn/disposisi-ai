@@ -62,6 +62,10 @@ class DashboardController extends Controller
             ->where('stage', DispositionStage::AwaitingSecretary->value)
             ->count();
 
+        $awaitingChiefCount = (clone $dispositionBaseQuery)
+            ->where('stage', DispositionStage::AwaitingChief->value)
+            ->count();
+
         $awaitingTeamCount = (clone $dispositionBaseQuery)
             ->where('stage', DispositionStage::AwaitingTeam->value)
             ->count();
@@ -190,6 +194,7 @@ class DashboardController extends Controller
                 'today_events_count' => $todayEvents->count(),
                 'draft_incoming_count' => $draftIncomingCount,
                 'awaiting_disposition_count' => $awaitingDispositionCount,
+                'awaiting_chief_count' => $awaitingChiefCount,
                 'awaiting_forward_count' => $awaitingForwardCount,
                 'awaiting_team_count' => $awaitingTeamCount,
             ],

@@ -46,7 +46,7 @@ test('a disposal notifies sekretaris, forwarding notifies the ketua tim', functi
     // Sekretaris forwards: the Ketua Tim is notified.
     $disposition = Disposition::query()->firstOrFail();
     $this->actingAs($sekretaris)
-        ->post(route('dispositions.forward', $disposition))
+        ->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])
         ->assertRedirect();
 
     Notification::assertSentTo($ketuaTim, DispositionAssignedNotification::class);

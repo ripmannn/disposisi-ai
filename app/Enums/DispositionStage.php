@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum DispositionStage: string
 {
+    case AwaitingChief = 'awaiting_chief';
     case AwaitingSecretary = 'awaiting_secretary';
     case AwaitingTeam = 'awaiting_team';
     case Done = 'done';
@@ -19,9 +20,10 @@ enum DispositionStage: string
     public function label(): string
     {
         return match ($this) {
+            self::AwaitingChief => 'Menunggu ACC Kepala Biro',
             self::AwaitingSecretary => 'Menunggu diteruskan Sekretaris',
             self::AwaitingTeam => 'Menunggu ACC Ketua Tim',
-            self::Done => 'Selesai',
+            self::Done => 'Sudah di ACC Ketua Tim',
         };
     }
 }

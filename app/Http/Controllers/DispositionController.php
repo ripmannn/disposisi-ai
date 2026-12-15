@@ -6,8 +6,8 @@ use App\Enums\DispositionStage;
 use App\Enums\DispositionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Http\Requests\StoreDispositionRequest;
+use App\Http\Requests\TransitionDispositionRequest;
 use App\Http\Requests\UpdateDispositionRequest;
-use App\Http\Requests\UpdateDispositionStatusRequest;
 use App\Jobs\IndexDocumentJob;
 use App\Models\Disposition;
 use App\Models\DispositionRecipient;
@@ -188,11 +188,16 @@ class DispositionController extends Controller
 
         return Inertia::render('Dispositions/show', [
             'disposition' => $disposition,
-            'statusOptions' => DispositionStatus::values(),
             'dispositionActions' => $this->actionOptions(),
             'forwardRoster' => $forwardRoster->options($disposition->forward_entry_ids ?? []),
             'templateHeader' => $this->templateHeader(),
-            'canForward' => $user->can('forward', $disposition),
+            'abilities' => [
+                'submitToChief' => $user->can('submitToChief', $disposition),
+                'approveByChief' => $user->can('approveByChief', $disposition),
+                'forward' => $user->can('forward', $disposition),
+                'accept' => $user->can('accept', $disposition),
+                'revert' => $user->can('revert', $disposition),
+            ],
         ]);
     }
 
@@ -322,9 +327,119 @@ class DispositionController extends Controller
     }
 
     /**
+     * Flow-aware Tindak Lanjut transitions. Each step is guarded by
+     * DispositionPolicy so the stage can only move along the allowed flow.
+     */
+    public function transition(
+        TransitionDispositionRequest $request,
+        Disposition $disposition,
+        ForwardRosterService $forwardRoster,
+        ActivityLogger $activityLogger,
+    ): RedirectResponse {
+        $action = (string) $request->validated('action');
+
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($action === 'teruskan') {
+            return $this->forwardToTeam($disposition, $forwardRoster, $activityLogger);
+        }
+
+        $message = match ($action) {
+            'ajukan' => $this->submitToChief($disposition),
+            'acc_chief' => $this->approveByChief($disposition),
+            'terima' => $this->accept($disposition, $user, $request->validated('response_notes')),
+            'batal' => $this->cancelAcceptance($disposition, $user),
+            default => abort(422, 'Aksi tindak lanjut tidak dikenal.'),
+        };
+
+        IndexDocumentJob::dispatch('disposition', $disposition->id);
+
+        $activityLogger->log(
+            action: 'update',
+            module: 'dispositions',
+            recordId: $disposition->id,
+            description: "Tindak lanjut disposisi {$disposition->disposition_number}: {$action}.",
+            newValues: ['action' => $action, 'stage' => $disposition->fresh()?->stage->value],
+        );
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Sekretaris sends the disposal up to the Kepala Biro for approval.
+     */
+    private function submitToChief(Disposition $disposition): string
+    {
+        Gate::authorize('submitToChief', $disposition);
+
+        $disposition->update(['stage' => DispositionStage::AwaitingChief]);
+
+        return 'Disposisi diajukan ke Kepala Biro.';
+    }
+
+    /**
+     * Kepala Biro approves and returns it to the Sekretaris to forward.
+     */
+    private function approveByChief(Disposition $disposition): string
+    {
+        Gate::authorize('approveByChief', $disposition);
+
+        $disposition->update(['stage' => DispositionStage::AwaitingSecretary]);
+
+        return 'Disposisi di-ACC Kepala Biro dan dikembalikan ke Sekretaris.';
+    }
+
+    /**
+     * Ketua Tim accepts (ACC) the forwarded disposition.
+     */
+    private function accept(Disposition $disposition, User $user, ?string $notes): string
+    {
+        Gate::authorize('accept', $disposition);
+
+        $disposition->recipients()
+            ->where('user_id', $user->id)
+            ->update([
+                'status' => DispositionStatus::Completed,
+                'response_notes' => $notes,
+                'completed_at' => now(),
+            ]);
+
+        $allCompleted = $disposition->recipients()
+            ->where('status', '!=', DispositionStatus::Completed->value)
+            ->doesntExist();
+
+        $disposition->update([
+            'status' => $allCompleted ? DispositionStatus::Completed : DispositionStatus::InProgress,
+            'stage' => $allCompleted ? DispositionStage::Done : DispositionStage::AwaitingTeam,
+        ]);
+
+        return 'Disposisi sudah di-ACC Ketua Tim.';
+    }
+
+    /**
+     * Ketua Tim cancels their ACC; the disposition returns to "awaiting team".
+     */
+    private function cancelAcceptance(Disposition $disposition, User $user): string
+    {
+        Gate::authorize('revert', $disposition);
+
+        $disposition->recipients()
+            ->where('user_id', $user->id)
+            ->update(['status' => DispositionStatus::Pending, 'completed_at' => null]);
+
+        $disposition->update([
+            'status' => DispositionStatus::InProgress,
+            'stage' => DispositionStage::AwaitingTeam,
+        ]);
+
+        return 'ACC dibatalkan; kembali menunggu ACC Ketua Tim.';
+    }
+
+    /**
      * Sekretaris forwards a Kepala Biro disposal to the selected Ketua Tim.
      */
-    public function forward(
+    private function forwardToTeam(
         Disposition $disposition,
         ForwardRosterService $forwardRoster,
         ActivityLogger $activityLogger,
@@ -368,54 +483,6 @@ class DispositionController extends Controller
         );
 
         return back()->with('success', 'Disposisi diteruskan ke Ketua Tim.');
-    }
-
-    public function updateStatus(
-        UpdateDispositionStatusRequest $request,
-        Disposition $disposition,
-        ActivityLogger $activityLogger,
-    ): RedirectResponse {
-        Gate::authorize('respond', $disposition);
-
-        /** @var User $user */
-        $user = $request->user();
-
-        $validated = $request->validated();
-
-        $recipient = $disposition->recipients()->where('user_id', $user->id)->first();
-        if ($recipient !== null) {
-            $recipient->update([
-                'status' => $validated['status'],
-                'response_notes' => $validated['response_notes'] ?? $recipient->response_notes,
-                'completed_at' => $validated['status'] === DispositionStatus::Completed->value ? now() : null,
-            ]);
-        }
-
-        $hasRecipients = $disposition->recipients()->exists();
-        $allCompleted = $disposition->recipients()
-            ->where('status', '!=', DispositionStatus::Completed->value)
-            ->doesntExist();
-
-        if ($hasRecipients && $allCompleted) {
-            $disposition->update([
-                'status' => DispositionStatus::Completed,
-                'stage' => DispositionStage::Done,
-            ]);
-        } else {
-            $disposition->update(['status' => DispositionStatus::InProgress]);
-        }
-
-        IndexDocumentJob::dispatch('disposition', $disposition->id);
-
-        $activityLogger->log(
-            action: 'update',
-            module: 'dispositions',
-            recordId: $disposition->id,
-            description: "Memperbarui tindak lanjut disposisi {$disposition->disposition_number}.",
-            newValues: $validated,
-        );
-
-        return back()->with('success', 'Status tindak lanjut disposisi berhasil diperbarui.');
     }
 
     public function destroy(Disposition $disposition, ActivityLogger $activityLogger): RedirectResponse

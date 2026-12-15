@@ -1,11 +1,4 @@
-import {
-    Head,
-    Link,
-    router,
-    useForm,
-    useHttp,
-    usePage,
-} from '@inertiajs/react';
+import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { DispositionSheetPreview } from '@/components/DispositionSheetPreview';
 import {
@@ -30,39 +23,46 @@ type TemplateHeader = {
     title: string;
 };
 
+type DispositionAbilities = {
+    submitToChief: boolean;
+    approveByChief: boolean;
+    forward: boolean;
+    accept: boolean;
+    revert: boolean;
+};
+
 export default function DispositionsShow({
     disposition,
-    statusOptions,
     dispositionActions,
     forwardRoster,
     templateHeader,
-    canForward,
+    abilities,
 }: {
     disposition: Disposition;
-    statusOptions: string[];
     dispositionActions: DispositionActionOption[];
     forwardRoster: ForwardRosterOption[];
     templateHeader: TemplateHeader;
-    canForward: boolean;
+    abilities: DispositionAbilities;
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canEdit = auth.permissions.includes('dispositions.update');
     const canGenerate = auth.permissions.includes('dispositions.generate_docx');
-    const canRespond = auth.permissions.includes('dispositions.respond');
 
-    const [forwarding, setForwarding] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [notes, setNotes] = useState('');
     const generateHttp = useHttp({});
-    const statusForm = useForm({
-        status: disposition.status,
-        response_notes: '',
-    });
 
-    function forwardDisposition() {
-        setForwarding(true);
+    // Each action maps to one step of the flow; the backend re-validates the
+    // stage, so an out-of-order action is rejected.
+    function transition(action: string) {
+        setBusy(true);
         router.post(
-            `/dispositions/${disposition.id}/forward`,
-            {},
-            { onFinish: () => setForwarding(false) },
+            `/dispositions/${disposition.id}/transition`,
+            { action, response_notes: notes },
+            {
+                onFinish: () => setBusy(false),
+                onSuccess: () => setNotes(''),
+            },
         );
     }
 
@@ -72,14 +72,13 @@ export default function DispositionsShow({
         });
     }
 
-    function submitStatus(e: React.FormEvent) {
-        e.preventDefault();
-        statusForm.patch(`/dispositions/${disposition.id}/status`, {
-            onSuccess: () => statusForm.setData('response_notes', ''),
-        });
-    }
-
     const letter = disposition.incoming_letter;
+    const hasActions =
+        abilities.submitToChief ||
+        abilities.approveByChief ||
+        abilities.forward ||
+        abilities.accept ||
+        abilities.revert;
 
     return (
         <AppLayout
@@ -88,18 +87,6 @@ export default function DispositionsShow({
             backHref="/dispositions"
             actions={
                 <div className="flex flex-wrap gap-2">
-                    {canForward && (
-                        <button
-                            type="button"
-                            onClick={forwardDisposition}
-                            disabled={forwarding}
-                            className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                        >
-                            {forwarding
-                                ? 'Meneruskan...'
-                                : 'Teruskan ke Ketua Tim'}
-                        </button>
-                    )}
                     {canEdit && (
                         <Link
                             href={`/dispositions/${disposition.id}/edit`}
@@ -217,63 +204,84 @@ export default function DispositionsShow({
                         </div>
                     </div>
 
-                    {canRespond && (
-                        <form
-                            onSubmit={submitStatus}
-                            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-                        >
+                    {hasActions && (
+                        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                             <h3 className="text-sm font-semibold text-slate-900">
-                                Update Tindak Lanjut
+                                Tindak Lanjut
                             </h3>
-                            <div>
-                                <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Status
-                                </label>
-                                <select
-                                    value={statusForm.data.status}
-                                    onChange={(e) =>
-                                        statusForm.setData(
-                                            'status',
-                                            e.target
-                                                .value as Disposition['status'],
-                                        )
-                                    }
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+
+                            {abilities.submitToChief && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('ajukan')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
                                 >
-                                    {statusOptions.map((s) => (
-                                        <option key={s} value={s}>
-                                            {s}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Catatan Tindak Lanjut
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    value={statusForm.data.response_notes}
-                                    onChange={(e) =>
-                                        statusForm.setData(
-                                            'response_notes',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Tuliskan progres atau hasil tindak lanjut..."
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={statusForm.processing}
-                                className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-                            >
-                                {statusForm.processing
-                                    ? 'Menyimpan...'
-                                    : 'Simpan Tindak Lanjut'}
-                            </button>
-                        </form>
+                                    Ajukan ke Kepala Biro
+                                </button>
+                            )}
+
+                            {abilities.forward && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('teruskan')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                >
+                                    Teruskan ke Ketua Tim
+                                </button>
+                            )}
+
+                            {abilities.approveByChief && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('acc_chief')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                                >
+                                    ACC sebagai Kepala Biro
+                                </button>
+                            )}
+
+                            {abilities.accept && (
+                                <>
+                                    <textarea
+                                        rows={2}
+                                        value={notes}
+                                        onChange={(e) =>
+                                            setNotes(e.target.value)
+                                        }
+                                        placeholder="Catatan tindak lanjut (opsional)..."
+                                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => transition('terima')}
+                                        disabled={busy}
+                                        className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                    >
+                                        Terima (ACC Ketua Tim)
+                                    </button>
+                                </>
+                            )}
+
+                            {abilities.revert && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('batal')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                                >
+                                    Batal (kembali menunggu ACC)
+                                </button>
+                            )}
+
+                            <p className="text-[11px] leading-relaxed text-slate-400">
+                                Aksi mengikuti alur: Sekretaris → Kepala Biro →
+                                Sekretaris → Ketua Tim. Status tidak bisa
+                                dipilih bebas.
+                            </p>
+                        </div>
                     )}
                 </div>
             </div>

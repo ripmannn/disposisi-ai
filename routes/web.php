@@ -82,10 +82,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     // Disposisi
     Route::resource('dispositions', DispositionController::class);
-    Route::patch('/dispositions/{disposition}/status', [DispositionController::class, 'updateStatus'])
-        ->name('dispositions.status');
-    Route::post('/dispositions/{disposition}/forward', [DispositionController::class, 'forward'])
-        ->name('dispositions.forward');
+    Route::post('/dispositions/{disposition}/transition', [DispositionController::class, 'transition'])
+        ->name('dispositions.transition');
 
     // Jadwal Kegiatan Sestama
     Route::get('/events', [EventController::class, 'index'])->name('events.index');

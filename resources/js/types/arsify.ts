@@ -136,7 +136,7 @@ export type Disposition = {
     attachment_info?: string | null;
     document_path: string | null;
     status: 'pending' | 'in_progress' | 'completed';
-    stage: 'awaiting_secretary' | 'awaiting_team' | 'done';
+    stage: 'awaiting_chief' | 'awaiting_secretary' | 'awaiting_team' | 'done';
     due_date: string | null;
     created_at: string;
     incoming_letter?: IncomingLetter;

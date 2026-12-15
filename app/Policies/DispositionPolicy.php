@@ -43,6 +43,44 @@ class DispositionPolicy
             && $disposition->stage === DispositionStage::AwaitingSecretary;
     }
 
+    /**
+     * Sekretaris sends the disposal back up to the Kepala Biro for approval.
+     */
+    public function submitToChief(User $user, Disposition $disposition): bool
+    {
+        return $user->hasPermission('dispositions.forward')
+            && $disposition->stage === DispositionStage::AwaitingSecretary;
+    }
+
+    /**
+     * Kepala Biro approves, returning it to the Sekretaris to forward.
+     */
+    public function approveByChief(User $user, Disposition $disposition): bool
+    {
+        return $user->hasPermission('dispositions.update')
+            && $disposition->stage === DispositionStage::AwaitingChief;
+    }
+
+    /**
+     * Ketua Tim accepts the forwarded disposition.
+     */
+    public function accept(User $user, Disposition $disposition): bool
+    {
+        return $user->hasPermission('dispositions.respond')
+            && $disposition->stage === DispositionStage::AwaitingTeam
+            && $disposition->recipients()->where('user_id', $user->id)->exists();
+    }
+
+    /**
+     * Ketua Tim cancels their acceptance, returning it to "awaiting team".
+     */
+    public function revert(User $user, Disposition $disposition): bool
+    {
+        return $user->hasPermission('dispositions.respond')
+            && $disposition->stage === DispositionStage::Done
+            && $disposition->recipients()->where('user_id', $user->id)->exists();
+    }
+
     public function respond(User $user, Disposition $disposition): bool
     {
         if (! $user->hasPermission('dispositions.respond')) {

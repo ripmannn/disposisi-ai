@@ -2,11 +2,10 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\DispositionStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateDispositionStatusRequest extends FormRequest
+class TransitionDispositionRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -19,7 +18,7 @@ class UpdateDispositionStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', Rule::in(DispositionStatus::values())],
+            'action' => ['required', Rule::in(['ajukan', 'acc_chief', 'teruskan', 'terima', 'batal'])],
             'response_notes' => ['nullable', 'string', 'max:2000'],
         ];
     }

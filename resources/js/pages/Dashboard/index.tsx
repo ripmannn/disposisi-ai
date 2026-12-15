@@ -68,6 +68,7 @@ type DashboardProps = {
         today_events_count: number;
         draft_incoming_count: number;
         awaiting_disposition_count: number;
+        awaiting_chief_count: number;
         awaiting_forward_count: number;
         awaiting_team_count: number;
     };
@@ -175,11 +176,20 @@ export default function DashboardIndex({
                     />
                 </section>
 
-                <section className="grid gap-4 sm:grid-cols-3">
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <KpiCard
-                        title="Menunggu Disposisi Kepala Biro"
+                        title="Surat Belum Didisposisi"
                         value={kpis.awaiting_disposition_count}
-                        hint="Surat final belum didisposisi"
+                        hint="Surat final belum ada disposisi"
+                        icon={
+                            <IconFileCheck className="h-5 w-5 text-slate-700" />
+                        }
+                        accent="bg-slate-100"
+                    />
+                    <KpiCard
+                        title="Menunggu ACC Kepala Biro"
+                        value={kpis.awaiting_chief_count}
+                        hint="Diajukan Sekretaris ke Kepala Biro"
                         icon={
                             <IconFileCheck className="h-5 w-5 text-rose-700" />
                         }
