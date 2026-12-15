@@ -103,19 +103,19 @@ export default function DispositionsIndex({
         >
             <Head title="Disposisi" />
 
-            <div className="mb-4 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                 <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
                     placeholder="Cari nomor disposisi, perihal surat, pengirim..."
-                    className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="min-w-[12rem] flex-1 basis-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:basis-auto"
                 />
                 <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="max-w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 >
                     <option value="">Semua Status</option>
                     {statusOptions.map((s) => (
@@ -127,7 +127,7 @@ export default function DispositionsIndex({
                 <select
                     value={stage}
                     onChange={(e) => setStage(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="max-w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 >
                     <option value="">Semua Tahap</option>
                     {stageOptions.map((s) => (
@@ -140,7 +140,7 @@ export default function DispositionsIndex({
                     <select
                         value={team}
                         onChange={(e) => setTeam(e.target.value)}
-                        className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                        className="max-w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:max-w-[16rem]"
                     >
                         <option value="">Semua Tim</option>
                         {teamOptions.map((t) => (
@@ -153,7 +153,7 @@ export default function DispositionsIndex({
                 <button
                     type="button"
                     onClick={applyFilters}
-                    className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+                    className="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                 >
                     Filter
                 </button>
