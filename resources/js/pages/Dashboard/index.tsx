@@ -145,7 +145,7 @@ export default function DashboardIndex({
                     </div>
                 </section>
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <section className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
                     {visibility.letter_stats && (
                         <>
                             <KpiCard
@@ -177,9 +177,6 @@ export default function DashboardIndex({
                         }
                         accent="bg-amber-50"
                     />
-                </section>
-
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {visibility.disposition_overview && (
                         <>
                             <KpiCard
