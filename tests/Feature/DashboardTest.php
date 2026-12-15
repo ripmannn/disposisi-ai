@@ -22,28 +22,31 @@ test('dashboard scope and recent panels adapt to the role', function () {
         'created_by' => $kepalaBiro->id,
     ]);
 
-    // Sekretaris: progres per tim + panel "Surat Masuk Terbaru".
+    // Sekretaris: progres per tim + statistik surat (tren & daftar terbaru).
     $this->actingAs($sekretaris)->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('disposition_scope', 'team')
-            ->where('can_see_recent_incoming', true)
+            ->where('visibility.letter_stats', true)
+            ->where('visibility.disposition_overview', true)
         );
 
-    // Kepala Biro: semua disposisi, tanpa panel surat masuk terbaru.
+    // Kepala Biro: semua disposisi + ikhtisar tahap; tanpa statistik surat.
     $this->actingAs($kepalaBiro)->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('disposition_scope', 'all')
-            ->where('can_see_recent_incoming', false)
+            ->where('visibility.letter_stats', false)
+            ->where('visibility.disposition_overview', true)
             ->has('recent_dispositions', 1)
         );
 
-    // Ketua Tim / Pegawai: hanya tugas sendiri, tanpa panel surat masuk terbaru.
+    // Ketua Tim / Pegawai: hanya tugas sendiri; tanpa statistik surat & ikhtisar tahap.
     $this->actingAs($ketuaTim)->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('disposition_scope', 'own')
-            ->where('can_see_recent_incoming', false)
+            ->where('visibility.letter_stats', false)
+            ->where('visibility.disposition_overview', false)
         );
 });

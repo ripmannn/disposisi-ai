@@ -77,7 +77,10 @@ type DashboardProps = {
     my_tasks: MyTask[];
     team_progress: TeamProgress[];
     recent_dispositions: RecentDisposition[];
-    can_see_recent_incoming: boolean;
+    visibility: {
+        letter_stats: boolean;
+        disposition_overview: boolean;
+    };
     monthly_trend: TrendPoint[];
     recent_incoming: RecentLetter[];
 };
@@ -88,7 +91,7 @@ export default function DashboardIndex({
     my_tasks,
     team_progress,
     recent_dispositions,
-    can_see_recent_incoming,
+    visibility,
     monthly_trend,
     recent_incoming,
 }: DashboardProps) {
@@ -129,10 +132,6 @@ export default function DashboardIndex({
                             <h2 className="mt-1 text-xl font-bold sm:text-2xl">
                                 Selamat datang, {auth.user?.name}
                             </h2>
-                            <p className="mt-1 text-sm text-blue-100">
-                                {kpis.incoming_today} surat masuk hari ini ·{' '}
-                                {kpis.outgoing_today} surat keluar hari ini
-                            </p>
                         </div>
                         {kpis.draft_incoming_count > 0 && (
                             <Link
@@ -147,20 +146,28 @@ export default function DashboardIndex({
                 </section>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <KpiCard
-                        title="Total Surat Masuk"
-                        value={kpis.total_incoming}
-                        hint={`${kpis.incoming_today} diterima hari ini`}
-                        icon={<IconInbox className="h-5 w-5 text-blue-700" />}
-                        accent="bg-blue-50"
-                    />
-                    <KpiCard
-                        title="Total Surat Keluar"
-                        value={kpis.total_outgoing}
-                        hint={`${kpis.outgoing_today} diterbitkan hari ini`}
-                        icon={<IconSend className="h-5 w-5 text-indigo-700" />}
-                        accent="bg-indigo-50"
-                    />
+                    {visibility.letter_stats && (
+                        <>
+                            <KpiCard
+                                title="Total Surat Masuk"
+                                value={kpis.total_incoming}
+                                hint={`${kpis.incoming_today} diterima hari ini`}
+                                icon={
+                                    <IconInbox className="h-5 w-5 text-blue-700" />
+                                }
+                                accent="bg-blue-50"
+                            />
+                            <KpiCard
+                                title="Total Surat Keluar"
+                                value={kpis.total_outgoing}
+                                hint={`${kpis.outgoing_today} diterbitkan hari ini`}
+                                icon={
+                                    <IconSend className="h-5 w-5 text-indigo-700" />
+                                }
+                                accent="bg-indigo-50"
+                            />
+                        </>
+                    )}
                     <KpiCard
                         title="Total Disposisi"
                         value={kpis.total_dispositions}
@@ -173,36 +180,40 @@ export default function DashboardIndex({
                 </section>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <KpiCard
-                        title="Surat Menunggu Disposisi"
-                        value={kpis.awaiting_disposition_count}
-                        hint="Klik untuk melihat daftar surat"
-                        icon={
-                            <IconFileCheck className="h-5 w-5 text-slate-700" />
-                        }
-                        accent="bg-slate-100"
-                        href="/incoming-letters?awaiting_disposition=1"
-                    />
-                    <KpiCard
-                        title="Menunggu ACC Kepala Biro"
-                        value={kpis.awaiting_chief_count}
-                        hint="Diajukan Sekretaris ke Kepala Biro"
-                        icon={
-                            <IconFileCheck className="h-5 w-5 text-rose-700" />
-                        }
-                        accent="bg-rose-50"
-                        href="/dispositions?stage=awaiting_chief"
-                    />
-                    <KpiCard
-                        title="Menunggu Diteruskan Sekretaris"
-                        value={kpis.awaiting_forward_count}
-                        hint="Disposisi siap diteruskan ke Ketua Tim"
-                        icon={
-                            <IconFileCheck className="h-5 w-5 text-amber-700" />
-                        }
-                        accent="bg-amber-50"
-                        href="/dispositions?stage=awaiting_secretary"
-                    />
+                    {visibility.disposition_overview && (
+                        <>
+                            <KpiCard
+                                title="Surat Menunggu Disposisi"
+                                value={kpis.awaiting_disposition_count}
+                                hint="Klik untuk melihat daftar surat"
+                                icon={
+                                    <IconFileCheck className="h-5 w-5 text-slate-700" />
+                                }
+                                accent="bg-slate-100"
+                                href="/incoming-letters?awaiting_disposition=1"
+                            />
+                            <KpiCard
+                                title="Menunggu ACC Kepala Biro"
+                                value={kpis.awaiting_chief_count}
+                                hint="Diajukan Sekretaris ke Kepala Biro"
+                                icon={
+                                    <IconFileCheck className="h-5 w-5 text-rose-700" />
+                                }
+                                accent="bg-rose-50"
+                                href="/dispositions?stage=awaiting_chief"
+                            />
+                            <KpiCard
+                                title="Menunggu Diteruskan Sekretaris"
+                                value={kpis.awaiting_forward_count}
+                                hint="Disposisi siap diteruskan ke Ketua Tim"
+                                icon={
+                                    <IconFileCheck className="h-5 w-5 text-amber-700" />
+                                }
+                                accent="bg-amber-50"
+                                href="/dispositions?stage=awaiting_secretary"
+                            />
+                        </>
+                    )}
                     <KpiCard
                         title="Menunggu ACC Ketua Tim"
                         value={kpis.awaiting_team_count}
@@ -348,83 +359,87 @@ export default function DashboardIndex({
                     </section>
                 )}
 
-                <section>
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <div className="mb-4 flex items-center justify-between">
-                            <div>
-                                <h3 className="text-base font-semibold text-slate-900">
-                                    Tren Surat Masuk vs Surat Keluar (6 Bulan)
-                                </h3>
-                                <p className="text-xs text-slate-500">
-                                    Hanya menghitung surat masuk berstatus final
-                                </p>
+                {visibility.letter_stats && (
+                    <section>
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                            <div className="mb-4 flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-base font-semibold text-slate-900">
+                                        Tren Surat Masuk vs Surat Keluar (6
+                                        Bulan)
+                                    </h3>
+                                    <p className="text-xs text-slate-500">
+                                        Hanya menghitung surat masuk berstatus
+                                        final
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-4 text-xs">
+                                    <span className="flex items-center gap-1.5 text-slate-600">
+                                        <span className="h-2.5 w-2.5 rounded-xs bg-blue-600" />
+                                        Surat Masuk
+                                    </span>
+                                    <span className="flex items-center gap-1.5 text-slate-600">
+                                        <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
+                                        Surat Keluar
+                                    </span>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-4 text-xs">
-                                <span className="flex items-center gap-1.5 text-slate-600">
-                                    <span className="h-2.5 w-2.5 rounded-xs bg-blue-600" />
-                                    Surat Masuk
-                                </span>
-                                <span className="flex items-center gap-1.5 text-slate-600">
-                                    <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
-                                    Surat Keluar
-                                </span>
-                            </div>
-                        </div>
 
-                        <div
-                            className="grid grid-cols-6 items-end gap-3 pt-4"
-                            style={{ height: '210px' }}
-                        >
-                            {monthly_trend.map((point) => {
-                                const inHeight = Math.round(
-                                    (point.incoming / maxTrend) * 140,
-                                );
-                                const outHeight = Math.round(
-                                    (point.outgoing / maxTrend) * 140,
-                                );
+                            <div
+                                className="grid grid-cols-6 items-end gap-3 pt-4"
+                                style={{ height: '210px' }}
+                            >
+                                {monthly_trend.map((point) => {
+                                    const inHeight = Math.round(
+                                        (point.incoming / maxTrend) * 140,
+                                    );
+                                    const outHeight = Math.round(
+                                        (point.outgoing / maxTrend) * 140,
+                                    );
 
-                                return (
-                                    <div
-                                        key={point.label}
-                                        className="flex flex-col items-center gap-2"
-                                    >
-                                        <div className="flex h-40 items-end gap-1.5">
-                                            <div className="flex flex-col items-center gap-1">
-                                                <span className="text-[10px] font-medium text-slate-500">
-                                                    {point.incoming}
-                                                </span>
-                                                <div
-                                                    className="w-5 rounded-t-md bg-blue-600 transition-all sm:w-7"
-                                                    style={{
-                                                        height: `${Math.max(4, inHeight)}px`,
-                                                    }}
-                                                    title={`Masuk: ${point.incoming}`}
-                                                />
+                                    return (
+                                        <div
+                                            key={point.label}
+                                            className="flex flex-col items-center gap-2"
+                                        >
+                                            <div className="flex h-40 items-end gap-1.5">
+                                                <div className="flex flex-col items-center gap-1">
+                                                    <span className="text-[10px] font-medium text-slate-500">
+                                                        {point.incoming}
+                                                    </span>
+                                                    <div
+                                                        className="w-5 rounded-t-md bg-blue-600 transition-all sm:w-7"
+                                                        style={{
+                                                            height: `${Math.max(4, inHeight)}px`,
+                                                        }}
+                                                        title={`Masuk: ${point.incoming}`}
+                                                    />
+                                                </div>
+                                                <div className="flex flex-col items-center gap-1">
+                                                    <span className="text-[10px] font-medium text-slate-500">
+                                                        {point.outgoing}
+                                                    </span>
+                                                    <div
+                                                        className="w-5 rounded-t-md bg-emerald-500 transition-all sm:w-7"
+                                                        style={{
+                                                            height: `${Math.max(4, outHeight)}px`,
+                                                        }}
+                                                        title={`Keluar: ${point.outgoing}`}
+                                                    />
+                                                </div>
                                             </div>
-                                            <div className="flex flex-col items-center gap-1">
-                                                <span className="text-[10px] font-medium text-slate-500">
-                                                    {point.outgoing}
-                                                </span>
-                                                <div
-                                                    className="w-5 rounded-t-md bg-emerald-500 transition-all sm:w-7"
-                                                    style={{
-                                                        height: `${Math.max(4, outHeight)}px`,
-                                                    }}
-                                                    title={`Keluar: ${point.outgoing}`}
-                                                />
-                                            </div>
+                                            <span className="text-[11px] font-medium text-slate-600">
+                                                {point.label}
+                                            </span>
                                         </div>
-                                        <span className="text-[11px] font-medium text-slate-600">
-                                            {point.label}
-                                        </span>
-                                    </div>
-                                );
-                            })}
+                                    );
+                                })}
+                            </div>
                         </div>
-                    </div>
-                </section>
+                    </section>
+                )}
 
-                {can_see_recent_incoming && (
+                {visibility.letter_stats && (
                     <section>
                         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                             <div className="mb-3 flex items-center justify-between">

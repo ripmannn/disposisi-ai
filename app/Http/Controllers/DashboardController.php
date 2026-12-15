@@ -183,14 +183,19 @@ class DashboardController extends Controller
                 ->all()
             : [];
 
-        // Panel "Surat Masuk Terbaru" hanya untuk Sekretaris & Super Admin.
-        $canSeeRecentIncoming = $user->hasPermission('incoming_letters.create');
-        $recentIncoming = $canSeeRecentIncoming
+        // Statistik surat (Total Surat Masuk/Keluar, tren, daftar terbaru) hanya
+        // untuk Sekretaris & Super Admin.
+        $showLetterStats = $user->hasPermission('incoming_letters.create');
+        $recentIncoming = $showLetterStats
             ? (clone $incomingBaseQuery)
                 ->latest('id')
                 ->limit(5)
                 ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'received_date'])
             : [];
+
+        // Ikhtisar tahap disposisi hanya untuk Kepala Biro, Sekretaris & Super Admin.
+        $showDispositionOverview = $user->hasPermission('dispositions.create')
+            || $user->hasPermission('dispositions.forward');
 
         return Inertia::render('Dashboard/index', [
             'kpis' => [
@@ -210,7 +215,10 @@ class DashboardController extends Controller
             'my_tasks' => $myTasks,
             'team_progress' => $teamProgress,
             'recent_dispositions' => $recentDispositions,
-            'can_see_recent_incoming' => $canSeeRecentIncoming,
+            'visibility' => [
+                'letter_stats' => $showLetterStats,
+                'disposition_overview' => $showDispositionOverview,
+            ],
             'monthly_trend' => $monthlyTrend,
             'recent_incoming' => $recentIncoming,
         ]);

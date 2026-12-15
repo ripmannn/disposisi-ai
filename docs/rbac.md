@@ -82,10 +82,18 @@ di `resources/js/layouts/AppLayout.tsx`.
 >   AI" dan infо agenda). Fitur agenda hanya disembunyikan dari UI — rute,
 >   controller, dan model tetap utuh.
 >
-> **Dashboard per peran** (`DashboardController::index`, `disposition_scope`):
+> **Dashboard per peran** (`DashboardController::index`; `disposition_scope` &
+> `visibility`):
 >
-> - Panel **"Surat Masuk Terbaru"** hanya untuk **Sekretaris & Super Admin**
->   (`can_see_recent_incoming`).
+> - **Statistik surat** — kartu Total Surat Masuk/Keluar, tren 6 bulan, dan
+>   panel "Surat Masuk Terbaru" hanya untuk **Sekretaris & Super Admin**
+>   (`letter_stats`). Teks ringkasan "surat masuk/keluar hari ini" di banner
+>   "Selamat datang" dihapus (sudah ada di kartu).
+> - **Ikhtisar tahap disposisi** — kartu Surat Menunggu Disposisi, Menunggu ACC
+>   Kepala Biro, dan Menunggu Diteruskan Sekretaris hanya untuk **Kepala Biro,
+>   Sekretaris & Super Admin** (`disposition_overview`).
+> - **Menunggu ACC Ketua Tim** tampil untuk semua; untuk **Ketua Tim & Pegawai
+>   angkanya hanya tugas dia sendiri**, untuk peran lain keseluruhan.
 > - Daftar disposisi: **Kepala Biro & Super Admin → semua disposisi**
 >   (`scope=all`); **Sekretaris → progres per tim** (`scope=team`); **Ketua Tim
 >   & Pegawai → tugas sendiri** (`scope=own`).
