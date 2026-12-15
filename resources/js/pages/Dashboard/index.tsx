@@ -124,7 +124,7 @@ export default function DashboardIndex({
             <Head title="Dashboard" />
 
             <div className="space-y-6">
-                <section className="relative overflow-hidden rounded-2xl bg-blue-800 p-6 text-white shadow-sm">
+                <section className="relative overflow-hidden rounded-2xl bg-[#153E7E] p-6 text-white shadow-sm">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                         <div>
                             <p className="text-xs font-medium tracking-wider text-blue-200 uppercase">
@@ -137,7 +137,7 @@ export default function DashboardIndex({
                         {kpis.draft_incoming_count > 0 && (
                             <Link
                                 href="/incoming-letters?status=draft"
-                                className="inline-flex items-center gap-2 self-start rounded-xl bg-amber-400/20 px-4 py-2 text-xs font-semibold text-amber-100 ring-1 ring-amber-300/40 backdrop-blur transition hover:bg-amber-400/30"
+                                className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-4 py-2 text-xs font-semibold text-amber-700 shadow-sm ring-1 ring-white/60 transition hover:bg-amber-50"
                             >
                                 {kpis.draft_incoming_count} Draft Menunggu
                                 Verifikasi
