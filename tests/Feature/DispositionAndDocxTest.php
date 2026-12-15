@@ -329,6 +329,32 @@ test('tindak lanjut mengikuti alur peran dan menolak lompatan tahap', function (
     expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingTeam);
 });
 
+test('kepala biro sees disposable letters on the dispositions index', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    $ketuaTim = User::factory()->ketuaTim()->create();
+
+    IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+
+    $this->actingAs($kepalaBiro)
+        ->get(route('dispositions.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dispositions/index')
+            ->has('disposableLetters', 1)
+        );
+
+    $this->actingAs($sekretaris)
+        ->get(route('dispositions.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('disposableLetters', 0));
+
+    $this->actingAs($ketuaTim)
+        ->get(route('dispositions.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('disposableLetters', 0));
+});
+
 test('disposition forwarded roster reflects the managed roster', function () {
     $this->seed([KetuaTeamSeeder::class, ForwardRosterSeeder::class]);
 

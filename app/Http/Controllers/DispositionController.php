@@ -87,6 +87,7 @@ class DispositionController extends Controller
             'teamOptions' => $this->teamOptions(),
             'canSeeAll' => $seesEvery,
             'teamSummary' => $seesEvery && $team === '' ? $this->teamSummary() : [],
+            'disposableLetters' => $this->disposableLetters($user),
         ]);
     }
 
@@ -588,6 +589,42 @@ class DispositionController extends Controller
         usort($summary, static fn (array $a, array $b): int => $b['total'] <=> $a['total']);
 
         return $summary;
+    }
+
+    /**
+     * Surat final yang bisa langsung didisposisi (untuk Kepala Biro). Kosong
+     * bila pengguna tidak berhak membuat disposisi.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function disposableLetters(User $user): array
+    {
+        if (! $user->hasPermission('dispositions.create')) {
+            return [];
+        }
+
+        $canViewConfidential = $user->hasPermission('incoming_letters.view_confidential');
+
+        return array_values(
+            IncomingLetter::query()
+                ->where('status', IncomingLetterStatus::Final->value)
+                ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
+                ->withCount('dispositions')
+                ->latest('id')
+                ->limit(50)
+                ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'received_date'])
+                ->map(static fn (IncomingLetter $letter): array => [
+                    'id' => $letter->id,
+                    'agenda_number' => $letter->agenda_number,
+                    'letter_number' => $letter->letter_number,
+                    'sender' => $letter->sender,
+                    'subject' => $letter->subject,
+                    'urgency' => $letter->urgency,
+                    'received_date' => $letter->received_date,
+                    'dispositions_count' => $letter->dispositions_count,
+                ])
+                ->all(),
+        );
     }
 
     /**

@@ -1,9 +1,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Eye, Pencil, Trash } from 'lucide-react';
+import { Eye, Pencil, Trash, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
-import { DispositionStageBadge, UrgencyBadge } from '@/components/StatusBadge';
+import {
+    Badge,
+    DispositionStageBadge,
+    UrgencyBadge,
+} from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type { Disposition, Paginated, SharedPageProps } from '@/types';
 
@@ -20,6 +24,17 @@ type TeamSummary = {
     done: number;
 };
 
+type DisposableLetter = {
+    id: number;
+    agenda_number: string | null;
+    letter_number: string | null;
+    sender: string | null;
+    subject: string | null;
+    urgency: string;
+    received_date: string | null;
+    dispositions_count?: number;
+};
+
 export default function DispositionsIndex({
     dispositions,
     filters,
@@ -28,6 +43,7 @@ export default function DispositionsIndex({
     teamOptions,
     canSeeAll,
     teamSummary,
+    disposableLetters,
 }: {
     dispositions: Paginated<Disposition>;
     filters: { search: string; status: string; stage: string; team: string };
@@ -36,6 +52,7 @@ export default function DispositionsIndex({
     teamOptions: TeamOption[];
     canSeeAll: boolean;
     teamSummary: TeamSummary[];
+    disposableLetters: DisposableLetter[];
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canCreate = auth.permissions.includes('dispositions.create');
@@ -142,6 +159,70 @@ export default function DispositionsIndex({
                     Filter
                 </button>
             </div>
+
+            {disposableLetters.length > 0 && (
+                <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-slate-900">
+                            Surat Siap Didisposisi
+                        </h3>
+                        <span className="text-xs text-slate-500">
+                            Klik surat untuk langsung memberi disposisi
+                        </span>
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                        {disposableLetters.map((letter) =>
+                            (letter.dispositions_count ?? 0) > 0 ? (
+                                <div
+                                    key={letter.id}
+                                    className="flex items-center justify-between gap-3 py-2.5"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium text-slate-900">
+                                            {letter.subject ??
+                                                '(Tanpa perihal)'}
+                                        </p>
+                                        <p className="truncate text-xs text-slate-500">
+                                            {letter.agenda_number} ·{' '}
+                                            {letter.sender}
+                                        </p>
+                                    </div>
+                                    <Badge variant="emerald">
+                                        Sudah didisposisi
+                                    </Badge>
+                                </div>
+                            ) : (
+                                <Link
+                                    key={letter.id}
+                                    href={`/dispositions/create?incoming_letter_id=${letter.id}`}
+                                    className="flex items-center justify-between gap-3 py-2.5 transition hover:bg-slate-50"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium text-slate-900">
+                                            {letter.subject ??
+                                                '(Tanpa perihal)'}
+                                        </p>
+                                        <p className="truncate text-xs text-slate-500">
+                                            {letter.agenda_number} ·{' '}
+                                            {letter.sender} ·{' '}
+                                            {letter.letter_number}
+                                        </p>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <UrgencyBadge
+                                            urgency={letter.urgency}
+                                        />
+                                        <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                                            Beri Disposisi
+                                            <ArrowUpRight className="h-3.5 w-3.5" />
+                                        </span>
+                                    </div>
+                                </Link>
+                            ),
+                        )}
+                    </div>
+                </div>
+            )}
 
             {canSeeAll && team === '' && teamSummary.length > 0 && (
                 <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
