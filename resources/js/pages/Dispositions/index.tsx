@@ -42,6 +42,7 @@ export default function DispositionsIndex({
     stageOptions,
     teamOptions,
     canSeeAll,
+    tabMode,
     teamSummary,
     disposableLetters,
 }: {
@@ -50,6 +51,7 @@ export default function DispositionsIndex({
     stageOptions: { value: string; label: string }[];
     teamOptions: TeamOption[];
     canSeeAll: boolean;
+    tabMode: 'disposisi' | 'acc';
     teamSummary: TeamSummary[];
     disposableLetters: DisposableLetter[];
 }) {
@@ -65,8 +67,30 @@ export default function DispositionsIndex({
     const [deleteTarget, setDeleteTarget] = useState<Disposition | null>(null);
     const [deleting, setDeleting] = useState(false);
 
-    const showAwaiting = tab !== 'sudah';
-    const showDispositions = tab !== 'belum';
+    const isAccMode = tabMode === 'acc';
+    const showAwaiting = !isAccMode && tab !== 'sudah';
+    const dispositionsToShow = isAccMode
+        ? dispositions.data.filter((d) =>
+              tab === 'belum'
+                  ? d.stage !== 'done'
+                  : tab === 'sudah'
+                    ? d.stage === 'done'
+                    : true,
+          )
+        : tab === 'belum'
+          ? []
+          : dispositions.data;
+    const tabs = isAccMode
+        ? ([
+              ['all', 'Semua'],
+              ['belum', 'Belum ACC'],
+              ['sudah', 'Sudah ACC'],
+          ] as const)
+        : ([
+              ['all', 'Semua'],
+              ['belum', 'Belum disposisi'],
+              ['sudah', 'Sudah disposisi'],
+          ] as const);
 
     const teamNameById = new Map(
         teamOptions.map((t) => [t.id, t.division_name] as const),
@@ -177,13 +201,7 @@ export default function DispositionsIndex({
             )}
 
             <div className="mb-3 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-                {(
-                    [
-                        ['all', 'Semua'],
-                        ['belum', 'Belum disposisi'],
-                        ['sudah', 'Sudah disposisi'],
-                    ] as const
-                ).map(([key, label]) => (
+                {tabs.map(([key, label]) => (
                     <button
                         key={key}
                         type="button"
@@ -279,116 +297,108 @@ export default function DispositionsIndex({
                                         </td>
                                     </tr>
                                 ))}
-                            {showDispositions &&
-                                dispositions.data.map((disp) => (
-                                    <tr
-                                        key={disp.id}
-                                        className="hover:bg-slate-50"
-                                    >
-                                        <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-blue-800">
-                                            {disp.disposition_number}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <p className="font-medium text-slate-900">
-                                                {disp.incoming_letter
-                                                    ?.subject ?? '-'}
-                                            </p>
-                                        </td>
-                                        <td className="px-4 py-3 text-xs text-slate-700">
-                                            <p>
-                                                {disp.incoming_letter?.sender ??
-                                                    '-'}
-                                            </p>
-                                            <p className="text-slate-400">
-                                                {
-                                                    disp.incoming_letter
-                                                        ?.letter_number
-                                                }
-                                            </p>
-                                            {disp.incoming_letter?.urgency && (
-                                                <div className="mt-1">
-                                                    <UrgencyBadge
-                                                        urgency={
-                                                            disp.incoming_letter
-                                                                .urgency
-                                                        }
-                                                    />
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                            {disp.incoming_letter
-                                                ?.received_date ?? '-'}
-                                        </td>
-                                        <td className="px-4 py-3 text-xs text-slate-700">
-                                            {disp.recipients
-                                                ?.map((r) => r.user?.name)
-                                                .filter(Boolean)
-                                                .join(', ') || '-'}
-                                        </td>
-                                        <td className="px-4 py-3 whitespace-nowrap">
-                                            <DispositionStageBadge
-                                                stage={disp.stage}
-                                            />
-                                        </td>
-                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                            {disp.completed_at ?? '-'}
-                                        </td>
-                                        <td className="px-4 py-3 text-xs text-slate-700">
-                                            {disp.forward_entry_ids &&
-                                            disp.forward_entry_ids.length > 0
-                                                ? disp.forward_entry_ids
-                                                      .map((id) =>
-                                                          teamNameById.get(id),
-                                                      )
-                                                      .filter(Boolean)
-                                                      .join(', ')
-                                                : '-'}
-                                        </td>
-                                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                                            <div className="inline-flex items-center gap-1.5">
-                                                <Link
-                                                    href={`/dispositions/${disp.id}`}
-                                                    title="Detail / DOCX"
-                                                    aria-label="Detail / DOCX"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
-                                                >
-                                                    <Eye className="h-4 w-4" />
-                                                </Link>
-                                                {canEdit && (
-                                                    <Link
-                                                        href={`/dispositions/${disp.id}/edit`}
-                                                        title="Ubah"
-                                                        aria-label="Ubah"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
-                                                    >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </Link>
-                                                )}
-                                                {canDelete && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setDeleteTarget(
-                                                                disp,
-                                                            )
-                                                        }
-                                                        title="Hapus"
-                                                        aria-label="Hapus"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
-                                                    >
-                                                        <Trash className="h-4 w-4" />
-                                                    </button>
-                                                )}
+                            {dispositionsToShow.map((disp) => (
+                                <tr key={disp.id} className="hover:bg-slate-50">
+                                    <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-blue-800">
+                                        {disp.disposition_number}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <p className="font-medium text-slate-900">
+                                            {disp.incoming_letter?.subject ??
+                                                '-'}
+                                        </p>
+                                    </td>
+                                    <td className="px-4 py-3 text-xs text-slate-700">
+                                        <p>
+                                            {disp.incoming_letter?.sender ??
+                                                '-'}
+                                        </p>
+                                        <p className="text-slate-400">
+                                            {
+                                                disp.incoming_letter
+                                                    ?.letter_number
+                                            }
+                                        </p>
+                                        {disp.incoming_letter?.urgency && (
+                                            <div className="mt-1">
+                                                <UrgencyBadge
+                                                    urgency={
+                                                        disp.incoming_letter
+                                                            .urgency
+                                                    }
+                                                />
                                             </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
+                                        {disp.incoming_letter?.received_date ??
+                                            '-'}
+                                    </td>
+                                    <td className="px-4 py-3 text-xs text-slate-700">
+                                        {disp.recipients
+                                            ?.map((r) => r.user?.name)
+                                            .filter(Boolean)
+                                            .join(', ') || '-'}
+                                    </td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                        <DispositionStageBadge
+                                            stage={disp.stage}
+                                        />
+                                    </td>
+                                    <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
+                                        {disp.completed_at ?? '-'}
+                                    </td>
+                                    <td className="px-4 py-3 text-xs text-slate-700">
+                                        {disp.forward_entry_ids &&
+                                        disp.forward_entry_ids.length > 0
+                                            ? disp.forward_entry_ids
+                                                  .map((id) =>
+                                                      teamNameById.get(id),
+                                                  )
+                                                  .filter(Boolean)
+                                                  .join(', ')
+                                            : '-'}
+                                    </td>
+                                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                                        <div className="inline-flex items-center gap-1.5">
+                                            <Link
+                                                href={`/dispositions/${disp.id}`}
+                                                title="Detail / DOCX"
+                                                aria-label="Detail / DOCX"
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                                            >
+                                                <Eye className="h-4 w-4" />
+                                            </Link>
+                                            {canEdit && (
+                                                <Link
+                                                    href={`/dispositions/${disp.id}/edit`}
+                                                    title="Ubah"
+                                                    aria-label="Ubah"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                >
+                                                    <Pencil className="h-4 w-4" />
+                                                </Link>
+                                            )}
+                                            {canDelete && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setDeleteTarget(disp)
+                                                    }
+                                                    title="Hapus"
+                                                    aria-label="Hapus"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                >
+                                                    <Trash className="h-4 w-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
                             {(showAwaiting ? disposableLetters.length : 0) ===
                                 0 &&
-                                (showDispositions
-                                    ? dispositions.data.length
-                                    : 0) === 0 && (
+                                dispositionsToShow.length === 0 && (
                                     <tr>
                                         <td
                                             colSpan={9}
@@ -442,111 +452,107 @@ export default function DispositionsIndex({
                         </div>
                     ))}
 
-                {showDispositions &&
-                    dispositions.data.map((disp) => (
-                        <div
-                            key={`disp-card-${disp.id}`}
-                            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
-                        >
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-xs font-semibold text-blue-800">
-                                    {disp.disposition_number}
-                                </span>
-                                <DispositionStageBadge stage={disp.stage} />
-                            </div>
-                            <p className="mt-2 text-sm font-medium text-slate-900">
-                                {disp.incoming_letter?.subject ?? '-'}
-                            </p>
-                            <dl className="mt-2 space-y-1 text-xs">
-                                <div className="flex gap-2">
-                                    <dt className="w-16 shrink-0 text-slate-400">
-                                        Dari
-                                    </dt>
-                                    <dd className="text-slate-700">
-                                        {disp.incoming_letter?.sender ?? '-'}
-                                    </dd>
-                                </div>
-                                <div className="flex gap-2">
-                                    <dt className="w-16 shrink-0 text-slate-400">
-                                        Tgl Terima
-                                    </dt>
-                                    <dd className="text-slate-700">
-                                        {disp.incoming_letter?.received_date ??
-                                            '-'}
-                                    </dd>
-                                </div>
-                                <div className="flex gap-2">
-                                    <dt className="w-16 shrink-0 text-slate-400">
-                                        Penerima
-                                    </dt>
-                                    <dd className="text-slate-700">
-                                        {disp.recipients
-                                            ?.map((r) => r.user?.name)
-                                            .filter(Boolean)
-                                            .join(', ') || '-'}
-                                    </dd>
-                                </div>
-                                <div className="flex gap-2">
-                                    <dt className="w-16 shrink-0 text-slate-400">
-                                        Tim
-                                    </dt>
-                                    <dd className="text-slate-700">
-                                        {disp.forward_entry_ids &&
-                                        disp.forward_entry_ids.length > 0
-                                            ? disp.forward_entry_ids
-                                                  .map((id) =>
-                                                      teamNameById.get(id),
-                                                  )
-                                                  .filter(Boolean)
-                                                  .join(', ')
-                                            : '-'}
-                                    </dd>
-                                </div>
-                                <div className="flex gap-2">
-                                    <dt className="w-16 shrink-0 text-slate-400">
-                                        Tgl Selesai
-                                    </dt>
-                                    <dd className="text-slate-700">
-                                        {disp.completed_at ?? '-'}
-                                    </dd>
-                                </div>
-                            </dl>
-                            <div className="mt-3 flex items-center justify-end gap-1.5">
-                                <Link
-                                    href={`/dispositions/${disp.id}`}
-                                    title="Detail / DOCX"
-                                    aria-label="Detail / DOCX"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
-                                >
-                                    <Eye className="h-4 w-4" />
-                                </Link>
-                                {canEdit && (
-                                    <Link
-                                        href={`/dispositions/${disp.id}/edit`}
-                                        title="Ubah"
-                                        aria-label="Ubah"
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
-                                    >
-                                        <Pencil className="h-4 w-4" />
-                                    </Link>
-                                )}
-                                {canDelete && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setDeleteTarget(disp)}
-                                        title="Hapus"
-                                        aria-label="Hapus"
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
-                                    >
-                                        <Trash className="h-4 w-4" />
-                                    </button>
-                                )}
-                            </div>
+                {dispositionsToShow.map((disp) => (
+                    <div
+                        key={`disp-card-${disp.id}`}
+                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-semibold text-blue-800">
+                                {disp.disposition_number}
+                            </span>
+                            <DispositionStageBadge stage={disp.stage} />
                         </div>
-                    ))}
+                        <p className="mt-2 text-sm font-medium text-slate-900">
+                            {disp.incoming_letter?.subject ?? '-'}
+                        </p>
+                        <dl className="mt-2 space-y-1 text-xs">
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Dari
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.incoming_letter?.sender ?? '-'}
+                                </dd>
+                            </div>
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Tgl Terima
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.incoming_letter?.received_date ?? '-'}
+                                </dd>
+                            </div>
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Penerima
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.recipients
+                                        ?.map((r) => r.user?.name)
+                                        .filter(Boolean)
+                                        .join(', ') || '-'}
+                                </dd>
+                            </div>
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Tim
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.forward_entry_ids &&
+                                    disp.forward_entry_ids.length > 0
+                                        ? disp.forward_entry_ids
+                                              .map((id) => teamNameById.get(id))
+                                              .filter(Boolean)
+                                              .join(', ')
+                                        : '-'}
+                                </dd>
+                            </div>
+                            <div className="flex gap-2">
+                                <dt className="w-16 shrink-0 text-slate-400">
+                                    Tgl Selesai
+                                </dt>
+                                <dd className="text-slate-700">
+                                    {disp.completed_at ?? '-'}
+                                </dd>
+                            </div>
+                        </dl>
+                        <div className="mt-3 flex items-center justify-end gap-1.5">
+                            <Link
+                                href={`/dispositions/${disp.id}`}
+                                title="Detail / DOCX"
+                                aria-label="Detail / DOCX"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                            >
+                                <Eye className="h-4 w-4" />
+                            </Link>
+                            {canEdit && (
+                                <Link
+                                    href={`/dispositions/${disp.id}/edit`}
+                                    title="Ubah"
+                                    aria-label="Ubah"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Link>
+                            )}
+                            {canDelete && (
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteTarget(disp)}
+                                    title="Hapus"
+                                    aria-label="Hapus"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                >
+                                    <Trash className="h-4 w-4" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                ))}
 
                 {(showAwaiting ? disposableLetters.length : 0) === 0 &&
-                    (showDispositions ? dispositions.data.length : 0) === 0 && (
+                    dispositionsToShow.length === 0 && (
                         <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
                             Belum ada data disposisi.
                         </div>

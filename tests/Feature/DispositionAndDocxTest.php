@@ -342,6 +342,7 @@ test('kepala biro sees disposable letters on the dispositions index', function (
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Dispositions/index')
+            ->where('tabMode', 'disposisi')
             ->has('disposableLetters', 1)
         );
 
@@ -353,7 +354,10 @@ test('kepala biro sees disposable letters on the dispositions index', function (
     $this->actingAs($ketuaTim)
         ->get(route('dispositions.index'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('disposableLetters', 0));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tabMode', 'acc')
+            ->has('disposableLetters', 0)
+        );
 });
 
 test('disposition forwarded roster reflects the managed roster', function () {

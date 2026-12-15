@@ -82,6 +82,9 @@ class DispositionController extends Controller
             'stageOptions' => $this->stageOptions(),
             'teamOptions' => $this->teamOptions(),
             'canSeeAll' => $seesEvery,
+            'tabMode' => $user->hasRole('ketua_tim') || $user->hasRole('pegawai')
+                ? 'acc'
+                : 'disposisi',
             'teamSummary' => $seesEvery && $team === '' ? $this->teamSummary() : [],
             'disposableLetters' => $this->disposableLetters($user),
         ]);
