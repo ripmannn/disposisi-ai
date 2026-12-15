@@ -106,31 +106,6 @@ export default function DispositionsIndex({
         >
             <Head title="Disposisi" />
 
-            <div className="mb-3 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-                {(
-                    [
-                        ['all', 'Semua'],
-                        ['belum', 'Belum disposisi'],
-                        ['sudah', 'Sudah disposisi'],
-                    ] as const
-                ).map(([key, label]) => (
-                    <button
-                        key={key}
-                        type="button"
-                        onClick={() => setTab(key)}
-                        aria-pressed={tab === key}
-                        className={cn(
-                            'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                            tab === key
-                                ? 'bg-blue-700 text-white'
-                                : 'text-slate-600 hover:bg-slate-100',
-                        )}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
-
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                 <input
                     type="text"
@@ -200,6 +175,31 @@ export default function DispositionsIndex({
                     </div>
                 </div>
             )}
+
+            <div className="mb-3 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+                {(
+                    [
+                        ['all', 'Semua'],
+                        ['belum', 'Belum disposisi'],
+                        ['sudah', 'Sudah disposisi'],
+                    ] as const
+                ).map(([key, label]) => (
+                    <button
+                        key={key}
+                        type="button"
+                        onClick={() => setTab(key)}
+                        aria-pressed={tab === key}
+                        className={cn(
+                            'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+                            tab === key
+                                ? 'bg-blue-700 text-white'
+                                : 'text-slate-600 hover:bg-slate-100',
+                        )}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
 
             <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
                 <div className="overflow-x-auto">
