@@ -56,7 +56,7 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
-        $admin->roles()->sync([Role::query()->where('slug', 'admin')->value('id')]);
+        $admin->roles()->sync([Role::query()->where('slug', 'sekretaris')->value('id')]);
 
         $pimpinan = User::query()->updateOrCreate(
             ['email' => 'pimpinan@arsify.go.id'],
@@ -71,7 +71,7 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
-        $pimpinan->roles()->sync([Role::query()->where('slug', 'pimpinan')->value('id')]);
+        $pimpinan->roles()->sync([Role::query()->where('slug', 'kepala_biro')->value('id')]);
 
         $pegawai = User::query()->updateOrCreate(
             ['email' => 'pegawai@arsify.go.id'],
@@ -145,7 +145,8 @@ class DatabaseSeeder extends Seeder
                 'incoming_letter_id' => $incoming1->id,
                 'disposition_number' => 'DSP-2026-0001',
                 'instruction' => 'Mohon hadiri rapat koordinasi bersama tim Satu Data dan siapkan bahan paparan Sestama.',
-                'status' => 'pending',
+                'status' => 'in_progress',
+                'stage' => 'awaiting_team',
                 'created_by' => $pimpinan->id,
             ]);
 

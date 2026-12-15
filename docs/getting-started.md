@@ -47,12 +47,12 @@ harus konsisten (lihat [configuration.md](configuration.md)).
 
 Semua password `password`:
 
-| Email                     | Peran                 |
-| ------------------------- | --------------------- |
-| `superadmin@arsify.go.id` | Super Admin           |
-| `admin@arsify.go.id`      | Admin Kesekretariatan |
-| `pimpinan@arsify.go.id`   | Pimpinan              |
-| `pegawai@arsify.go.id`    | Pegawai               |
+| Email                     | Peran       |
+| ------------------------- | ----------- |
+| `superadmin@arsify.go.id` | Super Admin |
+| `admin@arsify.go.id`      | Sekretaris  |
+| `pimpinan@arsify.go.id`   | Kepala Biro |
+| `pegawai@arsify.go.id`    | Pegawai     |
 
 ## Setelah seeding (penting untuk fitur AI)
 

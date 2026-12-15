@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DispositionStage;
 use App\Enums\DispositionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Models\Disposition;
 use App\Models\Event;
+use App\Models\ForwardRosterEntry;
 use App\Models\IncomingLetter;
 use App\Models\OutgoingLetter;
 use App\Models\User;
@@ -37,9 +39,12 @@ class DashboardController extends Controller
         $totalOutgoing = OutgoingLetter::query()->count();
         $outgoingToday = OutgoingLetter::query()->whereDate('letter_date', $today)->count();
 
+        $seesEveryDisposition = $user->hasPermission('dispositions.create')
+            || $user->hasPermission('dispositions.forward');
+
         $dispositionBaseQuery = Disposition::query()
             ->when(
-                $user->hasRole('pegawai') && ! $user->hasPermission('dispositions.create'),
+                ! $seesEveryDisposition,
                 fn ($q) => $q->whereHas('recipients', fn ($rq) => $rq->where('user_id', $user->id)),
             );
 
@@ -47,6 +52,73 @@ class DashboardController extends Controller
         $pendingDispositions = (clone $dispositionBaseQuery)
             ->where('status', DispositionStatus::Pending->value)
             ->count();
+
+        // Surat final yang belum punya disposisi = menunggu disposisi Kepala Biro.
+        $awaitingDispositionCount = (clone $incomingBaseQuery)
+            ->whereDoesntHave('dispositions')
+            ->count();
+
+        $awaitingForwardCount = (clone $dispositionBaseQuery)
+            ->where('stage', DispositionStage::AwaitingSecretary->value)
+            ->count();
+
+        $awaitingTeamCount = (clone $dispositionBaseQuery)
+            ->where('stage', DispositionStage::AwaitingTeam->value)
+            ->count();
+
+        // Ketua Tim: daftar tugas pribadi yang belum selesai.
+        $myTasks = $seesEveryDisposition
+            ? []
+            : (clone $dispositionBaseQuery)
+                ->with(['incomingLetter:id,subject,letter_number,sender,urgency', 'creator:id,name'])
+                ->where('stage', '!=', DispositionStage::Done->value)
+                ->latest('id')
+                ->limit(8)
+                ->get()
+                ->map(static fn (Disposition $d): array => [
+                    'id' => $d->id,
+                    'disposition_number' => $d->disposition_number,
+                    'subject' => $d->incomingLetter?->subject,
+                    'sender' => $d->incomingLetter?->sender,
+                    'urgency' => $d->incomingLetter?->urgency,
+                    'stage' => $d->stage->value,
+                    'due_date' => $d->due_date,
+                    'creator' => $d->creator?->name,
+                ])
+                ->values()
+                ->all();
+
+        // Sekretaris/Kepala Biro: progres per tim (divisi pada Diteruskan Kepada).
+        $teamProgress = [];
+        if ($seesEveryDisposition) {
+            $divisions = ForwardRosterEntry::query()->pluck('division_name', 'id');
+            $progress = [];
+
+            (clone $dispositionBaseQuery)
+                ->whereIn('stage', [DispositionStage::AwaitingTeam->value, DispositionStage::Done->value])
+                ->get(['id', 'stage', 'forward_entry_ids'])
+                ->each(function (Disposition $d) use (&$progress): void {
+                    foreach ($d->forward_entry_ids ?? [] as $entryId) {
+                        $progress[$entryId] ??= ['awaiting_team' => 0, 'done' => 0];
+
+                        if ($d->stage === DispositionStage::Done) {
+                            $progress[$entryId]['done']++;
+                        } else {
+                            $progress[$entryId]['awaiting_team']++;
+                        }
+                    }
+                });
+
+            foreach ($progress as $entryId => $counts) {
+                $teamProgress[] = [
+                    'division' => $divisions[$entryId] ?? 'Tim #'.$entryId,
+                    'awaiting_team' => $counts['awaiting_team'],
+                    'done' => $counts['done'],
+                ];
+            }
+
+            usort($teamProgress, static fn (array $a, array $b): int => $b['awaiting_team'] <=> $a['awaiting_team']);
+        }
 
         $todayEvents = Event::query()
             ->with('participants:id,name')
@@ -117,7 +189,13 @@ class DashboardController extends Controller
                 'outgoing_today' => $outgoingToday,
                 'today_events_count' => $todayEvents->count(),
                 'draft_incoming_count' => $draftIncomingCount,
+                'awaiting_disposition_count' => $awaitingDispositionCount,
+                'awaiting_forward_count' => $awaitingForwardCount,
+                'awaiting_team_count' => $awaitingTeamCount,
             ],
+            'sees_every_disposition' => $seesEveryDisposition,
+            'my_tasks' => $myTasks,
+            'team_progress' => $teamProgress,
             'monthly_trend' => $monthlyTrend,
             'today_events' => $todayEvents,
             'upcoming_events' => $upcomingEvents,

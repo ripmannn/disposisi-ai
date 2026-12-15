@@ -50,14 +50,14 @@ test('super admin previews another role and permissions follow', function () {
         ->get('/dashboard')
         ->assertOk();
 
-    // As admin: administration stays closed, but letter entry opens.
+    // As sekretaris: administration stays closed, but letter entry opens.
     $this->actingAs($superAdmin)
-        ->withSession(['impersonated_role_slug' => 'admin'])
+        ->withSession(['impersonated_role_slug' => 'sekretaris'])
         ->get('/admin/users')
         ->assertForbidden();
 
     $this->actingAs($superAdmin)
-        ->withSession(['impersonated_role_slug' => 'admin'])
+        ->withSession(['impersonated_role_slug' => 'sekretaris'])
         ->get('/incoming-letters/create')
         ->assertOk();
 });

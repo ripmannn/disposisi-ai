@@ -10,7 +10,7 @@ beforeEach(function (): void {
 });
 
 test('editing an incoming letter does not flag its own agenda number as taken', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $letter = IncomingLetter::factory()->create(['created_by' => $admin->id]);
 
     $this->actingAs($admin)->put(route('incoming-letters.update', $letter), [
@@ -27,7 +27,7 @@ test('editing an incoming letter does not flag its own agenda number as taken', 
 });
 
 test('editing an outgoing letter does not flag its own number as taken', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $letter = OutgoingLetter::factory()->create(['created_by' => $admin->id]);
 
     $this->actingAs($admin)->put(route('outgoing-letters.update', $letter), [

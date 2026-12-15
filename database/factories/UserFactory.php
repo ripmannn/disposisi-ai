@@ -85,7 +85,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * Assign a role slug (super_admin, admin, pimpinan, pegawai) after creation.
+     * Assign a role slug (super_admin, sekretaris, kepala_biro, ketua_tim, pegawai) after creation.
      */
     public function withRole(string $roleSlug): static
     {
@@ -108,18 +108,36 @@ class UserFactory extends Factory
 
     public function admin(): static
     {
+        return $this->sekretaris();
+    }
+
+    public function sekretaris(): static
+    {
         return $this->state(fn (array $attributes): array => [
-            'position' => 'Admin Tata Usaha Sestama',
+            'position' => 'Sekretaris Tata Usaha',
             'unit' => 'Bagian Tata Usaha Sestama',
-        ])->withRole('admin');
+        ])->withRole('sekretaris');
     }
 
     public function pimpinan(): static
     {
+        return $this->kepalaBiro();
+    }
+
+    public function kepalaBiro(): static
+    {
         return $this->state(fn (array $attributes): array => [
-            'position' => 'Sekretaris Utama',
-            'unit' => 'Sekretariat Utama',
-        ])->withRole('pimpinan');
+            'position' => 'Kepala Biro',
+            'unit' => 'Biro Sumber Daya Manusia',
+        ])->withRole('kepala_biro');
+    }
+
+    public function ketuaTim(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'position' => 'Ketua Tim',
+            'unit' => 'Biro Sumber Daya Manusia',
+        ])->withRole('ketua_tim');
     }
 
     public function pegawai(): static

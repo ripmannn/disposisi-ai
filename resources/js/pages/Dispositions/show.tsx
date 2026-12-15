@@ -6,8 +6,12 @@ import {
     useHttp,
     usePage,
 } from '@inertiajs/react';
+import { useState } from 'react';
 import { DispositionSheetPreview } from '@/components/DispositionSheetPreview';
-import { DispositionStatusBadge } from '@/components/StatusBadge';
+import {
+    DispositionStageBadge,
+    DispositionStatusBadge,
+} from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type {
     Disposition,
@@ -32,33 +36,35 @@ export default function DispositionsShow({
     dispositionActions,
     forwardRoster,
     templateHeader,
+    canForward,
 }: {
     disposition: Disposition;
     statusOptions: string[];
     dispositionActions: DispositionActionOption[];
     forwardRoster: ForwardRosterOption[];
     templateHeader: TemplateHeader;
+    canForward: boolean;
 }) {
     const { auth } = usePage<SharedPageProps>().props;
-    const canEditRole =
-        auth.user?.roles.some(
-            (r) =>
-                r.slug === 'super_admin' ||
-                r.slug === 'admin' ||
-                r.slug === 'pimpinan',
-        ) ?? false;
-    const canEdit =
-        canEditRole && auth.permissions.includes('dispositions.update');
+    const canEdit = auth.permissions.includes('dispositions.update');
     const canGenerate = auth.permissions.includes('dispositions.generate_docx');
-    const canRespond =
-        auth.permissions.includes('dispositions.respond') ||
-        auth.permissions.includes('dispositions.update');
+    const canRespond = auth.permissions.includes('dispositions.respond');
 
+    const [forwarding, setForwarding] = useState(false);
     const generateHttp = useHttp({});
     const statusForm = useForm({
         status: disposition.status,
         response_notes: '',
     });
+
+    function forwardDisposition() {
+        setForwarding(true);
+        router.post(
+            `/dispositions/${disposition.id}/forward`,
+            {},
+            { onFinish: () => setForwarding(false) },
+        );
+    }
 
     function generateDocx() {
         void generateHttp.post(`/api/dispositions/${disposition.id}/generate`, {
@@ -82,6 +88,18 @@ export default function DispositionsShow({
             backHref="/dispositions"
             actions={
                 <div className="flex flex-wrap gap-2">
+                    {canForward && (
+                        <button
+                            type="button"
+                            onClick={forwardDisposition}
+                            disabled={forwarding}
+                            className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        >
+                            {forwarding
+                                ? 'Meneruskan...'
+                                : 'Teruskan ke Ketua Tim'}
+                        </button>
+                    )}
                     {canEdit && (
                         <Link
                             href={`/dispositions/${disposition.id}/edit`}
@@ -158,6 +176,12 @@ export default function DispositionsShow({
                         <p className="font-mono text-xs text-slate-500">
                             {disposition.disposition_number}
                         </p>
+                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                            <span className="text-xs font-medium text-slate-500">
+                                Tahap
+                            </span>
+                            <DispositionStageBadge stage={disposition.stage} />
+                        </div>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -165,6 +189,11 @@ export default function DispositionsShow({
                             Penerima & Tindak Lanjut
                         </h3>
                         <div className="space-y-2.5">
+                            {(disposition.recipients?.length ?? 0) === 0 && (
+                                <p className="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500">
+                                    Belum diteruskan ke Ketua Tim.
+                                </p>
+                            )}
                             {disposition.recipients?.map((rec) => (
                                 <div
                                     key={rec.id}

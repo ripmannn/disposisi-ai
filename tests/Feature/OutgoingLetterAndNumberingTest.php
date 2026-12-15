@@ -14,7 +14,7 @@ beforeEach(function (): void {
 });
 
 test('outgoing letter numbering previews and allocates sequential unique numbers atomically', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $manuscript = ManuscriptType::query()->firstOrFail();
     $level = LetterLevel::query()->firstOrFail();
     $classification = Classification::query()->firstOrFail();

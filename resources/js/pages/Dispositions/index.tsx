@@ -2,7 +2,11 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
-import { DispositionStatusBadge, UrgencyBadge } from '@/components/StatusBadge';
+import {
+    DispositionStageBadge,
+    DispositionStatusBadge,
+    UrgencyBadge,
+} from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type { Disposition, Paginated, SharedPageProps } from '@/types';
 
@@ -10,33 +14,28 @@ export default function DispositionsIndex({
     dispositions,
     filters,
     statusOptions,
+    stageOptions,
 }: {
     dispositions: Paginated<Disposition>;
-    filters: { search: string; status: string };
+    filters: { search: string; status: string; stage: string };
     statusOptions: string[];
+    stageOptions: { value: string; label: string }[];
 }) {
     const { auth } = usePage<SharedPageProps>().props;
-    const canEditRole =
-        auth.user?.roles.some(
-            (r) =>
-                r.slug === 'super_admin' ||
-                r.slug === 'admin' ||
-                r.slug === 'pimpinan',
-        ) ?? false;
     const canCreate = auth.permissions.includes('dispositions.create');
-    const canEdit =
-        canEditRole && auth.permissions.includes('dispositions.update');
+    const canEdit = auth.permissions.includes('dispositions.update');
     const canDelete = auth.permissions.includes('dispositions.delete');
 
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status);
+    const [stage, setStage] = useState(filters.stage);
     const [deleteTarget, setDeleteTarget] = useState<Disposition | null>(null);
     const [deleting, setDeleting] = useState(false);
 
     function applyFilters() {
         router.get(
             '/dispositions',
-            { search, status },
+            { search, status, stage },
             { preserveState: true },
         );
     }
@@ -44,7 +43,7 @@ export default function DispositionsIndex({
     return (
         <AppLayout
             title="Disposisi Surat"
-            subtitle="Penerusan instruksi pimpinan, status tindak lanjut, dan generate lembar disposisi DOCX"
+            subtitle="Alur disposisi: Kepala Biro → Sekretaris → Ketua Tim, status tahap, dan lembar disposisi DOCX"
             actions={
                 canCreate && (
                     <Link
@@ -79,6 +78,18 @@ export default function DispositionsIndex({
                         </option>
                     ))}
                 </select>
+                <select
+                    value={stage}
+                    onChange={(e) => setStage(e.target.value)}
+                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                >
+                    <option value="">Semua Tahap</option>
+                    {stageOptions.map((s) => (
+                        <option key={s.value} value={s.value}>
+                            {s.label}
+                        </option>
+                    ))}
+                </select>
                 <button
                     type="button"
                     onClick={applyFilters}
@@ -99,6 +110,7 @@ export default function DispositionsIndex({
                                 </th>
                                 <th className="px-4 py-3">Penerima</th>
                                 <th className="px-4 py-3">Status</th>
+                                <th className="px-4 py-3">Tahap</th>
                                 <th className="px-4 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -106,7 +118,7 @@ export default function DispositionsIndex({
                             {dispositions.data.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={5}
+                                        colSpan={6}
                                         className="px-4 py-8 text-center text-sm text-slate-500"
                                     >
                                         Belum ada data disposisi.
@@ -160,6 +172,11 @@ export default function DispositionsIndex({
                                         <td className="px-4 py-3 whitespace-nowrap">
                                             <DispositionStatusBadge
                                                 status={disp.status}
+                                            />
+                                        </td>
+                                        <td className="px-4 py-3 whitespace-nowrap">
+                                            <DispositionStageBadge
+                                                stage={disp.stage}
                                             />
                                         </td>
                                         <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">

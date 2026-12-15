@@ -91,3 +91,17 @@ export function DispositionStatusBadge({ status }: { status: string }) {
     const item = map[status] ?? { label: status, variant: 'default' };
     return <Badge variant={item.variant}>{item.label}</Badge>;
 }
+
+export function DispositionStageBadge({ stage }: { stage: string }) {
+    const map: Record<string, { label: string; variant: BadgeVariant }> = {
+        awaiting_secretary: {
+            label: 'Menunggu diteruskan Sekretaris',
+            variant: 'amber',
+        },
+        awaiting_team: { label: 'Menunggu ACC Ketua Tim', variant: 'blue' },
+        done: { label: 'Selesai', variant: 'emerald' },
+    };
+
+    const item = map[stage] ?? { label: stage, variant: 'default' };
+    return <Badge variant={item.variant}>{item.label}</Badge>;
+}

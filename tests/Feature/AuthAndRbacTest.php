@@ -8,7 +8,7 @@ beforeEach(function (): void {
 });
 
 test('active user can login and logout with activity logs', function () {
-    $user = User::factory()->withRole('admin')->create([
+    $user = User::factory()->withRole('sekretaris')->create([
         'email' => 'admin-test@arsify.go.id',
     ]);
 
@@ -52,7 +52,7 @@ test('inactive user is rejected on login', function () {
 
 test('rbac enforces role access boundaries across modules', function () {
     $pegawai = User::factory()->withRole('pegawai')->create();
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $superAdmin = User::factory()->withRole('super_admin')->create();
 
     $this->actingAs($pegawai)->get('/dashboard')->assertOk();
@@ -77,8 +77,8 @@ test('user factory role and sso states create valid users', function () {
     $pegawai = User::factory()->pegawai()->ssoBps('bps-sub-001')->create();
 
     expect($superAdmin->hasRole('super_admin'))->toBeTrue()
-        ->and($admin->hasRole('admin'))->toBeTrue()
-        ->and($pimpinan->hasRole('pimpinan'))->toBeTrue()
+        ->and($admin->hasRole('sekretaris'))->toBeTrue()
+        ->and($pimpinan->hasRole('kepala_biro'))->toBeTrue()
         ->and($pegawai->hasRole('pegawai'))->toBeTrue()
         ->and($pegawai->sso_provider)->toBe('bps')
         ->and($pegawai->sso_subject)->toBe('bps-sub-001')

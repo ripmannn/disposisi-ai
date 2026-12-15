@@ -30,7 +30,7 @@ di `resources/js/layouts/AppLayout.tsx`.
 | Dashboard    | `dashboard.view`                                                                                                             |
 | Surat masuk  | `incoming_letters.view`, `.view_confidential`, `.create`, `.update`, `.verify`, `.delete`, `.force_delete`, `.import_export` |
 | Surat keluar | `outgoing_letters.view`, `.create`, `.update`, `.delete`, `.force_delete`, `.import_export`                                  |
-| Disposisi    | `dispositions.view`, `.create`, `.update`, `.respond`, `.generate_docx`, `.delete`                                           |
+| Disposisi    | `dispositions.view`, `.create`, `.forward`, `.update`, `.respond`, `.generate_docx`, `.delete`                               |
 | Master       | `master.view`, `master.manage`                                                                                               |
 | Agenda       | `events.view`, `.create`, `.update`, `.delete`, `.export`                                                                    |
 | AI           | `ai_assistant.use`, `ai_assistant.search_confidential`                                                                       |
@@ -38,25 +38,25 @@ di `resources/js/layouts/AppLayout.tsx`.
 
 ## Matriks peran
 
-| Kemampuan                                      | Super Admin | Admin | Pimpinan | Pegawai |
-| ---------------------------------------------- | :---------: | :---: | :------: | :-----: |
-| Lihat dashboard                                |     ✅      |  ✅   |    ✅    |   ✅    |
-| Lihat surat (non-rahasia)                      |     ✅      |  ✅   |    ✅    |   ✅    |
-| Lihat surat _Rahasia / Sangat Rahasia_         |     ✅      |  ✅   |    ✅    |   ❌    |
-| Tambah/ubah surat masuk                        |     ✅      |  ✅   |    ❌    |   ❌    |
-| Verifikasi draft                               |     ✅      |  ✅   |    ❌    |   ❌    |
-| Buat/ubah surat keluar                         |     ✅      |  ✅   |    ❌    |   ❌    |
-| Buat disposisi                                 |     ✅      |  ✅   |    ✅    |   ❌    |
-| Respons disposisi                              |     ✅      |  ✅   |    ✅    |   ✅    |
-| Generate DOCX disposisi                        |     ✅      |  ✅   |    ✅    |   ❌    |
-| Kelola master data                             |     ✅      |  ✅   |    ❌    |   ❌    |
-| Kelola agenda                                  |     ✅      |  ✅   |    ❌    |   ❌    |
-| Tanya AI                                       |     ✅      |  ✅   |    ✅    |   ✅    |
-| Cari dokumen _Rahasia / Sangat Rahasia_ via AI |     ✅      |  ✅   |    ❌    |   ❌    |
-| Kelola pengguna/peran/pengaturan               |     ✅      |  ❌   |    ❌    |   ❌    |
+| Kemampuan                                      | Super Admin | Sekretaris | Kepala Biro | Ketua Tim |
+| ---------------------------------------------- | :---------: | :--------: | :---------: | :-------: |
+| Lihat dashboard                                |     ✅      |     ✅     |     ✅      |    ✅     |
+| Lihat surat (non-rahasia)                      |     ✅      |     ✅     |     ✅      |    ✅     |
+| Lihat surat _Rahasia / Sangat Rahasia_         |     ✅      |     ✅     |     ✅      |    ❌     |
+| Tambah/ubah surat masuk & keluar               |     ✅      |     ✅     |     ❌      |    ❌     |
+| Verifikasi draft                               |     ✅      |     ✅     |     ❌      |    ❌     |
+| Beri disposisi (buat)                          |     ✅      |     ❌     |     ✅      |    ❌     |
+| Teruskan disposisi ke Ketua Tim                |     ✅      |     ✅     |     ❌      |    ❌     |
+| ACC / tandai selesai disposisi                 |     ✅      |     ❌     |     ❌      |    ✅     |
+| Generate DOCX disposisi                        |     ✅      |     ✅     |     ✅      |    ❌     |
+| Kelola master data                             |     ✅      |     ✅     |     ❌      |    ❌     |
+| Kelola agenda                                  |     ✅      |     ✅     |     ❌      |    ❌     |
+| Tanya AI                                       |     ✅      |     ✅     |     ✅      |    ✅     |
+| Cari dokumen _Rahasia / Sangat Rahasia_ via AI |     ✅      |     ✅     |     ❌      |    ❌     |
+| Kelola pengguna/peran/pengaturan               |     ✅      |     ❌     |     ❌      |    ❌     |
 
-> Pegawai hanya melihat disposisi yang ditugaskan kepadanya (difilter di
-> `DispositionController::index` dan `DashboardController`).
+> Ketua Tim hanya melihat disposisi yang ditugaskan kepadanya; Sekretaris dan
+> Kepala Biro melihat seluruh disposisi beserta progres per tim.
 
 ## Pratinjau peran (switch role)
 

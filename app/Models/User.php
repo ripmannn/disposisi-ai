@@ -120,7 +120,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Scope active Biro SDM Ketua Tim (role: pimpinan) used in disposition routing.
+     * Scope active Biro SDM Ketua Tim (role: ketua_tim) used in disposition routing.
      *
      * @param  Builder<User>  $query
      * @return Builder<User>
@@ -131,7 +131,7 @@ class User extends Authenticatable
         return $query
             ->where('is_active', true)
             ->where('unit', 'Biro Sumber Daya Manusia')
-            ->whereHas('roles', static fn (Builder $roleQuery): Builder => $roleQuery->where('slug', 'pimpinan'))
+            ->whereHas('roles', static fn (Builder $roleQuery): Builder => $roleQuery->where('slug', 'ketua_tim'))
             ->orderBy('id');
     }
 

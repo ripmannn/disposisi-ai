@@ -21,7 +21,7 @@ test('vision extraction sends the document inline and reads the barcode-area sen
     config()->set('arsify.ai.gemini_api_key', 'test-key');
     config()->set('arsify.ai.use_vision', true);
 
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $letter = IncomingLetter::factory()->draft()->create([
         'file_path' => 'incoming_letters/scan.png',
         'file_mime' => 'image/png',

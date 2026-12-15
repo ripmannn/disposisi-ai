@@ -21,7 +21,7 @@ beforeEach(function (): void {
 });
 
 test('admin can store manual incoming letter and view private preview', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $file = UploadedFile::fake()->create('surat-resmi.pdf', 100, 'application/pdf');
 
     $response = $this->actingAs($admin)->post('/incoming-letters', [
@@ -49,7 +49,7 @@ test('admin can store manual incoming letter and view private preview', function
 
 test('ai upload creates draft, runs ProcessDocumentJob, and requires manual verification', function () {
     Queue::fake();
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $image = UploadedFile::fake()->create('scan-surat.png', 100, 'image/png');
 
     $response = $this->actingAs($admin)->post('/incoming-letters', [
@@ -132,7 +132,7 @@ test('ai upload creates draft, runs ProcessDocumentJob, and requires manual veri
 
 test('confidential rahasia documents are blocked from gemini ai on backend and logged', function () {
     Http::fake();
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $pegawai = User::factory()->withRole('pegawai')->create();
     $file = UploadedFile::fake()->create('rahasia.png', 100, 'image/png');
 
@@ -177,7 +177,7 @@ test('confidential rahasia documents are blocked from gemini ai on backend and l
 });
 
 test('incoming letters can be imported via csv and exported as xlsx', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $csvContent = "nomor_surat,tanggal_surat,tanggal_terima,asal_surat,perihal,urgensi\n"
         ."B-200/SET/11/2026,2026-11-10,2026-11-11,BPS Provinsi,Laporan Bulanan,Biasa\n";
@@ -198,7 +198,7 @@ test('incoming letters can be imported via csv and exported as xlsx', function (
 });
 
 test('ai extract endpoint surfaces actionable error when ocr binary or gemini key is missing', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $letter = IncomingLetter::factory()->draft()->create([
         'file_path' => 'incoming_letters/scan.jpg',
