@@ -209,7 +209,7 @@ export default function DispositionsIndex({
                             {disposableLetters.map((letter) => (
                                 <tr
                                     key={`letter-${letter.id}`}
-                                    className="bg-amber-50/40 hover:bg-amber-50"
+                                    className="hover:bg-slate-50"
                                 >
                                     <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap text-amber-700">
                                         Belum
@@ -379,7 +379,7 @@ export default function DispositionsIndex({
                 {disposableLetters.map((letter) => (
                     <div
                         key={`letter-card-${letter.id}`}
-                        className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 shadow-xs"
+                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
                     >
                         <div className="flex items-center justify-between gap-2">
                             <Badge variant="amber">Belum didisposisi</Badge>
