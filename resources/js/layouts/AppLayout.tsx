@@ -333,10 +333,21 @@ export default function AppLayout({
                         </Link>
 
                         {canSwitchRole && (
-                            <div className="rounded-xl bg-white/5 p-2.5">
+                            <div
+                                className={cn(
+                                    'rounded-xl bg-white/5 p-2.5 transition',
+                                    isImpersonating &&
+                                        'bg-yellow-300/25 shadow-[0_0_22px_rgba(250,204,21,0.75)] ring-2 ring-yellow-300',
+                                )}
+                            >
                                 <label
                                     htmlFor="role-switch"
-                                    className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase"
+                                    className={cn(
+                                        'mb-1 block text-[11px] font-semibold tracking-wider uppercase',
+                                        isImpersonating
+                                            ? 'text-yellow-200'
+                                            : 'text-blue-200/70',
+                                    )}
                                 >
                                     Lihat sebagai peran
                                 </label>
@@ -432,6 +443,31 @@ export default function AppLayout({
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
+                {isImpersonating && (
+                    <div className="m-3 mb-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-yellow-300 bg-yellow-300/40 px-4 py-3 text-sm font-semibold text-yellow-950 shadow-[0_0_30px_rgba(250,204,21,0.7)] ring-1 ring-yellow-200 backdrop-blur sm:m-4 sm:mb-0 print:hidden">
+                        <span className="flex items-center gap-2">
+                            <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-yellow-500" />
+                            <span>
+                                Melihat sebagai{' '}
+                                <strong>{impersonation?.role?.name}</strong> —
+                                menu dan izin mengikuti peran ini.
+                            </span>
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.post(
+                                    '/impersonate/stop',
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                            className="rounded-lg bg-yellow-500 px-3 py-1.5 text-xs font-bold text-yellow-950 shadow-sm transition hover:bg-yellow-400"
+                        >
+                            Kembali ke Super Admin
+                        </button>
+                    </div>
+                )}
                 <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6 print:hidden">
                     <div className="flex min-w-0 items-center gap-3">
                         <button
@@ -498,28 +534,6 @@ export default function AppLayout({
                 </header>
 
                 <main className="flex-1 p-4 sm:p-6 print:p-0">
-                    {isImpersonating && (
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">
-                            <span>
-                                Melihat sebagai{' '}
-                                <strong>{impersonation?.role?.name}</strong> —
-                                menu dan izin mengikuti peran ini.
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    router.post(
-                                        '/impersonate/stop',
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
-                                className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-                            >
-                                Kembali ke Super Admin
-                            </button>
-                        </div>
-                    )}
                     {flash?.success && (
                         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 print:hidden">
                             {flash.success}
