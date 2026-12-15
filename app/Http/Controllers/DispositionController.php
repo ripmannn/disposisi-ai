@@ -38,7 +38,6 @@ class DispositionController extends Controller
         /** @var User $user */
         $user = $request->user();
         $search = trim($request->string('search')->toString());
-        $status = $request->string('status')->toString();
         $stage = $request->string('stage')->toString();
         $team = $request->string('team')->toString();
         $seesEvery = $this->seesEveryDisposition($user);
@@ -53,7 +52,6 @@ class DispositionController extends Controller
                 ! $seesEvery,
                 fn ($q) => $q->whereHas('recipients', fn ($rq) => $rq->where('user_id', $user->id)),
             )
-            ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($stage !== '', fn ($q) => $q->where('stage', $stage))
             ->when(
                 $seesEvery && $team !== '',
@@ -78,11 +76,9 @@ class DispositionController extends Controller
             'dispositions' => $dispositions,
             'filters' => [
                 'search' => $search,
-                'status' => $status,
                 'stage' => $stage,
                 'team' => $team,
             ],
-            'statusOptions' => DispositionStatus::values(),
             'stageOptions' => $this->stageOptions(),
             'teamOptions' => $this->teamOptions(),
             'canSeeAll' => $seesEvery,

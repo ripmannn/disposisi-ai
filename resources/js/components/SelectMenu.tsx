@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -57,29 +57,42 @@ export function SelectMenu({
 
     return (
         <div ref={ref} className={cn('relative', className)}>
-            <button
-                type="button"
-                onClick={() => setOpen((prev) => !prev)}
-                aria-haspopup="listbox"
-                aria-expanded={open}
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-left text-sm transition outline-none hover:bg-slate-50 focus:ring-2 focus:ring-blue-400/60"
-            >
-                <span
-                    className={cn(
-                        'truncate',
-                        current ? 'text-slate-700' : 'text-slate-400',
-                    )}
-                    title={current?.label}
+            <div className="flex items-center rounded-xl border border-slate-300 bg-white transition outline-none focus-within:ring-2 focus-within:ring-blue-400/60 hover:bg-slate-50">
+                <button
+                    type="button"
+                    onClick={() => setOpen((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={open}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 bg-transparent px-3 py-2 text-left text-sm outline-none"
                 >
-                    {current ? current.label : placeholder}
-                </span>
-                <ChevronDown
-                    className={cn(
-                        'h-4 w-4 shrink-0 text-slate-400 transition',
-                        open && 'rotate-180',
-                    )}
-                />
-            </button>
+                    <span
+                        className={cn(
+                            'truncate',
+                            current ? 'text-slate-700' : 'text-slate-400',
+                        )}
+                        title={current?.label}
+                    >
+                        {current ? current.label : placeholder}
+                    </span>
+                    <ChevronDown
+                        className={cn(
+                            'h-4 w-4 shrink-0 text-slate-400 transition',
+                            open && 'rotate-180',
+                        )}
+                    />
+                </button>
+                {value !== '' && (
+                    <button
+                        type="button"
+                        onClick={() => onChange('')}
+                        aria-label="Hapus pilihan"
+                        title="Hapus pilihan"
+                        className="mr-1 shrink-0 rounded-md p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+                    >
+                        <X className="h-3.5 w-3.5" />
+                    </button>
+                )}
+            </div>
 
             {open && (
                 <div className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
