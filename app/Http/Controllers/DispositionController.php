@@ -146,7 +146,7 @@ class DispositionController extends Controller
         $disposition = Disposition::query()->create([
             'incoming_letter_id' => $letter->id,
             'disposition_number' => $numberingService->generateDispositionNumber(),
-            'instruction' => $validated['instruction'],
+            'instruction' => $validated['instruction'] ?? '',
             'actions' => $actions,
             'forward_entry_ids' => $forwardEntryIds,
             'notes' => $validated['notes'] ?? null,
@@ -273,7 +273,7 @@ class DispositionController extends Controller
 
         $disposition->update([
             'incoming_letter_id' => $letter->id,
-            'instruction' => $validated['instruction'],
+            'instruction' => $validated['instruction'] ?? '',
             'actions' => $actions,
             'forward_entry_ids' => $forwardEntryIds,
             'notes' => $validated['notes'] ?? null,

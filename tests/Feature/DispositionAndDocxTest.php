@@ -360,6 +360,22 @@ test('kepala biro sees disposable letters on the dispositions index', function (
         );
 });
 
+test('disposition dapat dibuat tanpa catatan/arahan (opsional)', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    $ketuaTim = User::factory()->ketuaTim()->create();
+    ['entry' => $entry] = rosterEntryFor($ketuaTim, 'Tim Opsional', 1);
+
+    $letter = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+
+    $this->actingAs($kepalaBiro)->post('/dispositions', [
+        'incoming_letter_id' => $letter->id,
+        'forward_entry_ids' => [$entry->id],
+    ])->assertRedirect();
+
+    expect(Disposition::query()->firstOrFail()->instruction)->toBe('');
+});
+
 test('disposition forwarded roster reflects the managed roster', function () {
     $this->seed([KetuaTeamSeeder::class, ForwardRosterSeeder::class]);
 

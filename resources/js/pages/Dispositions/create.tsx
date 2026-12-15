@@ -120,7 +120,8 @@ export default function DispositionsCreate({
                     >
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Surat Masuk (Final)
+                                Surat Masuk (Final){' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <SelectMenu
                                 value={String(
@@ -154,7 +155,10 @@ export default function DispositionsCreate({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Pilihan Disposisi (Sesuai Lembar Disposisi 1–20)
+                                Pilihan Disposisi (Sesuai Lembar Disposisi 1–20){' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <div className="grid gap-1.5 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
                                 {dispositionActions.map((act) => (
@@ -185,7 +189,8 @@ export default function DispositionsCreate({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Diteruskan Kepada (Pilih Minimal 1)
+                                Diteruskan Kepada (Pilih Minimal 1){' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <SearchMultiSelect
                                 options={rosterOptions}
@@ -201,11 +206,13 @@ export default function DispositionsCreate({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Catatan / Arahan Pimpinan
+                                Catatan / Arahan Pimpinan{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <textarea
                                 rows={4}
-                                required
                                 value={form.data.instruction}
                                 onChange={(e) =>
                                     form.setData('instruction', e.target.value)
@@ -223,7 +230,10 @@ export default function DispositionsCreate({
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Tgl. Penyelesaian
+                                    Tgl. Penyelesaian{' '}
+                                    <span className="font-normal text-slate-400">
+                                        (Opsional)
+                                    </span>
                                 </label>
                                 <DateField
                                     value={form.data.due_date}
@@ -252,7 +262,10 @@ export default function DispositionsCreate({
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Catatan Tambahan
+                                    Catatan Tambahan{' '}
+                                    <span className="font-normal text-slate-400">
+                                        (Opsional)
+                                    </span>
                                 </label>
                                 <input
                                     type="text"
@@ -265,7 +278,11 @@ export default function DispositionsCreate({
                             </div>
                         </div>
 
-                        <div className="flex justify-end">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-slate-500">
+                                <span className="text-rose-500">*</span> Wajib
+                                diisi
+                            </p>
                             <button
                                 type="submit"
                                 disabled={

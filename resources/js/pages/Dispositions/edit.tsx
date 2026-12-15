@@ -138,7 +138,8 @@ export default function DispositionsEdit({
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div className="sm:col-span-2">
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Surat Masuk (Final)
+                                    Surat Masuk (Final){' '}
+                                    <span className="text-rose-500">*</span>
                                 </label>
                                 <SelectMenu
                                     value={String(
@@ -183,7 +184,10 @@ export default function DispositionsEdit({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Pilihan Disposisi (1–20)
+                                Pilihan Disposisi (1–20){' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <div className="grid gap-1.5 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
                                 {dispositionActions.map((act) => (
@@ -214,7 +218,8 @@ export default function DispositionsEdit({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Diteruskan Kepada (Pilih Minimal 1)
+                                Diteruskan Kepada (Pilih Minimal 1){' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <SearchMultiSelect
                                 options={rosterOptions}
@@ -230,11 +235,13 @@ export default function DispositionsEdit({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Catatan / Arahan Pimpinan
+                                Catatan / Arahan Pimpinan{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <textarea
                                 rows={4}
-                                required
                                 value={form.data.instruction}
                                 onChange={(e) =>
                                     form.setData('instruction', e.target.value)
@@ -251,7 +258,10 @@ export default function DispositionsEdit({
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Tgl. Penyelesaian
+                                    Tgl. Penyelesaian{' '}
+                                    <span className="font-normal text-slate-400">
+                                        (Opsional)
+                                    </span>
                                 </label>
                                 <DateField
                                     value={form.data.due_date}
@@ -279,7 +289,10 @@ export default function DispositionsEdit({
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Catatan Tambahan
+                                    Catatan Tambahan{' '}
+                                    <span className="font-normal text-slate-400">
+                                        (Opsional)
+                                    </span>
                                 </label>
                                 <input
                                     type="text"
@@ -292,22 +305,28 @@ export default function DispositionsEdit({
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-2">
-                            <Link
-                                href={`/dispositions/${disposition.id}`}
-                                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
-                            >
-                                Batal
-                            </Link>
-                            <button
-                                type="submit"
-                                disabled={form.processing}
-                                className="rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
-                            >
-                                {form.processing
-                                    ? 'Menyimpan...'
-                                    : 'Simpan Perubahan'}
-                            </button>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-slate-500">
+                                <span className="text-rose-500">*</span> Wajib
+                                diisi
+                            </p>
+                            <div className="flex gap-2">
+                                <Link
+                                    href={`/dispositions/${disposition.id}`}
+                                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+                                >
+                                    Batal
+                                </Link>
+                                <button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    className="rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                                >
+                                    {form.processing
+                                        ? 'Menyimpan...'
+                                        : 'Simpan Perubahan'}
+                                </button>
+                            </div>
                         </div>
                     </ConfirmForm>
                 </div>

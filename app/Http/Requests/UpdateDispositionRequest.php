@@ -20,7 +20,7 @@ class UpdateDispositionRequest extends FormRequest
     {
         return [
             'incoming_letter_id' => ['required', 'exists:incoming_letters,id'],
-            'instruction' => ['required', 'string', 'max:2000'],
+            'instruction' => ['nullable', 'string', 'max:2000'],
             'actions' => ['nullable', 'array'],
             'actions.*' => ['integer', 'min:1', 'max:20'],
             'notes' => ['nullable', 'string', 'max:2000'],
