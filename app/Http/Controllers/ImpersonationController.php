@@ -34,8 +34,7 @@ class ImpersonationController extends Controller
             newValues: ['role' => $role->slug],
         );
 
-        return redirect()->route('dashboard')
-            ->with('success', "Sekarang melihat sebagai {$role->name}.");
+        return redirect()->route('dashboard');
     }
 
     /**
@@ -109,7 +108,6 @@ class ImpersonationController extends Controller
             newValues: ['role' => $role->slug],
         );
 
-        return redirect()->route('dashboard')
-            ->with('success', "Sekarang melihat sebagai {$role->name}.");
+        return redirect()->route('dashboard');
     }
 }

@@ -110,7 +110,9 @@ Super Admin dapat melihat tampilan tiap peran tanpa akun kedua:
   mengubah izin** — menu, middleware `permission:`, Policy, dan `Gate::before`
   semuanya mengikuti peran yang dipilih (`User::hasRole`, `hasPermission`,
   `permissionSlugs`).
-- Banner kuning muncul saat aktif, dengan tombol **Kembali ke Super Admin**.
+- Saat aktif, muncul pemberitahuan **di dalam halaman** ("Melihat sebagai
+  {peran} — menu dan izin mengikuti peran ini.") beserta tombol **Kembali ke
+  Super Admin** (tidak ada banner terpisah di atas header).
 - Akun asli tidak berubah; peralihan dicatat di activity log
   (`impersonate` / `impersonate_stop`).
 - Peran `super_admin` tidak bisa dipratinjau (itu peran Anda sendiri).

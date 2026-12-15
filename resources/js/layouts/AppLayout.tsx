@@ -432,33 +432,6 @@ export default function AppLayout({
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col bg-white">
-                {isImpersonating && (
-                    <div className="bg-white px-3 pt-3 sm:px-4 sm:pt-4 print:hidden">
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-yellow-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-[0_0_16px_rgba(250,204,21,0.55)] ring-1 ring-yellow-200">
-                            <span className="flex items-center gap-2">
-                                <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-yellow-500" />
-                                <span>
-                                    Melihat sebagai{' '}
-                                    <strong>{impersonation?.role?.name}</strong>{' '}
-                                    — menu dan izin mengikuti peran ini.
-                                </span>
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    router.post(
-                                        '/impersonate/stop',
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
-                                className="rounded-lg bg-[#153E7E] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B]"
-                            >
-                                Kembali ke Super Admin
-                            </button>
-                        </div>
-                    </div>
-                )}
                 <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6 print:hidden">
                     <div className="flex min-w-0 items-center gap-3">
                         <button
@@ -525,6 +498,28 @@ export default function AppLayout({
                 </header>
 
                 <main className="flex-1 p-4 sm:p-6 print:p-0">
+                    {isImpersonating && (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-900 print:hidden">
+                            <span>
+                                Melihat sebagai{' '}
+                                <strong>{impersonation?.role?.name}</strong> —
+                                menu dan izin mengikuti peran ini.
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(
+                                        '/impersonate/stop',
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                className="rounded-lg bg-[#153E7E] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B]"
+                            >
+                                Kembali ke Super Admin
+                            </button>
+                        </div>
+                    )}
                     {flash?.success && (
                         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 print:hidden">
                             {flash.success}
