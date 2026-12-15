@@ -70,9 +70,14 @@ di `resources/js/layouts/AppLayout.tsx`.
 > - **Kepala Biro** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan ·
 >   **seluruh Master Data** (Data Pegawai + Klasifikasi/Jenis Naskah/Tingkatan/
 >   Pengirim). Menu Surat Masuk/Keluar & Tanya AI disembunyikan.
+> - **Sekretaris** — Dashboard · Persuratan (Surat Masuk/Keluar) · Tindak Lanjut
+>   · Jadwal Kegiatan · Master Data. Tanya AI disembunyikan.
 > - **Ketua Tim** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan.
 >   Menu Surat Masuk/Keluar & Tanya AI disembunyikan; Master Data tidak tampil
 >   (tanpa `master.view`).
+> - **Pegawai** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan. Menu
+>   Surat Masuk/Keluar & Tanya AI disembunyikan; Master Data tidak tampil.
+> - **Tanya AI** kini hanya tampil untuk Super Admin.
 
 ## Pratinjau peran (switch role)
 
