@@ -82,4 +82,5 @@ Rute: `POST /impersonate/{role}` dan `POST /impersonate/stop`
 2. Berikan ke peran yang sesuai (bagian `$roles`).
 3. Pasang di rute (`->middleware('permission:<slug>')`) atau Policy.
 4. Jalankan `php artisan db:seed --class=RbacSeeder`.
-5. Jika perlu tampil di menu, sesuaikan `navGroups` di `AppLayout.tsx`.
+5. Jika perlu tampil di menu, sesuaikan `navGroups` di `AppLayout.tsx`
+   (`groupOrderByRole` mengatur urutan kelompok menu per peran).

@@ -47,7 +47,19 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
-        title: 'Arsip & Persuratan',
+        title: 'Tindak Lanjut',
+        items: [
+            {
+                label: 'Disposisi',
+                href: '/dispositions',
+                permission: 'dispositions.view',
+                icon: IconFileCheck,
+                matchPrefix: '/dispositions',
+            },
+        ],
+    },
+    {
+        title: 'Persuratan',
         items: [
             {
                 label: 'Surat Masuk',
@@ -63,12 +75,24 @@ const navGroups: NavGroup[] = [
                 icon: IconSend,
                 matchPrefix: '/outgoing-letters',
             },
+        ],
+    },
+    {
+        title: 'Agenda & AI',
+        items: [
             {
-                label: 'Disposisi',
-                href: '/dispositions',
-                permission: 'dispositions.view',
-                icon: IconFileCheck,
-                matchPrefix: '/dispositions',
+                label: 'Jadwal Kegiatan',
+                href: '/events',
+                permission: 'events.view',
+                icon: IconCalendar,
+                matchPrefix: '/events',
+            },
+            {
+                label: 'Tanya AI',
+                href: '/ai-assistant',
+                permission: 'ai_assistant.use',
+                icon: IconSparkles,
+                matchPrefix: '/ai-assistant',
             },
         ],
     },
@@ -113,26 +137,7 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
-        title: 'Agenda & AI',
-        items: [
-            {
-                label: 'Jadwal Kegiatan',
-                href: '/events',
-                permission: 'events.view',
-                icon: IconCalendar,
-                matchPrefix: '/events',
-            },
-            {
-                label: 'Tanya AI',
-                href: '/ai-assistant',
-                permission: 'ai_assistant.use',
-                icon: IconSparkles,
-                matchPrefix: '/ai-assistant',
-            },
-        ],
-    },
-    {
-        title: 'Administrator',
+        title: 'Administrasi',
         items: [
             {
                 label: 'Manajemen Pengguna',
@@ -166,6 +171,31 @@ const navGroups: NavGroup[] = [
     },
 ];
 
+/**
+ * Urutan kelompok menu mengikuti alur tiap peran. Peran yang tidak terdaftar
+ * (mis. Super Admin) memakai urutan bawaan di atas.
+ */
+const groupOrderByRole: Record<string, string[]> = {
+    sekretaris: [
+        'Utama',
+        'Persuratan',
+        'Tindak Lanjut',
+        'Agenda & AI',
+        'Master Data',
+        'Administrasi',
+    ],
+    kepala_biro: [
+        'Utama',
+        'Tindak Lanjut',
+        'Persuratan',
+        'Agenda & AI',
+        'Master Data',
+        'Administrasi',
+    ],
+    ketua_tim: ['Utama', 'Tindak Lanjut', 'Persuratan', 'Agenda & AI'],
+    pegawai: ['Utama', 'Tindak Lanjut', 'Persuratan', 'Agenda & AI'],
+};
+
 export default function AppLayout({
     title,
     subtitle,
@@ -191,6 +221,20 @@ export default function AppLayout({
     const canSwitchRole = (impersonation?.roles?.length ?? 0) > 0;
     const isImpersonating = impersonation?.active === true;
     const impersonatedRoleId = impersonation?.role?.id ?? null;
+
+    const effectiveRoleSlug =
+        impersonation?.role?.slug ?? user?.roles?.[0]?.slug ?? '';
+    const roleGroupOrder = groupOrderByRole[effectiveRoleSlug];
+    const orderedNavGroups = roleGroupOrder
+        ? [...navGroups].sort((a, b) => {
+              const indexA = roleGroupOrder.indexOf(a.title);
+              const indexB = roleGroupOrder.indexOf(b.title);
+              return (
+                  (indexA === -1 ? Number.MAX_SAFE_INTEGER : indexA) -
+                  (indexB === -1 ? Number.MAX_SAFE_INTEGER : indexB)
+              );
+          })
+        : navGroups;
 
     const can = (permission?: string): boolean => {
         if (!permission) {
@@ -272,7 +316,7 @@ export default function AppLayout({
                 </div>
 
                 <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-                    {navGroups.map((group) => {
+                    {orderedNavGroups.map((group) => {
                         const visibleItems = group.items.filter((item) =>
                             can(item.permission),
                         );
