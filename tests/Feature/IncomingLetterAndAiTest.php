@@ -275,5 +275,6 @@ test('incoming letters can be filtered to those awaiting disposition', function 
             ->component('IncomingLetters/index')
             ->has('letters.data', 1)
             ->where('letters.data.0.id', $awaiting->id)
+            ->where('letters.data.0.dispositions_count', 0)
         );
 });

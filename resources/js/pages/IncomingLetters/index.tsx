@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import {
+    Badge,
     ExtractionStatusBadge,
     LetterStatusBadge,
     UrgencyBadge,
@@ -263,6 +264,7 @@ export default function IncomingLettersIndex({
                                 <th className="px-4 py-3">Perihal</th>
                                 <th className="px-4 py-3">Tgl Surat</th>
                                 <th className="px-4 py-3">Urgensi</th>
+                                <th className="px-4 py-3">Disposisi</th>
                                 <th className="px-4 py-3">Status & AI</th>
                                 <th className="px-4 py-3 text-right">Aksi</th>
                             </tr>
@@ -271,7 +273,7 @@ export default function IncomingLettersIndex({
                             {letters.data.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={7}
+                                        colSpan={8}
                                         className="px-4 py-8 text-center text-sm text-slate-500"
                                     >
                                         Belum ada data surat masuk yang sesuai
@@ -309,6 +311,22 @@ export default function IncomingLettersIndex({
                                             <UrgencyBadge
                                                 urgency={letter.urgency}
                                             />
+                                        </td>
+                                        <td className="px-4 py-3 whitespace-nowrap">
+                                            {letter.status === 'draft' ? (
+                                                <span className="text-xs text-slate-400">
+                                                    -
+                                                </span>
+                                            ) : (letter.dispositions_count ??
+                                                  0) > 0 ? (
+                                                <Badge variant="emerald">
+                                                    Sudah didisposisi
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="amber">
+                                                    Belum didisposisi
+                                                </Badge>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex flex-wrap gap-1">

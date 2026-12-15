@@ -57,6 +57,7 @@ export type IncomingLetter = {
     extraction_error: string | null;
     verified_at: string | null;
     created_at: string;
+    dispositions_count?: number;
     creator?: { id: number; name: string };
     verifier?: { id: number; name: string };
     dispositions?: Disposition[];

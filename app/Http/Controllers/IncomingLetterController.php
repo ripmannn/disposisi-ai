@@ -51,6 +51,7 @@ class IncomingLetterController extends Controller
 
         $letters = IncomingLetter::query()
             ->with('creator:id,name')
+            ->withCount('dispositions')
             ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
             ->when(! $canSeeDrafts, fn ($q) => $q->where('status', '!=', IncomingLetterStatus::Draft->value))
             ->when(
