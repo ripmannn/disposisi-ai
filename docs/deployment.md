@@ -108,6 +108,51 @@ chown -R www-data:www-data storage bootstrap/cache
 chmod -R 775 storage bootstrap/cache
 ```
 
+## Prasyarat sistem: OCR & PDF
+
+OCR/ekstraksi memakai **binary sistem**, bukan paket Composer/npm, jadi harus
+terpasang di server produksi juga:
+
+```bash
+# Debian/Ubuntu
+sudo apt-get install -y tesseract-ocr tesseract-ocr-ind tesseract-ocr-eng poppler-utils
+
+# Fedora/RHEL
+sudo dnf install -y tesseract tesseract-langpack-ind tesseract-langpack-eng poppler-utils
+```
+
+- **Tesseract** (+ language pack `ind` & `eng`) → baca teks dari gambar/scan.
+- **Poppler** (`pdftoppm`, `pdftotext`) → render PDF ke gambar & ambil teks PDF digital.
+
+Verifikasi:
+
+```bash
+tesseract --version && tesseract --list-langs   # harus memuat: ind, eng
+which tesseract pdftoppm pdftotext
+```
+
+Bila binary tidak ada di PATH milik PHP-FPM/queue worker, set path absolut di
+`.env` lalu cache ulang konfigurasi (`php artisan config:cache`):
+
+```env
+TESSERACT_BINARY=/usr/bin/tesseract
+PDFTOPPM_BINARY=/usr/bin/pdftoppm
+PDFTOTEXT_BINARY=/usr/bin/pdftotext
+```
+
+Aplikasi **tetap jalan** tanpa ini: tab OCR menampilkan peringatan, dan PDF
+berbasis teks masih bisa dibaca (lewat `pdftotext` atau parser PHP); hanya OCR
+gambar/scan yang gagal. Untuk lingkungan yang konsisten, cara paling rapi adalah
+memanggang paket-paket ini ke **image Docker** (bila memakai Docker), sehingga
+dev & produksi sama.
+
+Catatan PHP-FPM: OCR lokal berjalan **sinkron** di request (timeout proses 45s per
+gambar), jadi pastikan `request_terminate_timeout` dan `pm.max_children` memadai,
+serta `upload_max_filesize`/`post_max_size` ≥ `ARSIFY_MAX_FILE_SIZE_MB`.
+
+> CI/`composer ci:check` **tidak** membutuhkan Tesseract — test mem-mock
+> `OcrService` (`tests/Feature/OcrLocalTest.php`).
+
 ## 8. Checklist sebelum go-live
 
 - [ ] `APP_DEBUG=false`, `APP_ENV=production`
@@ -116,6 +161,8 @@ chmod -R 775 storage bootstrap/cache
 - [ ] Queue worker aktif & dipantau
 - [ ] Cron `schedule:run` terpasang
 - [ ] `ARSIFY_BLOCK_CONFIDENTIAL=true`
+- [ ] Tesseract (+ `ind`/`eng`) & Poppler terpasang di server (`tesseract --list-langs`)
+- [ ] `GEMINI_API_KEY` terisi (untuk mode AI) & `php artisan config:cache`
 - [ ] Backup database & `storage/app/private` terjadwal
 - [ ] `php artisan arsify:index-archive` sudah dijalankan
 - [ ] SMTP diuji (kirim notifikasi percobaan)
