@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Eye, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
@@ -190,32 +191,42 @@ export default function OutgoingLettersIndex({
                                                 </Badge>
                                             </div>
                                         </td>
-                                        <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">
-                                            <Link
-                                                href={`/outgoing-letters/${letter.id}`}
-                                                className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                                            >
-                                                Detail
-                                            </Link>
-                                            {canEdit && (
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <div className="inline-flex items-center gap-1.5">
                                                 <Link
-                                                    href={`/outgoing-letters/${letter.id}/edit`}
-                                                    className="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                                    href={`/outgoing-letters/${letter.id}`}
+                                                    title="Detail"
+                                                    aria-label="Detail"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
                                                 >
-                                                    Ubah
+                                                    <Eye className="h-4 w-4" />
                                                 </Link>
-                                            )}
-                                            {canDelete && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setDeleteTarget(letter)
-                                                    }
-                                                    className="inline-flex rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                                                >
-                                                    Hapus
-                                                </button>
-                                            )}
+                                                {canEdit && (
+                                                    <Link
+                                                        href={`/outgoing-letters/${letter.id}/edit`}
+                                                        title="Ubah"
+                                                        aria-label="Ubah"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                    >
+                                                        <Pencil className="h-4 w-4" />
+                                                    </Link>
+                                                )}
+                                                {canDelete && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setDeleteTarget(
+                                                                letter,
+                                                            )
+                                                        }
+                                                        title="Hapus"
+                                                        aria-label="Hapus"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                    >
+                                                        <Trash className="h-4 w-4" />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))

@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
@@ -205,9 +206,11 @@ export default function Employees({
                                                                         emp,
                                                                     )
                                                                 }
-                                                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                                                title="Ubah"
+                                                                aria-label="Ubah"
+                                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
                                                             >
-                                                                Ubah
+                                                                <Pencil className="h-4 w-4" />
                                                             </button>
                                                         ) : (
                                                             <span className="text-xs text-slate-400">
