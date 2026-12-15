@@ -69,7 +69,7 @@ const navGroups: NavGroup[] = [
                 permission: 'incoming_letters.view',
                 icon: IconInbox,
                 matchPrefix: '/incoming-letters',
-                hideRoles: ['kepala_biro'],
+                hideRoles: ['kepala_biro', 'ketua_tim'],
             },
             {
                 label: 'Surat Keluar',
@@ -77,7 +77,7 @@ const navGroups: NavGroup[] = [
                 permission: 'outgoing_letters.view',
                 icon: IconSend,
                 matchPrefix: '/outgoing-letters',
-                hideRoles: ['kepala_biro'],
+                hideRoles: ['kepala_biro', 'ketua_tim'],
             },
         ],
     },
@@ -97,7 +97,7 @@ const navGroups: NavGroup[] = [
                 permission: 'ai_assistant.use',
                 icon: IconSparkles,
                 matchPrefix: '/ai-assistant',
-                hideRoles: ['kepala_biro'],
+                hideRoles: ['kepala_biro', 'ketua_tim'],
             },
         ],
     },
@@ -110,7 +110,6 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/classifications',
-                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Jenis Naskah',
@@ -118,7 +117,6 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/manuscript-types',
-                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Tingkatan Surat',
@@ -126,7 +124,6 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/letter-levels',
-                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Pengirim',
@@ -134,7 +131,6 @@ const navGroups: NavGroup[] = [
                 permission: 'master.view',
                 icon: IconFolder,
                 matchPrefix: '/master/senders',
-                hideRoles: ['kepala_biro'],
             },
             {
                 label: 'Data Pegawai',

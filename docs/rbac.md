@@ -64,11 +64,15 @@ di `resources/js/layouts/AppLayout.tsx`.
 > terbatas, dan menindaklanjuti disposisi yang ditugaskan. Kemungkinan nanti
 > menerima informasi yang diteruskan Ketua Tim — alur menyusul.
 >
-> **Menu Kepala Biro** dirampingkan: **Dashboard · Tindak Lanjut (Disposisi) ·
-> Jadwal Kegiatan · Master Data → Data Pegawai saja**. Menu Surat Masuk/Keluar,
-> Tanya AI, dan master lainnya disembunyikan lewat `hideRoles` di
-> `AppLayout.tsx` (hak akses tidak dicabut — mis. daftar "surat menunggu
-> disposisi" tetap bisa dibuka dari KPI dashboard).
+> **Menu per peran** diatur lewat `hideRoles` di `AppLayout.tsx` (hanya
+> menyembunyikan item; hak akses tidak dicabut):
+>
+> - **Kepala Biro** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan ·
+>   **seluruh Master Data** (Data Pegawai + Klasifikasi/Jenis Naskah/Tingkatan/
+>   Pengirim). Menu Surat Masuk/Keluar & Tanya AI disembunyikan.
+> - **Ketua Tim** — Dashboard · Tindak Lanjut (Disposisi) · Jadwal Kegiatan.
+>   Menu Surat Masuk/Keluar & Tanya AI disembunyikan; Master Data tidak tampil
+>   (tanpa `master.view`).
 
 ## Pratinjau peran (switch role)
 
