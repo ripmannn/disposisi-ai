@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowUpRight } from 'lucide-react';
 import {
     IconFileCheck,
     IconInbox,
@@ -506,10 +507,15 @@ function KpiCard({
         <>
             <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-slate-500">{title}</p>
-                <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl ${accent}`}
-                >
-                    {icon}
+                <div className="flex items-center gap-1.5">
+                    {href && (
+                        <ArrowUpRight className="h-4 w-4 text-slate-400 transition group-hover:text-blue-600" />
+                    )}
+                    <div
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${accent}`}
+                    >
+                        {icon}
+                    </div>
                 </div>
             </div>
             <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
@@ -523,7 +529,7 @@ function KpiCard({
         return (
             <Link
                 href={href}
-                className="block rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/40"
+                className="group block rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/40"
             >
                 {body}
             </Link>
