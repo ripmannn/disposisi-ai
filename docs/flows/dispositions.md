@@ -9,9 +9,29 @@ Berkas terkait: `app/Http/Controllers/DispositionController.php`,
 Hanya **surat masuk berstatus final** yang dapat didisposisi. Backend menolak
 disposisi atas surat draft (validasi `incoming_letter_id`).
 
-## Membuat disposisi
+## Alur berbasis aksi
 
-Di `Dispositions/Create` pengguna mengisi:
+Disposisi bergerak lewat **aksi** (bukan pilih status bebas); tiap langkah dijaga
+`DispositionPolicy` agar alur tidak bisa dilompati:
+
+1. **Kepala Biro** mengisi form Buat Disposisi: memilih surat final, menulis
+   instruksi, mencentang tindakan, dan memilih **tim** pada "Diteruskan Kepada"
+   (`forward_entry_ids`). Saat disimpan → tahap `awaiting_secretary` (**belum ada
+   penerima**); Sekretaris dinotifikasi
+   (`DispositionAwaitingForwardNotification`).
+2. **Sekretaris** di halaman disposisi memilih salah satu:
+    - **Ajukan ke Kepala Biro** → `awaiting_chief`; atau
+    - **Teruskan ke Ketua Tim** → `awaiting_team` dan penerima (Ketua Tim dari tim
+      terpilih) dibuat + dinotifikasi (`DispositionAssignedNotification`).
+3. **Kepala Biro** (tahap `awaiting_chief`) menekan **ACC** → kembali
+   `awaiting_secretary`, sehingga Sekretaris dapat meneruskan.
+4. **Ketua Tim** (tahap `awaiting_team`): **Terima** → `done`; dan **Batal** (saat
+   `done`) → kembali `awaiting_team`.
+
+Surat masuk final yang **belum** punya disposisi = _belum didisposisi_ (KPI
+dashboard).
+
+## Kolom isian (Kepala Biro)
 
 - **Surat terkait** — hanya surat final (non-rahasia bila tanpa izin).
 - **Instruksi** — teks arahan.
@@ -21,14 +41,22 @@ Di `Dispositions/Create` pengguna mengisi:
   baris roster terkelola; lihat [Roster Diteruskan kepada](#daftar-diteruskan-kepada-roster).
 - **Info lampiran** & **tenggat** (`due_date`).
 
-Saat disimpan:
+Saat disimpan: nomor disposisi dibuat (`DSP-YYYY-NNNN`), `forward_entry_ids`
+disimpan (menentukan nomor yang dilingkari di DOCX), dan disposisi diindeks
+untuk pencarian AI (lewat queue).
 
-1. Nomor disposisi dibuat (`DSP-YYYY-NNNN`).
-2. `forward_entry_ids` disimpan pada disposisi (menentukan nomor yang dilingkari di DOCX).
-3. Setiap **anggota** pada baris terpilih menjadi `disposition_recipients`
-   (status `pending`) dan **dinotifikasi**
-   (`DispositionAssignedNotification`).
-4. Disposisi diindeks untuk pencarian AI (lewat queue).
+## Tahap disposisi (`stage`)
+
+| Tahap                | Label                          | Arti                                 |
+| -------------------- | ------------------------------ | ------------------------------------ |
+| `awaiting_chief`     | Menunggu ACC Kepala Biro       | Diajukan Sekretaris ke Kepala Biro   |
+| `awaiting_secretary` | Menunggu diteruskan Sekretaris | Kepala Biro sudah disposisi          |
+| `awaiting_team`      | Menunggu ACC Ketua Tim         | Sudah diteruskan, tugas jalan di tim |
+| `done`               | Sudah di ACC Ketua Tim         | Ketua Tim sudah ACC                  |
+
+`status` (`pending`/`in_progress`/`completed`) tetap dipakai sebagai agregat.
+`completed_at` diisi saat tahap `done` (dan dikosongkan bila Ketua Tim membatalkan
+ACC). Enum: `App\Enums\DispositionStage`.
 
 ## Daftar Diteruskan kepada (roster)
 
@@ -63,25 +91,33 @@ langsung dilingkari), mengisi arahan, atau mengganti surat. Ada kontrol zoom
 (**− / + / Reset**) seperti pembaca PDF. Komponen:
 `resources/js/components/DispositionSheetPreview.tsx`.
 
-## Tindak lanjut
+## Tindak lanjut (aksi bertahap)
 
-Penerima memanggil `PATCH /dispositions/{id}/status` (`dispositions.respond`):
+Semua aksi lewat `POST /dispositions/{id}/transition` dengan field `action`:
 
-- Status & catatan respons disimpan di `disposition_recipients`.
-- Status keseluruhan disposisi diperbarui:
-    - Jika pengguna punya `dispositions.update` → status diset langsung.
-    - Jika tidak → `completed` bila **semua** penerima selesai, selain itu
-      `in_progress`.
+| Aksi        | Peran       | Dari tahap           | Ke tahap             | Izin                   |
+| ----------- | ----------- | -------------------- | -------------------- | ---------------------- |
+| `ajukan`    | Sekretaris  | `awaiting_secretary` | `awaiting_chief`     | `dispositions.forward` |
+| `acc_chief` | Kepala Biro | `awaiting_chief`     | `awaiting_secretary` | `dispositions.update`  |
+| `teruskan`  | Sekretaris  | `awaiting_secretary` | `awaiting_team`      | `dispositions.forward` |
+| `terima`    | Ketua Tim   | `awaiting_team`      | `done`\*             | `dispositions.respond` |
+| `batal`     | Ketua Tim   | `done`               | `awaiting_team`      | `dispositions.respond` |
+
+\* `done` bila **semua** penerima sudah ACC; jika belum, tetap `awaiting_team`.
+
+Panel **Tindak Lanjut** di halaman disposisi hanya menampilkan tombol yang sah
+untuk peran & tahap saat itu (tanpa dropdown status bebas). Aksi `terima`
+menyimpan `response_notes` pada `disposition_recipients`.
 
 `DispositionStatus`: `pending`, `in_progress`, `completed`.
 
 ## Melihat & mengubah
 
-- `dispositions.view` untuk melihat; pegawai hanya melihat disposisi yang
+- `dispositions.view` untuk melihat; Ketua Tim hanya melihat disposisi yang
   ditugaskan kepadanya.
-- `dispositions.update` (Super Admin, Admin, Pimpinan) untuk mengubah isi,
-  penerima, dan tindakan. Penerima yang **baru ditambahkan** akan dinotifikasi
-  ulang; yang lama tidak.
+- `dispositions.update` (Super Admin, Kepala Biro) untuk mengubah isi, penerima,
+  dan tindakan selama belum diteruskan. Penerima yang **baru ditambahkan** akan
+  dinotifikasi ulang; yang lama tidak.
 - Setiap perubahan memicu indeks ulang pencarian.
 
 ## Lembar disposisi DOCX
@@ -94,12 +130,21 @@ Penerima memanggil `PATCH /dispositions/{id}/status` (`dispositions.respond`):
 
 ## Notifikasi & pengingat
 
-- Notifikasi penerima baru: langsung saat create/update.
+- Notifikasi Sekretaris saat Kepala Biro membuat disposisi
+  (`DispositionAwaitingForwardNotification`); notifikasi Ketua Tim saat
+  Sekretaris meneruskan (`DispositionAssignedNotification`).
 - Pengingat tenggat: perintah `arsify:notify-disposition-due` (harian).
   Selengkapnya di [notifications.md](notifications.md).
 
 ## Otorisasi
 
-`DispositionPolicy` mengatur `view`, `create`, `update`, `respond`, `delete`,
-dan `generateDocx`. Pegawai (tanpa `dispositions.create`) dibatasi pada disposisi
-yang ditugaskan.
+`DispositionPolicy` mengatur `view`, `create`, `forward`, `update`, `respond`,
+`generateDocx`, `delete`, serta aksi alur `submitToChief`, `approveByChief`,
+`accept`, dan `revert`:
+
+- **Kepala Biro** (`dispositions.create`) — memberi disposisi; `approveByChief`.
+- **Sekretaris** (`dispositions.forward`) — `submitToChief` / meneruskan ke Ketua Tim.
+- **Ketua Tim** (`dispositions.respond`) — `accept` / `revert`.
+- Sekretaris & Kepala Biro melihat **semua** disposisi; Ketua Tim hanya yang
+  ditugaskan kepadanya (`DispositionPolicy::view` + scoping di
+  `DispositionController::index` dan `DashboardController`).

@@ -1,4 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
+import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Badge } from '@/components/StatusBadge';
@@ -83,31 +85,39 @@ export default function ManuscriptTypes({
                                             </Badge>
                                         </td>
                                         {canManage && (
-                                            <td className="space-x-2 px-4 py-3 text-right">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setEditing(item);
-                                                        form.setData({
-                                                            code: item.code,
-                                                            name: item.name,
-                                                            is_active:
-                                                                item.is_active,
-                                                        });
-                                                    }}
-                                                    className="text-xs font-semibold text-blue-700 hover:underline"
-                                                >
-                                                    Ubah
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setDeleteTarget(item)
-                                                    }
-                                                    className="text-xs font-semibold text-rose-600 hover:underline"
-                                                >
-                                                    Hapus
-                                                </button>
+                                            <td className="px-4 py-3 text-right">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setEditing(item);
+                                                            form.setData({
+                                                                code: item.code,
+                                                                name: item.name,
+                                                                is_active:
+                                                                    item.is_active,
+                                                            });
+                                                        }}
+                                                        title="Ubah"
+                                                        aria-label="Ubah"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                    >
+                                                        <Pencil className="h-4 w-4" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setDeleteTarget(
+                                                                item,
+                                                            )
+                                                        }
+                                                        title="Hapus"
+                                                        aria-label="Hapus"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                    >
+                                                        <Trash className="h-4 w-4" />
+                                                    </button>
+                                                </div>
                                             </td>
                                         )}
                                     </tr>
@@ -118,8 +128,8 @@ export default function ManuscriptTypes({
                 </div>
 
                 {canManage && (
-                    <form
-                        onSubmit={submit}
+                    <ConfirmForm
+                        onConfirm={submit}
                         className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                     >
                         <h2 className="text-base font-semibold text-slate-900">
@@ -191,7 +201,7 @@ export default function ManuscriptTypes({
                                 </button>
                             )}
                         </div>
-                    </form>
+                    </ConfirmForm>
                 )}
             </div>
 

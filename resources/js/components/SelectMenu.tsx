@@ -1,0 +1,151 @@
+import { Check, ChevronDown, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+
+export type SelectMenuOption = {
+    value: string;
+    label: string;
+};
+
+/**
+ * Dropdown tunggal kustom (bukan <select> native) supaya popup tidak melebar
+ * mengikuti opsi terpanjang. Lebar mengikuti trigger, daftar bisa di-scroll.
+ */
+export function SelectMenu({
+    value,
+    options,
+    onChange,
+    placeholder = 'Pilih...',
+    className,
+}: {
+    value: string;
+    options: SelectMenuOption[];
+    onChange: (value: string) => void;
+    placeholder?: string;
+    className?: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        function onPointerDown(event: MouseEvent) {
+            if (ref.current && !ref.current.contains(event.target as Node)) {
+                setOpen(false);
+            }
+        }
+
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setOpen(false);
+            }
+        }
+
+        document.addEventListener('mousedown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+
+        return () => {
+            document.removeEventListener('mousedown', onPointerDown);
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [open]);
+
+    const current = options.find((option) => option.value === value);
+    const hasEmptyOption = options.some((option) => option.value === '');
+
+    return (
+        <div ref={ref} className={cn('relative', className)}>
+            <div className="flex items-center rounded-xl border border-slate-300 bg-white transition outline-none focus-within:ring-2 focus-within:ring-blue-400/60 hover:bg-slate-50">
+                <button
+                    type="button"
+                    onClick={() => setOpen((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={open}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 bg-transparent px-3 py-2 text-left text-sm outline-none"
+                >
+                    <span
+                        className={cn(
+                            'truncate',
+                            current ? 'text-slate-700' : 'text-slate-400',
+                        )}
+                        title={current?.label}
+                    >
+                        {current ? current.label : placeholder}
+                    </span>
+                    <ChevronDown
+                        className={cn(
+                            'h-4 w-4 shrink-0 text-slate-400 transition',
+                            open && 'rotate-180',
+                        )}
+                    />
+                </button>
+                {value !== '' && (
+                    <button
+                        type="button"
+                        onClick={() => onChange('')}
+                        aria-label="Hapus pilihan"
+                        title="Hapus pilihan"
+                        className="mr-1 shrink-0 rounded-md p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+                    >
+                        <X className="h-3.5 w-3.5" />
+                    </button>
+                )}
+            </div>
+
+            {open && (
+                <div className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                    {!hasEmptyOption && (
+                        <OptionRow
+                            label={placeholder}
+                            active={value === ''}
+                            onClick={() => {
+                                onChange('');
+                                setOpen(false);
+                            }}
+                        />
+                    )}
+                    {options.map((option) => (
+                        <OptionRow
+                            key={option.value}
+                            label={option.label}
+                            active={option.value === value}
+                            onClick={() => {
+                                onChange(option.value);
+                                setOpen(false);
+                            }}
+                        />
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function OptionRow({
+    label,
+    active,
+    onClick,
+}: {
+    label: string;
+    active: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+                'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50',
+                active ? 'font-semibold text-blue-700' : 'text-slate-700',
+            )}
+        >
+            <span className="truncate" title={label}>
+                {label}
+            </span>
+            {active && <Check className="h-4 w-4 shrink-0" />}
+        </button>
+    );
+}

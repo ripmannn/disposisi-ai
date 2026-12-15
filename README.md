@@ -30,10 +30,12 @@ composer dev
 
 Buka `http://localhost:8000`. Akun demo (semua password `password`):
 
-- `superadmin@arsify.go.id`
-- `admin@arsify.go.id`
-- `pimpinan@arsify.go.id`
-- `pegawai@arsify.go.id`
+- `superadmin@arsify.go.id` — Super Admin
+- `sekretaris@arsify.go.id` — Sekretaris
+- `kepala-biro@arsify.go.id` — Kepala Biro
+- `pegawai@arsify.go.id` — Pegawai
+
+> Ketua Tim: 21 akun (mis. `maya.rachmawati@arsify.go.id`), semua password `password`.
 
 Panduan lengkap ada di [`docs/getting-started.md`](docs/getting-started.md).
 

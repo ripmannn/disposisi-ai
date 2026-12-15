@@ -13,7 +13,7 @@ beforeEach(function (): void {
 });
 
 test('the ocr endpoint returns regex candidates from local ocr text', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $ocr = Mockery::mock(OcrService::class);
     $ocr->shouldReceive('extractTextFromFile')
@@ -32,7 +32,7 @@ test('the ocr endpoint returns regex candidates from local ocr text', function (
 });
 
 test('the ocr render endpoint returns a preview image for a pdf', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $ocr = Mockery::mock(OcrService::class);
     $ocr->shouldReceive('renderPdfPageToPng')->once()->andReturn('PNGBYTES');
@@ -58,7 +58,7 @@ test('the ocr endpoint is forbidden for users without a create permission', func
 });
 
 test('a letter can be stored through the ocr mode and becomes final', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $this->actingAs($admin)->post('/incoming-letters', [
         'mode' => 'ocr',

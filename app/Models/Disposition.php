@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DispositionStage;
 use App\Enums\DispositionStatus;
 use Database\Factories\DispositionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $attachment_info
  * @property string|null $document_path
  * @property DispositionStatus $status
+ * @property DispositionStage $stage
+ * @property Carbon|null $completed_at
  * @property Carbon|null $due_date
  * @property int $created_by
  * @property Carbon|null $created_at
@@ -39,6 +42,8 @@ use Illuminate\Support\Carbon;
     'attachment_info',
     'document_path',
     'status',
+    'stage',
+    'completed_at',
     'due_date',
     'created_by',
 ])]
@@ -80,6 +85,7 @@ class Disposition extends Model
      */
     protected $attributes = [
         'status' => 'pending',
+        'stage' => 'awaiting_secretary',
     ];
 
     /**
@@ -91,6 +97,8 @@ class Disposition extends Model
             'actions' => 'array',
             'forward_entry_ids' => 'array',
             'status' => DispositionStatus::class,
+            'stage' => DispositionStage::class,
+            'completed_at' => 'date:Y-m-d',
             'due_date' => 'date:Y-m-d',
         ];
     }

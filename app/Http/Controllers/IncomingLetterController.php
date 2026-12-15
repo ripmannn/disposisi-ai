@@ -43,10 +43,21 @@ class IncomingLetterController extends Controller
         $dateFrom = $request->string('date_from')->toString();
         $dateTo = $request->string('date_to')->toString();
         $sender = trim($request->string('sender')->toString());
+        $awaitingDisposition = $request->boolean('awaiting_disposition');
+
+        // Draft surat adalah pekerjaan Sekretaris (yang membuat/memverifikasi);
+        // peran lain hanya melihat surat yang sudah final.
+        $canSeeDrafts = $user->hasPermission('incoming_letters.create');
 
         $letters = IncomingLetter::query()
             ->with('creator:id,name')
+            ->withCount('dispositions')
             ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
+            ->when(! $canSeeDrafts, fn ($q) => $q->where('status', '!=', IncomingLetterStatus::Draft->value))
+            ->when(
+                $awaitingDisposition,
+                fn ($q) => $q->where('status', IncomingLetterStatus::Final->value)->whereDoesntHave('dispositions'),
+            )
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($sub) use ($search): void {
                     $sub->where('agenda_number', 'like', "%{$search}%")
@@ -73,7 +84,9 @@ class IncomingLetterController extends Controller
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,
                 'sender' => $sender,
+                'awaiting_disposition' => $awaitingDisposition,
             ],
+            'canSeeDrafts' => $canSeeDrafts,
             'urgencyOptions' => LetterUrgency::values(),
             'statusOptions' => IncomingLetterStatus::values(),
         ]);

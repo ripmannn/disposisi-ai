@@ -2,18 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DispositionStage;
 use App\Enums\DispositionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Http\Requests\StoreDispositionRequest;
+use App\Http\Requests\TransitionDispositionRequest;
 use App\Http\Requests\UpdateDispositionRequest;
-use App\Http\Requests\UpdateDispositionStatusRequest;
 use App\Jobs\IndexDocumentJob;
 use App\Models\Disposition;
 use App\Models\DispositionRecipient;
+use App\Models\ForwardRosterEntry;
 use App\Models\IncomingLetter;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\DispositionAssignedNotification;
+use App\Notifications\DispositionAwaitingForwardNotification;
 use App\Services\ActivityLogger;
 use App\Services\ForwardRosterService;
 use App\Services\NumberingService;
@@ -35,19 +38,25 @@ class DispositionController extends Controller
         /** @var User $user */
         $user = $request->user();
         $search = trim($request->string('search')->toString());
-        $status = $request->string('status')->toString();
+        $stage = $request->string('stage')->toString();
+        $team = $request->string('team')->toString();
+        $seesEvery = $this->seesEveryDisposition($user);
 
         $dispositions = Disposition::query()
             ->with([
-                'incomingLetter:id,agenda_number,letter_number,sender,subject,urgency,letter_date',
+                'incomingLetter:id,agenda_number,letter_number,sender,subject,urgency,letter_date,received_date',
                 'recipients.user:id,name,position',
                 'creator:id,name',
             ])
             ->when(
-                $user->hasRole('pegawai') && ! $user->hasPermission('dispositions.create'),
+                ! $seesEvery,
                 fn ($q) => $q->whereHas('recipients', fn ($rq) => $rq->where('user_id', $user->id)),
             )
-            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($stage !== '', fn ($q) => $q->where('stage', $stage))
+            ->when(
+                $seesEvery && $team !== '',
+                fn ($q) => $q->whereJsonContains('forward_entry_ids', (int) $team),
+            )
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($sub) use ($search): void {
                     $sub->where('disposition_number', 'like', "%{$search}%")
@@ -67,9 +76,17 @@ class DispositionController extends Controller
             'dispositions' => $dispositions,
             'filters' => [
                 'search' => $search,
-                'status' => $status,
+                'stage' => $stage,
+                'team' => $team,
             ],
-            'statusOptions' => DispositionStatus::values(),
+            'stageOptions' => $this->stageOptions(),
+            'teamOptions' => $this->teamOptions(),
+            'canSeeAll' => $seesEvery,
+            'tabMode' => $user->hasRole('ketua_tim') || $user->hasRole('pegawai')
+                ? 'acc'
+                : 'disposisi',
+            'teamSummary' => $seesEvery && $team === '' ? $this->teamSummary() : [],
+            'disposableLetters' => $this->disposableLetters($user),
         ]);
     }
 
@@ -123,35 +140,24 @@ class DispositionController extends Controller
         sort($actions);
 
         $forwardEntryIds = array_values(array_unique(array_map('intval', $validated['forward_entry_ids'])));
-        $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
 
+        // Kepala Biro records the disposal here; the Sekretaris forwards it to the
+        // selected teams later, so recipients are created in forward(), not now.
         $disposition = Disposition::query()->create([
             'incoming_letter_id' => $letter->id,
             'disposition_number' => $numberingService->generateDispositionNumber(),
-            'instruction' => $validated['instruction'],
+            'instruction' => $validated['instruction'] ?? '',
             'actions' => $actions,
             'forward_entry_ids' => $forwardEntryIds,
             'notes' => $validated['notes'] ?? null,
             'attachment_info' => $validated['attachment_info'] ?? null,
             'due_date' => $validated['due_date'] ?? null,
             'status' => DispositionStatus::Pending,
+            'stage' => DispositionStage::AwaitingSecretary,
             'created_by' => $user->id,
         ]);
 
-        foreach ($recipientIds as $recipientId) {
-            DispositionRecipient::query()->create([
-                'disposition_id' => $disposition->id,
-                'user_id' => $recipientId,
-                'status' => DispositionStatus::Pending,
-            ]);
-        }
-
-        if ($recipientIds !== []) {
-            Notification::send(
-                User::query()->whereIn('id', $recipientIds)->get(),
-                new DispositionAssignedNotification($disposition),
-            );
-        }
+        $this->notifySecretaries($disposition);
 
         IndexDocumentJob::dispatch('disposition', $disposition->id);
 
@@ -164,7 +170,7 @@ class DispositionController extends Controller
         );
 
         return redirect()->route('dispositions.show', $disposition)
-            ->with('success', 'Disposisi berhasil dibuat.');
+            ->with('success', 'Disposisi berhasil dibuat dan menunggu diteruskan Sekretaris.');
     }
 
     public function show(Disposition $disposition, ForwardRosterService $forwardRoster): Response
@@ -177,12 +183,21 @@ class DispositionController extends Controller
             'creator:id,name,position',
         ]);
 
+        /** @var User $user */
+        $user = request()->user();
+
         return Inertia::render('Dispositions/show', [
             'disposition' => $disposition,
-            'statusOptions' => DispositionStatus::values(),
             'dispositionActions' => $this->actionOptions(),
             'forwardRoster' => $forwardRoster->options($disposition->forward_entry_ids ?? []),
             'templateHeader' => $this->templateHeader(),
+            'abilities' => [
+                'submitToChief' => $user->can('submitToChief', $disposition),
+                'approveByChief' => $user->can('approveByChief', $disposition),
+                'forward' => $user->can('forward', $disposition),
+                'accept' => $user->can('accept', $disposition),
+                'revert' => $user->can('revert', $disposition),
+            ],
         ]);
     }
 
@@ -216,6 +231,7 @@ class DispositionController extends Controller
                 'attachment_info' => $disposition->attachment_info,
                 'due_date' => $disposition->due_date?->format('Y-m-d'),
                 'status' => $disposition->status->value,
+                'stage' => $disposition->stage->value,
             ],
             'incomingLetters' => $finalLetters,
             'forwardRoster' => $forwardRoster->options($forwardEntryIds),
@@ -242,7 +258,7 @@ class DispositionController extends Controller
             ]);
         }
 
-        $oldValues = $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'forward_entry_ids', 'notes', 'attachment_info', 'status']);
+        $oldValues = $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'forward_entry_ids', 'notes', 'attachment_info', 'status', 'stage']);
 
         $actions = isset($validated['actions'])
             ? array_values(array_unique(array_map('intval', $validated['actions'])))
@@ -250,7 +266,6 @@ class DispositionController extends Controller
         sort($actions);
 
         $forwardEntryIds = array_values(array_unique(array_map('intval', $validated['forward_entry_ids'])));
-        $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
 
         if ($disposition->document_path !== null && Storage::disk('local')->exists($disposition->document_path)) {
             Storage::disk('local')->delete($disposition->document_path);
@@ -258,7 +273,7 @@ class DispositionController extends Controller
 
         $disposition->update([
             'incoming_letter_id' => $letter->id,
-            'instruction' => $validated['instruction'],
+            'instruction' => $validated['instruction'] ?? '',
             'actions' => $actions,
             'forward_entry_ids' => $forwardEntryIds,
             'notes' => $validated['notes'] ?? null,
@@ -268,26 +283,32 @@ class DispositionController extends Controller
             'document_path' => null,
         ]);
 
-        $disposition->recipients()->whereNotIn('user_id', $recipientIds)->delete();
-        $existingIds = $disposition->recipients()->pluck('user_id')->map('intval')->all();
+        // Recipients only exist once the disposition has been forwarded. Before
+        // that, editing just updates the teams the Sekretaris will forward to.
+        if ($disposition->stage !== DispositionStage::AwaitingSecretary) {
+            $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
 
-        foreach ($recipientIds as $recipientId) {
-            if (! in_array($recipientId, $existingIds, true)) {
-                DispositionRecipient::query()->create([
-                    'disposition_id' => $disposition->id,
-                    'user_id' => $recipientId,
-                    'status' => DispositionStatus::Pending,
-                ]);
+            $disposition->recipients()->whereNotIn('user_id', $recipientIds)->delete();
+            $existingIds = $disposition->recipients()->pluck('user_id')->map('intval')->all();
+
+            foreach ($recipientIds as $recipientId) {
+                if (! in_array($recipientId, $existingIds, true)) {
+                    DispositionRecipient::query()->create([
+                        'disposition_id' => $disposition->id,
+                        'user_id' => $recipientId,
+                        'status' => DispositionStatus::Pending,
+                    ]);
+                }
             }
-        }
 
-        // Only notify recipients that were added by this update.
-        $newRecipientIds = array_values(array_diff($recipientIds, $existingIds));
-        if ($newRecipientIds !== []) {
-            Notification::send(
-                User::query()->whereIn('id', $newRecipientIds)->get(),
-                new DispositionAssignedNotification($disposition),
-            );
+            // Only notify recipients that were added by this update.
+            $newRecipientIds = array_values(array_diff($recipientIds, $existingIds));
+            if ($newRecipientIds !== []) {
+                Notification::send(
+                    User::query()->whereIn('id', $newRecipientIds)->get(),
+                    new DispositionAssignedNotification($disposition),
+                );
+            }
         }
 
         IndexDocumentJob::dispatch('disposition', $disposition->id);
@@ -298,45 +319,39 @@ class DispositionController extends Controller
             recordId: $disposition->id,
             description: "Memperbarui disposisi {$disposition->disposition_number}.",
             oldValues: $oldValues,
-            newValues: $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'forward_entry_ids', 'status']),
+            newValues: $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'forward_entry_ids', 'status', 'stage']),
         );
 
         return redirect()->route('dispositions.show', $disposition)
             ->with('success', 'Disposisi berhasil diperbarui.');
     }
 
-    public function updateStatus(
-        UpdateDispositionStatusRequest $request,
+    /**
+     * Flow-aware Tindak Lanjut transitions. Each step is guarded by
+     * DispositionPolicy so the stage can only move along the allowed flow.
+     */
+    public function transition(
+        TransitionDispositionRequest $request,
         Disposition $disposition,
+        ForwardRosterService $forwardRoster,
         ActivityLogger $activityLogger,
     ): RedirectResponse {
-        Gate::authorize('respond', $disposition);
+        $action = (string) $request->validated('action');
 
         /** @var User $user */
         $user = $request->user();
 
-        $validated = $request->validated();
-
-        $recipient = $disposition->recipients()->where('user_id', $user->id)->first();
-        if ($recipient !== null) {
-            $recipient->update([
-                'status' => $validated['status'],
-                'response_notes' => $validated['response_notes'] ?? $recipient->response_notes,
-                'completed_at' => $validated['status'] === DispositionStatus::Completed->value ? now() : null,
-            ]);
+        if ($action === 'teruskan') {
+            return $this->forwardToTeam($disposition, $forwardRoster, $activityLogger);
         }
 
-        // Update overall disposition status based on recipients or direct admin update.
-        if ($user->hasPermission('dispositions.update')) {
-            $disposition->update(['status' => $validated['status']]);
-        } else {
-            $allCompleted = $disposition->recipients()
-                ->where('status', '!=', DispositionStatus::Completed->value)
-                ->doesntExist();
-            $disposition->update([
-                'status' => $allCompleted ? DispositionStatus::Completed : DispositionStatus::InProgress,
-            ]);
-        }
+        $message = match ($action) {
+            'ajukan' => $this->submitToChief($disposition),
+            'acc_chief' => $this->approveByChief($disposition),
+            'terima' => $this->accept($disposition, $user, $request->validated('response_notes')),
+            'batal' => $this->cancelAcceptance($disposition, $user),
+            default => abort(422, 'Aksi tindak lanjut tidak dikenal.'),
+        };
 
         IndexDocumentJob::dispatch('disposition', $disposition->id);
 
@@ -344,11 +359,132 @@ class DispositionController extends Controller
             action: 'update',
             module: 'dispositions',
             recordId: $disposition->id,
-            description: "Memperbarui tindak lanjut disposisi {$disposition->disposition_number} menjadi {$validated['status']}.",
-            newValues: $validated,
+            description: "Tindak lanjut disposisi {$disposition->disposition_number}: {$action}.",
+            newValues: ['action' => $action, 'stage' => $disposition->fresh()?->stage->value],
         );
 
-        return back()->with('success', 'Status tindak lanjut disposisi berhasil diperbarui.');
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Sekretaris sends the disposal up to the Kepala Biro for approval.
+     */
+    private function submitToChief(Disposition $disposition): string
+    {
+        Gate::authorize('submitToChief', $disposition);
+
+        $disposition->update(['stage' => DispositionStage::AwaitingChief]);
+
+        return 'Disposisi diajukan ke Kepala Biro.';
+    }
+
+    /**
+     * Kepala Biro approves and returns it to the Sekretaris to forward.
+     */
+    private function approveByChief(Disposition $disposition): string
+    {
+        Gate::authorize('approveByChief', $disposition);
+
+        $disposition->update(['stage' => DispositionStage::AwaitingSecretary]);
+
+        return 'Disposisi di-ACC Kepala Biro dan dikembalikan ke Sekretaris.';
+    }
+
+    /**
+     * Ketua Tim accepts (ACC) the forwarded disposition.
+     */
+    private function accept(Disposition $disposition, User $user, ?string $notes): string
+    {
+        Gate::authorize('accept', $disposition);
+
+        $disposition->recipients()
+            ->where('user_id', $user->id)
+            ->update([
+                'status' => DispositionStatus::Completed,
+                'response_notes' => $notes,
+                'completed_at' => now(),
+            ]);
+
+        $allCompleted = $disposition->recipients()
+            ->where('status', '!=', DispositionStatus::Completed->value)
+            ->doesntExist();
+
+        $disposition->update([
+            'status' => $allCompleted ? DispositionStatus::Completed : DispositionStatus::InProgress,
+            'stage' => $allCompleted ? DispositionStage::Done : DispositionStage::AwaitingTeam,
+            'completed_at' => $allCompleted ? now() : null,
+        ]);
+
+        return 'Disposisi sudah di-ACC Ketua Tim.';
+    }
+
+    /**
+     * Ketua Tim cancels their ACC; the disposition returns to "awaiting team".
+     */
+    private function cancelAcceptance(Disposition $disposition, User $user): string
+    {
+        Gate::authorize('revert', $disposition);
+
+        $disposition->recipients()
+            ->where('user_id', $user->id)
+            ->update(['status' => DispositionStatus::Pending, 'completed_at' => null]);
+
+        $disposition->update([
+            'status' => DispositionStatus::InProgress,
+            'stage' => DispositionStage::AwaitingTeam,
+            'completed_at' => null,
+        ]);
+
+        return 'ACC dibatalkan; kembali menunggu ACC Ketua Tim.';
+    }
+
+    /**
+     * Sekretaris forwards a Kepala Biro disposal to the selected Ketua Tim.
+     */
+    private function forwardToTeam(
+        Disposition $disposition,
+        ForwardRosterService $forwardRoster,
+        ActivityLogger $activityLogger,
+    ): RedirectResponse {
+        Gate::authorize('forward', $disposition);
+
+        $forwardEntryIds = $disposition->forward_entry_ids ?? [];
+        $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
+
+        if ($recipientIds === []) {
+            throw ValidationException::withMessages([
+                'forward' => 'Belum ada Ketua Tim pada tim yang dipilih Kepala Biro. Hubungi Kepala Biro untuk melengkapi daftar tim.',
+            ]);
+        }
+
+        foreach ($recipientIds as $recipientId) {
+            DispositionRecipient::query()->firstOrCreate(
+                ['disposition_id' => $disposition->id, 'user_id' => $recipientId],
+                ['status' => DispositionStatus::Pending],
+            );
+        }
+
+        $disposition->update([
+            'stage' => DispositionStage::AwaitingTeam,
+            'status' => DispositionStatus::InProgress,
+        ]);
+
+        Notification::send(
+            User::query()->whereIn('id', $recipientIds)->get(),
+            new DispositionAssignedNotification($disposition),
+        );
+
+        IndexDocumentJob::dispatch('disposition', $disposition->id);
+
+        $activityLogger->log(
+            action: 'update',
+            module: 'dispositions',
+            recordId: $disposition->id,
+            description: "Meneruskan disposisi {$disposition->disposition_number} ke Ketua Tim.",
+            newValues: ['stage' => DispositionStage::AwaitingTeam->value, 'recipients' => $recipientIds],
+        );
+
+        return back()->with('success', 'Disposisi diteruskan ke Ketua Tim.');
     }
 
     public function destroy(Disposition $disposition, ActivityLogger $activityLogger): RedirectResponse
@@ -371,6 +507,24 @@ class DispositionController extends Controller
             ->with('success', 'Disposisi berhasil dihapus.');
     }
 
+    private function notifySecretaries(Disposition $disposition): void
+    {
+        $secretaries = User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', static fn ($q) => $q->where('slug', 'sekretaris'))
+            ->get();
+
+        if ($secretaries->isNotEmpty()) {
+            Notification::send($secretaries, new DispositionAwaitingForwardNotification($disposition));
+        }
+    }
+
+    private function seesEveryDisposition(User $user): bool
+    {
+        return $user->hasPermission('dispositions.create')
+            || $user->hasPermission('dispositions.forward');
+    }
+
     /**
      * @return array{institution_name: string, unit_name: string, title: string}
      */
@@ -381,6 +535,110 @@ class DispositionController extends Controller
             'unit_name' => SystemSetting::getValue('unit_name', (string) config('arsify.disposition.unit_name')) ?: 'SEKRETARIAT UTAMA',
             'title' => SystemSetting::getValue('disposition_header_title', 'LEMBAR DISPOSISI') ?: 'LEMBAR DISPOSISI',
         ];
+    }
+
+    /**
+     * @return list<array{id: int, division_name: string}>
+     */
+    private function teamOptions(): array
+    {
+        return array_values(
+            ForwardRosterEntry::query()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get(['id', 'division_name'])
+                ->map(static fn (ForwardRosterEntry $entry): array => [
+                    'id' => $entry->id,
+                    'division_name' => $entry->division_name,
+                ])
+                ->all(),
+        );
+    }
+
+    /**
+     * Progress per tim (division) for users who oversee every disposition.
+     *
+     * @return list<array{id: int, division: string, total: int, awaiting_team: int, done: int}>
+     */
+    private function teamSummary(): array
+    {
+        $divisions = ForwardRosterEntry::query()->pluck('division_name', 'id');
+        $summary = [];
+
+        Disposition::query()
+            ->get(['id', 'stage', 'forward_entry_ids'])
+            ->each(function (Disposition $disposition) use (&$summary, $divisions): void {
+                foreach ($disposition->forward_entry_ids ?? [] as $entryId) {
+                    $summary[$entryId] ??= [
+                        'id' => $entryId,
+                        'division' => (string) ($divisions[$entryId] ?? 'Tim #'.$entryId),
+                        'total' => 0,
+                        'awaiting_team' => 0,
+                        'done' => 0,
+                    ];
+
+                    $summary[$entryId]['total']++;
+
+                    if ($disposition->stage === DispositionStage::Done) {
+                        $summary[$entryId]['done']++;
+                    } elseif ($disposition->stage === DispositionStage::AwaitingTeam) {
+                        $summary[$entryId]['awaiting_team']++;
+                    }
+                }
+            });
+
+        usort($summary, static fn (array $a, array $b): int => $b['total'] <=> $a['total']);
+
+        return $summary;
+    }
+
+    /**
+     * Surat final yang bisa langsung didisposisi (untuk Kepala Biro). Kosong
+     * bila pengguna tidak berhak membuat disposisi.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function disposableLetters(User $user): array
+    {
+        if (! $user->hasPermission('dispositions.create')) {
+            return [];
+        }
+
+        $canViewConfidential = $user->hasPermission('incoming_letters.view_confidential');
+
+        return array_values(
+            IncomingLetter::query()
+                ->where('status', IncomingLetterStatus::Final->value)
+                ->whereDoesntHave('dispositions')
+                ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
+                ->latest('id')
+                ->limit(50)
+                ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'received_date'])
+                ->map(static fn (IncomingLetter $letter): array => [
+                    'id' => $letter->id,
+                    'agenda_number' => $letter->agenda_number,
+                    'letter_number' => $letter->letter_number,
+                    'sender' => $letter->sender,
+                    'subject' => $letter->subject,
+                    'urgency' => $letter->urgency,
+                    'received_date' => $letter->received_date,
+                ])
+                ->all(),
+        );
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function stageOptions(): array
+    {
+        return array_map(
+            static fn (DispositionStage $stage): array => [
+                'value' => $stage->value,
+                'label' => $stage->label(),
+            ],
+            DispositionStage::cases(),
+        );
     }
 
     /**

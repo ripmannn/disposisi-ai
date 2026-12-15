@@ -9,7 +9,7 @@ beforeEach(function (): void {
 });
 
 test('manual incoming letter requires its core fields', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $this->actingAs($admin)->post('/incoming-letters', [
         'mode' => 'manual',
@@ -18,7 +18,7 @@ test('manual incoming letter requires its core fields', function () {
 });
 
 test('disposition requires at least one recipient', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $letter = IncomingLetter::factory()->create(['created_by' => $admin->id]);
 
     $this->actingAs($admin)->post('/dispositions', [
@@ -29,7 +29,7 @@ test('disposition requires at least one recipient', function () {
 });
 
 test('event end time must not precede its start time', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $this->actingAs($admin)->post('/events', [
         'title' => 'Rapat Koordinasi',

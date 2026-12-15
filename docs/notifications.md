@@ -7,18 +7,21 @@ serta pengingat terjadwal.
 
 Kelas notifikasi ada di `app/Notifications/`:
 
-| Notifikasi                        | Dipicu oleh                  | Kanal           |
-| --------------------------------- | ---------------------------- | --------------- |
-| `DispositionAssignedNotification` | Penerima baru pada disposisi | database + mail |
-| `DispositionDueSoonNotification`  | Perintah pengingat harian    | database + mail |
-| `EventReminderNotification`       | Perintah pengingat harian    | database + mail |
+| Notifikasi                               | Dipicu oleh                        | Kanal           |
+| ---------------------------------------- | ---------------------------------- | --------------- |
+| `DispositionAwaitingForwardNotification` | Kepala Biro membuat disposisi      | database + mail |
+| `DispositionAssignedNotification`        | Sekretaris meneruskan ke Ketua Tim | database + mail |
+| `DispositionDueSoonNotification`         | Perintah pengingat harian          | database + mail |
+| `EventReminderNotification`              | Perintah pengingat harian          | database + mail |
 
 Semua notifikasi `ShouldQueue`, jadi **butuh queue worker aktif**.
 
 ## Kapan dikirim
 
-- **Disposisi baru** — saat `DispositionController::store` dibuat, seluruh
-  penerima mendapat notifikasi.
+- **Menunggu diteruskan** — saat `DispositionController::store`, seluruh
+  Sekretaris mendapat `DispositionAwaitingForwardNotification`.
+- **Diteruskan** — saat `DispositionController::forward`, Ketua Tim yang dipilih
+  mendapat `DispositionAssignedNotification`.
 - **Penerima tambahan** — saat `DispositionController::update` menambahkan
   penerima baru (yang lama tidak dikirimi ulang).
 - **Pengingat tenggat** — perintah `arsify:notify-disposition-due` mengirim ke

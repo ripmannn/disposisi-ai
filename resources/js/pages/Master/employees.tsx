@@ -1,4 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
@@ -205,9 +207,11 @@ export default function Employees({
                                                                         emp,
                                                                     )
                                                                 }
-                                                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                                                title="Ubah"
+                                                                aria-label="Ubah"
+                                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
                                                             >
-                                                                Ubah
+                                                                <Pencil className="h-4 w-4" />
                                                             </button>
                                                         ) : (
                                                             <span className="text-xs text-slate-400">
@@ -232,8 +236,8 @@ export default function Employees({
                 </div>
 
                 {canManage && editing && (
-                    <form
-                        onSubmit={submit}
+                    <ConfirmForm
+                        onConfirm={submit}
                         className="h-fit space-y-3.5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                     >
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -401,7 +405,7 @@ export default function Employees({
                                 Batal
                             </button>
                         </div>
-                    </form>
+                    </ConfirmForm>
                 )}
             </div>
         </AppLayout>

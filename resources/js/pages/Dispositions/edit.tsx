@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import {
     DispositionSheetPreview,
     SheetPreviewFrame,
@@ -129,34 +131,33 @@ export default function DispositionsEdit({
                 </div>
 
                 <div className="xl:col-span-3">
-                    <form
-                        onSubmit={submit}
+                    <ConfirmForm
+                        onConfirm={submit}
                         className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
                     >
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div className="sm:col-span-2">
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Surat Masuk (Final)
+                                    Surat Masuk (Final){' '}
+                                    <span className="text-rose-500">*</span>
                                 </label>
-                                <select
-                                    required
-                                    value={form.data.incoming_letter_id}
-                                    onChange={(e) =>
+                                <SelectMenu
+                                    value={String(
+                                        form.data.incoming_letter_id ?? '',
+                                    )}
+                                    onChange={(value) =>
                                         form.setData(
                                             'incoming_letter_id',
-                                            e.target.value,
+                                            value,
                                         )
                                     }
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                                >
-                                    {incomingLetters.map((l) => (
-                                        <option key={l.id} value={l.id}>
-                                            [{l.agenda_number}]{' '}
-                                            {l.letter_number} — {l.sender} (
-                                            {l.subject})
-                                        </option>
-                                    ))}
-                                </select>
+                                    placeholder="Pilih surat masuk final"
+                                    className="w-full"
+                                    options={incomingLetters.map((l) => ({
+                                        value: String(l.id),
+                                        label: `[${l.agenda_number}] ${l.letter_number} — ${l.sender} (${l.subject})`,
+                                    }))}
+                                />
                                 {form.errors.incoming_letter_id && (
                                     <p className="mt-1 text-xs text-rose-600">
                                         {form.errors.incoming_letter_id}
@@ -167,25 +168,26 @@ export default function DispositionsEdit({
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
                                     Status Disposisi
                                 </label>
-                                <select
+                                <SelectMenu
                                     value={form.data.status}
-                                    onChange={(e) =>
-                                        form.setData('status', e.target.value)
+                                    onChange={(value) =>
+                                        form.setData('status', value)
                                     }
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                                >
-                                    {statusOptions.map((s) => (
-                                        <option key={s} value={s}>
-                                            {s}
-                                        </option>
-                                    ))}
-                                </select>
+                                    className="w-full"
+                                    options={statusOptions.map((s) => ({
+                                        value: s,
+                                        label: s,
+                                    }))}
+                                />
                             </div>
                         </div>
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Pilihan Disposisi (1–20)
+                                Pilihan Disposisi (1–20){' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <div className="grid gap-1.5 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
                                 {dispositionActions.map((act) => (
@@ -216,7 +218,8 @@ export default function DispositionsEdit({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Diteruskan Kepada (Pilih Minimal 1)
+                                Diteruskan Kepada (Pilih Minimal 1){' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <SearchMultiSelect
                                 options={rosterOptions}
@@ -232,11 +235,13 @@ export default function DispositionsEdit({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Catatan / Arahan Pimpinan
+                                Catatan / Arahan Pimpinan{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <textarea
                                 rows={4}
-                                required
                                 value={form.data.instruction}
                                 onChange={(e) =>
                                     form.setData('instruction', e.target.value)
@@ -253,7 +258,10 @@ export default function DispositionsEdit({
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Tgl. Penyelesaian
+                                    Tgl. Penyelesaian{' '}
+                                    <span className="font-normal text-slate-400">
+                                        (Opsional)
+                                    </span>
                                 </label>
                                 <DateField
                                     value={form.data.due_date}
@@ -281,7 +289,10 @@ export default function DispositionsEdit({
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Catatan Tambahan
+                                    Catatan Tambahan{' '}
+                                    <span className="font-normal text-slate-400">
+                                        (Opsional)
+                                    </span>
                                 </label>
                                 <input
                                     type="text"
@@ -294,24 +305,30 @@ export default function DispositionsEdit({
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-2">
-                            <Link
-                                href={`/dispositions/${disposition.id}`}
-                                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
-                            >
-                                Batal
-                            </Link>
-                            <button
-                                type="submit"
-                                disabled={form.processing}
-                                className="rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
-                            >
-                                {form.processing
-                                    ? 'Menyimpan...'
-                                    : 'Simpan Perubahan'}
-                            </button>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-slate-500">
+                                <span className="text-rose-500">*</span> Wajib
+                                diisi
+                            </p>
+                            <div className="flex gap-2">
+                                <Link
+                                    href={`/dispositions/${disposition.id}`}
+                                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+                                >
+                                    Batal
+                                </Link>
+                                <button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    className="rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                                >
+                                    {form.processing
+                                        ? 'Menyimpan...'
+                                        : 'Simpan Perubahan'}
+                                </button>
+                            </div>
                         </div>
-                    </form>
+                    </ConfirmForm>
                 </div>
             </div>
         </AppLayout>

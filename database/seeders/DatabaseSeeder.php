@@ -43,12 +43,12 @@ class DatabaseSeeder extends Seeder
         );
         $superAdmin->roles()->sync([Role::query()->where('slug', 'super_admin')->value('id')]);
 
-        $admin = User::query()->updateOrCreate(
-            ['email' => 'admin@arsify.go.id'],
+        $sekretaris = User::query()->updateOrCreate(
+            ['email' => 'sekretaris@arsify.go.id'],
             [
-                'name' => 'Rina Kartika (Admin TU)',
+                'name' => 'Rina Kartika (Sekretaris)',
                 'employee_id' => '199003152014022002',
-                'position' => 'Pranata Komputer / Admin Tata Usaha',
+                'position' => 'Sekretaris Tata Usaha',
                 'unit' => 'Bagian Tata Usaha Sestama',
                 'phone' => '08111000002',
                 'is_active' => true,
@@ -56,22 +56,22 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
-        $admin->roles()->sync([Role::query()->where('slug', 'admin')->value('id')]);
+        $sekretaris->roles()->sync([Role::query()->where('slug', 'sekretaris')->value('id')]);
 
-        $pimpinan = User::query()->updateOrCreate(
-            ['email' => 'pimpinan@arsify.go.id'],
+        $kepalaBiro = User::query()->updateOrCreate(
+            ['email' => 'kepala-biro@arsify.go.id'],
             [
                 'name' => 'Dr. Hendra Wijaya, M.Si.',
                 'employee_id' => '197506102000031003',
-                'position' => 'Sekretaris Utama',
-                'unit' => 'Sekretariat Utama',
+                'position' => 'Kepala Biro Sumber Daya Manusia',
+                'unit' => 'Biro Sumber Daya Manusia',
                 'phone' => '08111000003',
                 'is_active' => true,
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
             ],
         );
-        $pimpinan->roles()->sync([Role::query()->where('slug', 'pimpinan')->value('id')]);
+        $kepalaBiro->roles()->sync([Role::query()->where('slug', 'kepala_biro')->value('id')]);
 
         $pegawai = User::query()->updateOrCreate(
             ['email' => 'pegawai@arsify.go.id'],
@@ -103,9 +103,9 @@ class DatabaseSeeder extends Seeder
                 'urgency' => 'Penting',
                 'status' => 'final',
                 'extraction_status' => 'success',
-                'verified_by' => $admin->id,
+                'verified_by' => $sekretaris->id,
                 'verified_at' => now()->subDays(4),
-                'created_by' => $admin->id,
+                'created_by' => $sekretaris->id,
             ]);
 
             IncomingLetter::factory()->create([
@@ -118,9 +118,9 @@ class DatabaseSeeder extends Seeder
                 'urgency' => 'Sangat Penting',
                 'status' => 'final',
                 'extraction_status' => 'skipped',
-                'verified_by' => $admin->id,
+                'verified_by' => $sekretaris->id,
                 'verified_at' => now(),
-                'created_by' => $admin->id,
+                'created_by' => $sekretaris->id,
             ]);
 
             IncomingLetter::factory()->draft()->create([
@@ -138,15 +138,16 @@ class DatabaseSeeder extends Seeder
                     'sender' => ['value' => 'Kementerian Keuangan RI', 'confidence' => 0.96],
                     'subject' => ['value' => 'Sosialisasi Penyusunan RKAKL TA 2027', 'confidence' => 0.89],
                 ],
-                'created_by' => $admin->id,
+                'created_by' => $sekretaris->id,
             ]);
 
             $disposition = Disposition::factory()->create([
                 'incoming_letter_id' => $incoming1->id,
                 'disposition_number' => 'DSP-2026-0001',
                 'instruction' => 'Mohon hadiri rapat koordinasi bersama tim Satu Data dan siapkan bahan paparan Sestama.',
-                'status' => 'pending',
-                'created_by' => $pimpinan->id,
+                'status' => 'in_progress',
+                'stage' => 'awaiting_team',
+                'created_by' => $kepalaBiro->id,
             ]);
 
             DispositionRecipient::query()->create([
@@ -162,7 +163,7 @@ class DatabaseSeeder extends Seeder
                 'letter_date' => now()->toDateString(),
                 'recipient' => 'Para Kepala Biro di Lingkungan Sestama',
                 'subject' => 'Penyampaian Pedoman Tata Naskah Dinas Elektronik 2026',
-                'created_by' => $admin->id,
+                'created_by' => $sekretaris->id,
             ]);
         }
 
@@ -174,9 +175,9 @@ class DatabaseSeeder extends Seeder
                 'location' => 'Ruang Rapat Utama Sestama Lt. 3',
                 'event_type' => 'Rapat',
                 'notes' => 'Membahas progres digitalisasi persuratan dan agenda pekan depan.',
-                'created_by' => $admin->id,
+                'created_by' => $sekretaris->id,
             ]);
-            $event1->participants()->sync([$pimpinan->id, $admin->id, $pegawai->id]);
+            $event1->participants()->sync([$kepalaBiro->id, $sekretaris->id, $pegawai->id]);
 
             $event2 = Event::factory()->create([
                 'title' => 'Koordinasi Satu Data Indonesia dengan Bappenas',
@@ -184,9 +185,9 @@ class DatabaseSeeder extends Seeder
                 'end_at' => now()->addDays(2)->setTime(16, 0),
                 'location' => 'Gedung Bappenas / Hybrid Zoom',
                 'event_type' => 'Koordinasi',
-                'created_by' => $admin->id,
+                'created_by' => $sekretaris->id,
             ]);
-            $event2->participants()->sync([$pimpinan->id, $pegawai->id]);
+            $event2->participants()->sync([$kepalaBiro->id, $pegawai->id]);
         }
     }
 }

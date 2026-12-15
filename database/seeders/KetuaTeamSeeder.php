@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\Hash;
 class KetuaTeamSeeder extends Seeder
 {
     /**
-     * Seed the 21 named Ketua Team (role: pimpinan) from Biro Sumber Daya Manusia.
+     * Seed the 21 named Ketua Tim (role: ketua_tim) from Biro Sumber Daya Manusia.
      */
     public function run(): void
     {
-        $pimpinanRole = Role::query()->where('slug', 'pimpinan')->first();
+        $ketuaTimRole = Role::query()->where('slug', 'ketua_tim')->first();
         $defaultPassword = Hash::make('password');
 
         $ketuaTeams = [
@@ -182,8 +182,8 @@ class KetuaTeamSeeder extends Seeder
                 ],
             );
 
-            if ($pimpinanRole !== null) {
-                $user->roles()->sync([$pimpinanRole->id]);
+            if ($ketuaTimRole !== null) {
+                $user->roles()->sync([$ketuaTimRole->id]);
             }
         }
     }

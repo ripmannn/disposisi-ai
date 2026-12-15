@@ -1,8 +1,12 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
+import { ConfirmForm } from '@/components/ConfirmForm';
+import { Eye, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import {
+    Badge,
     ExtractionStatusBadge,
     LetterStatusBadge,
     UrgencyBadge,
@@ -24,6 +28,7 @@ export default function IncomingLettersIndex({
         date_from: string;
         date_to: string;
         sender: string;
+        awaiting_disposition?: boolean;
     };
     urgencyOptions: string[];
     statusOptions: string[];
@@ -116,6 +121,21 @@ export default function IncomingLettersIndex({
         >
             <Head title="Surat Masuk" />
 
+            {filters.awaiting_disposition && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <span>
+                        Menampilkan{' '}
+                        <strong>surat final yang menunggu disposisi</strong>.
+                    </span>
+                    <Link
+                        href="/incoming-letters"
+                        className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                    >
+                        Tampilkan semua surat
+                    </Link>
+                </div>
+            )}
+
             {importMessage && (
                 <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                     {importMessage}
@@ -123,8 +143,8 @@ export default function IncomingLettersIndex({
             )}
 
             {showImport && (
-                <form
-                    onSubmit={submitImport}
+                <ConfirmForm
+                    onConfirm={submitImport}
                     className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4"
                 >
                     <input
@@ -152,7 +172,7 @@ export default function IncomingLettersIndex({
                             ? 'Mengimpor...'
                             : 'Unggah & Impor'}
                     </button>
-                </form>
+                </ConfirmForm>
             )}
 
             <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-12">
@@ -164,30 +184,29 @@ export default function IncomingLettersIndex({
                     placeholder="Cari no. agenda, no. surat, pengirim, perihal..."
                     className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 lg:col-span-6"
                 />
-                <select
+                <SelectMenu
                     value={urgency}
-                    onChange={(e) => setUrgency(e.target.value)}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm lg:col-span-3"
-                >
-                    <option value="">Semua Urgensi</option>
-                    {urgencyOptions.map((u) => (
-                        <option key={u} value={u}>
-                            {u}
-                        </option>
-                    ))}
-                </select>
-                <select
+                    onChange={setUrgency}
+                    placeholder="Semua Urgensi"
+                    className="w-full min-w-0 lg:col-span-3"
+                    options={[
+                        { value: '', label: 'Semua Urgensi' },
+                        ...urgencyOptions.map((u) => ({
+                            value: u,
+                            label: u,
+                        })),
+                    ]}
+                />
+                <SelectMenu
                     value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm lg:col-span-3"
-                >
-                    <option value="">Semua Status</option>
-                    {statusOptions.map((s) => (
-                        <option key={s} value={s}>
-                            {s}
-                        </option>
-                    ))}
-                </select>
+                    onChange={setStatus}
+                    placeholder="Semua Status"
+                    className="w-full min-w-0 lg:col-span-3"
+                    options={[
+                        { value: '', label: 'Semua Status' },
+                        ...statusOptions.map((s) => ({ value: s, label: s })),
+                    ]}
+                />
                 <div className="flex min-w-0 items-center gap-2 lg:col-span-4">
                     <span className="shrink-0 text-xs font-medium text-slate-500">
                         Dari
@@ -246,6 +265,7 @@ export default function IncomingLettersIndex({
                                 <th className="px-4 py-3">Perihal</th>
                                 <th className="px-4 py-3">Tgl Surat</th>
                                 <th className="px-4 py-3">Urgensi</th>
+                                <th className="px-4 py-3">Disposisi</th>
                                 <th className="px-4 py-3">Status & AI</th>
                                 <th className="px-4 py-3 text-right">Aksi</th>
                             </tr>
@@ -254,7 +274,7 @@ export default function IncomingLettersIndex({
                             {letters.data.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={7}
+                                        colSpan={8}
                                         className="px-4 py-8 text-center text-sm text-slate-500"
                                     >
                                         Belum ada data surat masuk yang sesuai
@@ -293,6 +313,22 @@ export default function IncomingLettersIndex({
                                                 urgency={letter.urgency}
                                             />
                                         </td>
+                                        <td className="px-4 py-3 whitespace-nowrap">
+                                            {letter.status === 'draft' ? (
+                                                <span className="text-xs text-slate-400">
+                                                    -
+                                                </span>
+                                            ) : (letter.dispositions_count ??
+                                                  0) > 0 ? (
+                                                <Badge variant="emerald">
+                                                    Sudah didisposisi
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="amber">
+                                                    Belum didisposisi
+                                                </Badge>
+                                            )}
+                                        </td>
                                         <td className="px-4 py-3">
                                             <div className="flex flex-wrap gap-1">
                                                 <LetterStatusBadge
@@ -305,34 +341,52 @@ export default function IncomingLettersIndex({
                                                 />
                                             </div>
                                         </td>
-                                        <td className="space-x-1.5 px-4 py-3 text-right whitespace-nowrap">
-                                            <Link
-                                                href={`/incoming-letters/${letter.id}`}
-                                                className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                                            >
-                                                Detail
-                                            </Link>
-                                            {canEdit && (
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <div className="inline-flex items-center gap-1.5">
                                                 <Link
-                                                    href={`/incoming-letters/${letter.id}/edit`}
-                                                    className="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                                    href={`/incoming-letters/${letter.id}`}
+                                                    title="Detail"
+                                                    aria-label="Detail"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
                                                 >
-                                                    {letter.status === 'draft'
-                                                        ? 'Review'
-                                                        : 'Ubah'}
+                                                    <Eye className="h-4 w-4" />
                                                 </Link>
-                                            )}
-                                            {canDelete && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setDeleteTarget(letter)
-                                                    }
-                                                    className="inline-flex rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                                                >
-                                                    Hapus
-                                                </button>
-                                            )}
+                                                {canEdit && (
+                                                    <Link
+                                                        href={`/incoming-letters/${letter.id}/edit`}
+                                                        title={
+                                                            letter.status ===
+                                                            'draft'
+                                                                ? 'Review'
+                                                                : 'Ubah'
+                                                        }
+                                                        aria-label={
+                                                            letter.status ===
+                                                            'draft'
+                                                                ? 'Review'
+                                                                : 'Ubah'
+                                                        }
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                    >
+                                                        <Pencil className="h-4 w-4" />
+                                                    </Link>
+                                                )}
+                                                {canDelete && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setDeleteTarget(
+                                                                letter,
+                                                            )
+                                                        }
+                                                        title="Hapus"
+                                                        aria-label="Hapus"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                    >
+                                                        <Trash className="h-4 w-4" />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))

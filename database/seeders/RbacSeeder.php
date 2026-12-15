@@ -37,7 +37,8 @@ class RbacSeeder extends Seeder
 
             // Dispositions
             ['slug' => 'dispositions.view', 'name' => 'Lihat Disposisi', 'module' => 'dispositions'],
-            ['slug' => 'dispositions.create', 'name' => 'Buat Disposisi', 'module' => 'dispositions'],
+            ['slug' => 'dispositions.create', 'name' => 'Beri Disposisi (Kepala Biro)', 'module' => 'dispositions'],
+            ['slug' => 'dispositions.forward', 'name' => 'Teruskan Disposisi ke Ketua Tim', 'module' => 'dispositions'],
             ['slug' => 'dispositions.update', 'name' => 'Ubah Disposisi', 'module' => 'dispositions'],
             ['slug' => 'dispositions.respond', 'name' => 'Update Tindak Lanjut Disposisi', 'module' => 'dispositions'],
             ['slug' => 'dispositions.generate_docx', 'name' => 'Generate & Unduh Lembar Disposisi', 'module' => 'dispositions'],
@@ -80,9 +81,9 @@ class RbacSeeder extends Seeder
                 'description' => 'Akses penuh seluruh modul, manajemen pengguna, konfigurasi sistem, activity log, dan hard delete.',
                 'permissions' => array_keys($permissionIdsBySlug),
             ],
-            'admin' => [
-                'name' => 'Admin Kesekretariatan',
-                'description' => 'Operasional persuratan masuk/keluar, disposisi, master data, jadwal kegiatan, dan AI Assistant.',
+            'sekretaris' => [
+                'name' => 'Sekretaris',
+                'description' => 'Menyiapkan surat masuk/keluar dan meneruskan disposisi dari Kepala Biro ke Ketua Tim.',
                 'permissions' => [
                     'dashboard.view',
                     'incoming_letters.view',
@@ -98,9 +99,7 @@ class RbacSeeder extends Seeder
                     'outgoing_letters.delete',
                     'outgoing_letters.import_export',
                     'dispositions.view',
-                    'dispositions.create',
-                    'dispositions.update',
-                    'dispositions.respond',
+                    'dispositions.forward',
                     'dispositions.generate_docx',
                     'dispositions.delete',
                     'master.view',
@@ -114,9 +113,9 @@ class RbacSeeder extends Seeder
                     'ai_assistant.search_confidential',
                 ],
             ],
-            'pimpinan' => [
-                'name' => 'Pimpinan',
-                'description' => 'Monitoring dashboard, review surat masuk/keluar, memberikan instruksi disposisi, dan AI Assistant.',
+            'kepala_biro' => [
+                'name' => 'Kepala Biro',
+                'description' => 'Memberi disposisi: menetapkan instruksi dan tim yang dituju pada surat.',
                 'permissions' => [
                     'dashboard.view',
                     'incoming_letters.view',
@@ -132,16 +131,31 @@ class RbacSeeder extends Seeder
                     'ai_assistant.use',
                 ],
             ],
-            'pegawai' => [
-                'name' => 'Pegawai',
-                'description' => 'Melihat surat non-rahasia, jadwal kegiatan, menindaklanjuti disposisi yang ditugaskan, dan Tanya AI terbatas.',
+            'ketua_tim' => [
+                'name' => 'Ketua Tim',
+                'description' => 'Menerima disposisi yang diteruskan Sekretaris dan menandainya selesai.',
                 'permissions' => [
                     'dashboard.view',
                     'incoming_letters.view',
                     'outgoing_letters.view',
                     'dispositions.view',
                     'dispositions.respond',
-                    'master.view',
+                    'events.view',
+                    'ai_assistant.use',
+                ],
+            ],
+            // Peran umum: alur khususnya belum ditentukan. Kemungkinan nanti
+            // menerima informasi yang diteruskan Ketua Tim; untuk sekarang cukup
+            // akses lihat + menindaklanjuti disposisi yang ditugaskan.
+            'pegawai' => [
+                'name' => 'Pegawai',
+                'description' => 'Peran umum (berada di bawah Ketua Tim). Belum ada alur khusus: dapat melihat surat non-rahasia & agenda, Tanya AI terbatas, dan menindaklanjuti disposisi yang ditugaskan.',
+                'permissions' => [
+                    'dashboard.view',
+                    'incoming_letters.view',
+                    'outgoing_letters.view',
+                    'dispositions.view',
+                    'dispositions.respond',
                     'events.view',
                     'ai_assistant.use',
                 ],

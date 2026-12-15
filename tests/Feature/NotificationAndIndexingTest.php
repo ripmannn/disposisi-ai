@@ -8,6 +8,7 @@ use App\Models\ForwardRosterEntry;
 use App\Models\IncomingLetter;
 use App\Models\User;
 use App\Notifications\DispositionAssignedNotification;
+use App\Notifications\DispositionAwaitingForwardNotification;
 use App\Notifications\DispositionDueSoonNotification;
 use App\Notifications\EventReminderNotification;
 use Database\Seeders\RbacSeeder;
@@ -17,33 +18,44 @@ beforeEach(function (): void {
     $this->seed(RbacSeeder::class);
 });
 
-test('creating a disposition notifies every recipient', function () {
+test('a disposal notifies sekretaris, forwarding notifies the ketua tim', function () {
     Notification::fake();
 
-    $admin = User::factory()->withRole('admin')->create();
-    $pegawai = User::factory()->withRole('pegawai')->create();
-    $letter = IncomingLetter::factory()->create(['created_by' => $admin->id]);
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    $ketuaTim = User::factory()->ketuaTim()->create();
+    $letter = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
 
     $entry = ForwardRosterEntry::query()->create([
         'division_name' => 'Tim Penguji',
         'sort_order' => 1,
         'is_active' => true,
     ]);
-    $entry->members()->create(['user_id' => $pegawai->id, 'name' => $pegawai->name, 'sort_order' => 1]);
+    $entry->members()->create(['user_id' => $ketuaTim->id, 'name' => $ketuaTim->name, 'sort_order' => 1]);
 
-    $this->actingAs($admin)->post('/dispositions', [
+    // Kepala Biro disposes: Sekretaris is asked to forward it.
+    $this->actingAs($kepalaBiro)->post('/dispositions', [
         'incoming_letter_id' => $letter->id,
         'instruction' => 'Tindak lanjuti segera.',
         'forward_entry_ids' => [$entry->id],
     ])->assertRedirect();
 
-    Notification::assertSentTo($pegawai, DispositionAssignedNotification::class);
+    Notification::assertSentTo($sekretaris, DispositionAwaitingForwardNotification::class);
+    Notification::assertNotSentTo($ketuaTim, DispositionAssignedNotification::class);
+
+    // Sekretaris forwards: the Ketua Tim is notified.
+    $disposition = Disposition::query()->firstOrFail();
+    $this->actingAs($sekretaris)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])
+        ->assertRedirect();
+
+    Notification::assertSentTo($ketuaTim, DispositionAssignedNotification::class);
 });
 
 test('disposition due reminder command notifies pending recipients', function () {
     Notification::fake();
 
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $pegawai = User::factory()->withRole('pegawai')->create();
     $letter = IncomingLetter::factory()->create(['created_by' => $admin->id]);
 
@@ -63,7 +75,7 @@ test('disposition due reminder command notifies pending recipients', function ()
 test('event reminder command notifies participants', function () {
     Notification::fake();
 
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $pegawai = User::factory()->withRole('pegawai')->create();
 
     $event = Event::factory()->create([
@@ -79,7 +91,7 @@ test('event reminder command notifies participants', function () {
 });
 
 test('index archive command only indexes final incoming letters', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $final = IncomingLetter::factory()->create(['created_by' => $admin->id]);
     IncomingLetter::factory()->draft()->create(['created_by' => $admin->id]);
 
@@ -93,7 +105,7 @@ test('index archive command only indexes final incoming letters', function () {
 });
 
 test('queued indexing job drops embeddings when a letter stops being final', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $letter = IncomingLetter::factory()->create(['created_by' => $admin->id]);
 
     IndexDocumentJob::dispatchSync('incoming_letter', $letter->id);

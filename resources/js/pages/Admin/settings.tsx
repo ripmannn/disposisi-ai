@@ -1,4 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import AppLayout from '@/layouts/AppLayout';
 
 type SettingItem = {
@@ -43,8 +45,8 @@ export default function AdminSettings({
         >
             <Head title="Konfigurasi Sistem" />
 
-            <form
-                onSubmit={submit}
+            <ConfirmForm
+                onConfirm={submit}
                 className="max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
             >
                 {form.data.settings.map((item, idx) => (
@@ -62,16 +64,15 @@ export default function AdminSettings({
                         </div>
 
                         {item.type === 'boolean' ? (
-                            <select
+                            <SelectMenu
                                 value={item.value}
-                                onChange={(e) =>
-                                    updateSetting(idx, e.target.value)
-                                }
-                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                            >
-                                <option value="1">Aktif (Ya)</option>
-                                <option value="0">Nonaktif (Tidak)</option>
-                            </select>
+                                onChange={(value) => updateSetting(idx, value)}
+                                className="w-full"
+                                options={[
+                                    { value: '1', label: 'Aktif (Ya)' },
+                                    { value: '0', label: 'Nonaktif (Tidak)' },
+                                ]}
+                            />
                         ) : (
                             <input
                                 type={
@@ -98,7 +99,7 @@ export default function AdminSettings({
                             : 'Simpan Konfigurasi'}
                     </button>
                 </div>
-            </form>
+            </ConfirmForm>
         </AppLayout>
     );
 }

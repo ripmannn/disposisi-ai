@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { DateField } from '@/components/DateField';
 import AppLayout from '@/layouts/AppLayout';
 import type { OutgoingLetter } from '@/types';
@@ -38,8 +39,8 @@ export default function OutgoingLettersEdit({
         >
             <Head title="Ubah Surat Keluar" />
 
-            <form
-                onSubmit={submit}
+            <ConfirmForm
+                onConfirm={submit}
                 className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
             >
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -135,7 +136,7 @@ export default function OutgoingLettersEdit({
                         Simpan Perubahan
                     </button>
                 </div>
-            </form>
+            </ConfirmForm>
         </AppLayout>
     );
 }

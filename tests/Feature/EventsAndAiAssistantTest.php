@@ -12,7 +12,7 @@ beforeEach(function (): void {
 });
 
 test('events can be created, rescheduled via drag and drop, and exported', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $pegawai = User::factory()->withRole('pegawai')->create();
 
     $this->actingAs($admin)->post('/events', [
@@ -37,7 +37,7 @@ test('events can be created, rescheduled via drag and drop, and exported', funct
 });
 
 test('ai assistant enforces permission-aware retrieval and excludes confidential documents from pegawai', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $pegawai = User::factory()->withRole('pegawai')->create();
     $search = app(SemanticSearchService::class);
 

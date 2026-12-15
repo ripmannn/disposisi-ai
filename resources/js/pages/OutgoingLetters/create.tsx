@@ -1,4 +1,6 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import { useEffect, useState } from 'react';
 import { DateField } from '@/components/DateField';
 import AppLayout from '@/layouts/AppLayout';
@@ -89,8 +91,8 @@ export default function OutgoingLettersCreate({
         >
             <Head title="Buat Surat Keluar" />
 
-            <form
-                onSubmit={submit}
+            <ConfirmForm
+                onConfirm={submit}
                 className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
             >
                 <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
@@ -122,43 +124,36 @@ export default function OutgoingLettersCreate({
                         <label className="mb-1 block text-xs font-medium text-slate-700">
                             Jenis Naskah
                         </label>
-                        <select
-                            required
-                            value={form.data.manuscript_type_id}
-                            onChange={(e) =>
-                                form.setData(
-                                    'manuscript_type_id',
-                                    e.target.value,
-                                )
+                        <SelectMenu
+                            value={String(form.data.manuscript_type_id ?? '')}
+                            onChange={(value) =>
+                                form.setData('manuscript_type_id', value)
                             }
-                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                        >
-                            {manuscriptTypes.map((m) => (
-                                <option key={m.id} value={m.id}>
-                                    {m.code} - {m.name}
-                                </option>
-                            ))}
-                        </select>
+                            placeholder="Pilih jenis naskah"
+                            className="w-full"
+                            options={manuscriptTypes.map((m) => ({
+                                value: String(m.id),
+                                label: `${m.code} - ${m.name}`,
+                            }))}
+                        />
                     </div>
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
                             Tingkatan Surat
                         </label>
-                        <select
-                            required
-                            value={form.data.letter_level_id}
-                            onChange={(e) =>
-                                form.setData('letter_level_id', e.target.value)
+                        <SelectMenu
+                            value={String(form.data.letter_level_id ?? '')}
+                            onChange={(value) =>
+                                form.setData('letter_level_id', value)
                             }
-                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                        >
-                            {letterLevels.map((l) => (
-                                <option key={l.id} value={l.id}>
-                                    {l.code} - {l.name}
-                                </option>
-                            ))}
-                        </select>
+                            placeholder="Pilih tingkatan surat"
+                            className="w-full"
+                            options={letterLevels.map((l) => ({
+                                value: String(l.id),
+                                label: `${l.code} - ${l.name}`,
+                            }))}
+                        />
                     </div>
 
                     <div>
@@ -178,20 +173,18 @@ export default function OutgoingLettersCreate({
                     <label className="mb-1 block text-xs font-medium text-slate-700">
                         Klasifikasi Kegiatan / Arsip
                     </label>
-                    <select
-                        required
-                        value={form.data.classification_id}
-                        onChange={(e) =>
-                            form.setData('classification_id', e.target.value)
+                    <SelectMenu
+                        value={String(form.data.classification_id ?? '')}
+                        onChange={(value) =>
+                            form.setData('classification_id', value)
                         }
-                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    >
-                        {classifications.map((c) => (
-                            <option key={c.id} value={c.id}>
-                                {c.code} - {c.name}
-                            </option>
-                        ))}
-                    </select>
+                        placeholder="Pilih klasifikasi"
+                        className="w-full"
+                        options={classifications.map((c) => ({
+                            value: String(c.id),
+                            label: `${c.code} - ${c.name}`,
+                        }))}
+                    />
                 </div>
 
                 <div>
@@ -271,7 +264,7 @@ export default function OutgoingLettersCreate({
                             : 'Simpan & Generate Nomor Surat'}
                     </button>
                 </div>
-            </form>
+            </ConfirmForm>
         </AppLayout>
     );
 }

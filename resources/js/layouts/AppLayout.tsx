@@ -1,10 +1,10 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { SelectMenu } from '@/components/SelectMenu';
 import {
     IconArrowLeft,
     IconBell,
-    IconCalendar,
     IconDashboard,
     IconFileCheck,
     IconFolder,
@@ -18,6 +18,7 @@ import {
     IconUsers,
 } from '@/components/Icons';
 import { cn } from '@/lib/utils';
+import { tanyaAiHiddenRoles } from '@/lib/menuPolicy';
 import type { SharedPageProps } from '@/types';
 
 type NavItem = {
@@ -26,6 +27,8 @@ type NavItem = {
     permission?: string;
     icon: React.ComponentType<{ className?: string }>;
     matchPrefix: string;
+    /** Sembunyikan item ini untuk peran tertentu (mis. kepala biro). */
+    hideRoles?: string[];
 };
 
 type NavGroup = {
@@ -47,7 +50,19 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
-        title: 'Arsip & Persuratan',
+        title: 'Tindak Lanjut',
+        items: [
+            {
+                label: 'Disposisi',
+                href: '/dispositions',
+                permission: 'dispositions.view',
+                icon: IconFileCheck,
+                matchPrefix: '/dispositions',
+            },
+        ],
+    },
+    {
+        title: 'Persuratan',
         items: [
             {
                 label: 'Surat Masuk',
@@ -55,6 +70,7 @@ const navGroups: NavGroup[] = [
                 permission: 'incoming_letters.view',
                 icon: IconInbox,
                 matchPrefix: '/incoming-letters',
+                hideRoles: ['kepala_biro', 'ketua_tim', 'pegawai'],
             },
             {
                 label: 'Surat Keluar',
@@ -62,13 +78,20 @@ const navGroups: NavGroup[] = [
                 permission: 'outgoing_letters.view',
                 icon: IconSend,
                 matchPrefix: '/outgoing-letters',
+                hideRoles: ['kepala_biro', 'ketua_tim', 'pegawai'],
             },
+        ],
+    },
+    {
+        title: 'AI',
+        items: [
             {
-                label: 'Disposisi',
-                href: '/dispositions',
-                permission: 'dispositions.view',
-                icon: IconFileCheck,
-                matchPrefix: '/dispositions',
+                label: 'Tanya AI',
+                href: '/ai-assistant',
+                permission: 'ai_assistant.use',
+                icon: IconSparkles,
+                matchPrefix: '/ai-assistant',
+                hideRoles: tanyaAiHiddenRoles,
             },
         ],
     },
@@ -113,26 +136,7 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
-        title: 'Agenda & AI',
-        items: [
-            {
-                label: 'Jadwal Kegiatan',
-                href: '/events',
-                permission: 'events.view',
-                icon: IconCalendar,
-                matchPrefix: '/events',
-            },
-            {
-                label: 'Tanya AI',
-                href: '/ai-assistant',
-                permission: 'ai_assistant.use',
-                icon: IconSparkles,
-                matchPrefix: '/ai-assistant',
-            },
-        ],
-    },
-    {
-        title: 'Administrator',
+        title: 'Administrasi',
         items: [
             {
                 label: 'Manajemen Pengguna',
@@ -166,6 +170,31 @@ const navGroups: NavGroup[] = [
     },
 ];
 
+/**
+ * Urutan kelompok menu mengikuti alur tiap peran. Peran yang tidak terdaftar
+ * (mis. Super Admin) memakai urutan bawaan di atas.
+ */
+const groupOrderByRole: Record<string, string[]> = {
+    sekretaris: [
+        'Utama',
+        'Persuratan',
+        'Tindak Lanjut',
+        'AI',
+        'Master Data',
+        'Administrasi',
+    ],
+    kepala_biro: [
+        'Utama',
+        'Tindak Lanjut',
+        'Persuratan',
+        'AI',
+        'Master Data',
+        'Administrasi',
+    ],
+    ketua_tim: ['Utama', 'Tindak Lanjut', 'Persuratan', 'AI'],
+    pegawai: ['Utama', 'Tindak Lanjut', 'Persuratan', 'AI'],
+};
+
 export default function AppLayout({
     title,
     subtitle,
@@ -187,6 +216,24 @@ export default function AppLayout({
     const permissions = new Set(auth.permissions ?? []);
     const user = auth.user;
     const unreadCount = notifications?.unread_count ?? 0;
+    const impersonation = auth.impersonation;
+    const canSwitchRole = (impersonation?.roles?.length ?? 0) > 0;
+    const isImpersonating = impersonation?.active === true;
+    const impersonatedRoleId = impersonation?.role?.id ?? null;
+
+    const effectiveRoleSlug =
+        impersonation?.role?.slug ?? user?.roles?.[0]?.slug ?? '';
+    const roleGroupOrder = groupOrderByRole[effectiveRoleSlug];
+    const orderedNavGroups = roleGroupOrder
+        ? [...navGroups].sort((a, b) => {
+              const indexA = roleGroupOrder.indexOf(a.title);
+              const indexB = roleGroupOrder.indexOf(b.title);
+              return (
+                  (indexA === -1 ? Number.MAX_SAFE_INTEGER : indexA) -
+                  (indexB === -1 ? Number.MAX_SAFE_INTEGER : indexB)
+              );
+          })
+        : navGroups;
 
     const can = (permission?: string): boolean => {
         if (!permission) {
@@ -194,6 +241,17 @@ export default function AppLayout({
         }
         return permissions.has(permission);
     };
+
+    function handleRoleSwitch(value: string) {
+        if (value === '') {
+            if (isImpersonating) {
+                router.post('/impersonate/stop', {}, { preserveScroll: true });
+            }
+            return;
+        }
+
+        router.post(`/impersonate/${value}`, {}, { preserveScroll: true });
+    }
 
     function handleBack() {
         if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -219,6 +277,7 @@ export default function AppLayout({
     }
 
     const primaryRole = user?.roles?.[0]?.name ?? 'Pengguna';
+    const displayRole = impersonation?.role?.name ?? primaryRole;
 
     return (
         <div className="flex min-h-screen bg-slate-50 text-slate-900 print:block print:bg-white">
@@ -253,10 +312,63 @@ export default function AppLayout({
                     </div>
                 </div>
 
+                {user && (
+                    <div className="space-y-2 border-b border-white/10 px-3 py-3">
+                        <Link
+                            href="/profile"
+                            className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-white/10"
+                        >
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-xs font-bold text-blue-100 ring-1 ring-white/20">
+                                {user.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-white">
+                                    {user.name}
+                                </p>
+                                <p className="truncate text-[11px] text-blue-200/80">
+                                    {displayRole}
+                                </p>
+                            </div>
+                        </Link>
+
+                        {canSwitchRole && (
+                            <div className="rounded-xl bg-white/5 p-2.5">
+                                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase">
+                                    Lihat sebagai peran
+                                </label>
+                                <SelectMenu
+                                    value={
+                                        impersonatedRoleId
+                                            ? String(impersonatedRoleId)
+                                            : ''
+                                    }
+                                    onChange={handleRoleSwitch}
+                                    placeholder="Super Admin (saya)"
+                                    className="w-full [&_button]:py-1.5 [&_button]:text-xs"
+                                    options={[
+                                        {
+                                            value: '',
+                                            label: 'Super Admin (saya)',
+                                        },
+                                        ...(impersonation?.roles ?? []).map(
+                                            (role) => ({
+                                                value: String(role.id),
+                                                label: role.name,
+                                            }),
+                                        ),
+                                    ]}
+                                />
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-                    {navGroups.map((group) => {
-                        const visibleItems = group.items.filter((item) =>
-                            can(item.permission),
+                    {orderedNavGroups.map((group) => {
+                        const visibleItems = group.items.filter(
+                            (item) =>
+                                can(item.permission) &&
+                                !item.hideRoles?.includes(effectiveRoleSlug),
                         );
                         if (visibleItems.length === 0) {
                             return null;
@@ -308,26 +420,10 @@ export default function AppLayout({
 
                 {user && (
                     <div className="border-t border-white/10 p-3">
-                        <Link
-                            href="/profile"
-                            className="flex items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10"
-                        >
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-xs font-bold text-blue-100 ring-1 ring-white/20">
-                                {user.name.slice(0, 2).toUpperCase()}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-medium text-white">
-                                    {user.name}
-                                </p>
-                                <p className="truncate text-[11px] text-blue-200/80">
-                                    {primaryRole}
-                                </p>
-                            </div>
-                        </Link>
                         <button
                             type="button"
                             onClick={() => setShowLogoutModal(true)}
-                            className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-blue-200 transition hover:bg-rose-500/20 hover:text-white"
+                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-blue-200 transition hover:bg-rose-500/20 hover:text-white"
                         >
                             <IconLogout className="h-4 w-4" />
                             <span>Keluar</span>
@@ -336,7 +432,7 @@ export default function AppLayout({
                 )}
             </aside>
 
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col bg-slate-50">
                 <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6 print:hidden">
                     <div className="flex min-w-0 items-center gap-3">
                         <button
@@ -403,6 +499,28 @@ export default function AppLayout({
                 </header>
 
                 <main className="flex-1 p-4 sm:p-6 print:p-0">
+                    {isImpersonating && (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 print:hidden">
+                            <span>
+                                Melihat sebagai{' '}
+                                <strong>{impersonation?.role?.name}</strong> —
+                                menu dan izin mengikuti peran ini.
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(
+                                        '/impersonate/stop',
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                className="rounded-lg bg-[#153E7E] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B]"
+                            >
+                                Kembali ke Super Admin
+                            </button>
+                        </div>
+                    )}
                     {flash?.success && (
                         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 print:hidden">
                             {flash.success}

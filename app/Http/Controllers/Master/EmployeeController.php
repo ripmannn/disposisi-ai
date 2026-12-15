@@ -44,7 +44,7 @@ class EmployeeController extends Controller
         /** @var User|null $actor */
         $actor = $request->user();
 
-        if ($actor === null || (! $actor->isSuperAdmin() && ! $actor->hasRole('admin'))) {
+        if ($actor === null || (! $actor->isSuperAdmin() && ! $actor->hasRole('sekretaris'))) {
             abort(403, 'Hanya Admin atau Super Admin yang dapat mengubah data pegawai.');
         }
 

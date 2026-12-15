@@ -3,6 +3,7 @@
 use App\Enums\ExtractionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Jobs\ProcessDocumentJob;
+use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -14,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function (): void {
     Storage::fake('local');
@@ -21,7 +23,7 @@ beforeEach(function (): void {
 });
 
 test('admin can store manual incoming letter and view private preview', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $file = UploadedFile::fake()->create('surat-resmi.pdf', 100, 'application/pdf');
 
     $response = $this->actingAs($admin)->post('/incoming-letters', [
@@ -49,7 +51,7 @@ test('admin can store manual incoming letter and view private preview', function
 
 test('ai upload creates draft, runs ProcessDocumentJob, and requires manual verification', function () {
     Queue::fake();
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $image = UploadedFile::fake()->create('scan-surat.png', 100, 'image/png');
 
     $response = $this->actingAs($admin)->post('/incoming-letters', [
@@ -132,7 +134,7 @@ test('ai upload creates draft, runs ProcessDocumentJob, and requires manual veri
 
 test('confidential rahasia documents are blocked from gemini ai on backend and logged', function () {
     Http::fake();
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     $pegawai = User::factory()->withRole('pegawai')->create();
     $file = UploadedFile::fake()->create('rahasia.png', 100, 'image/png');
 
@@ -177,7 +179,7 @@ test('confidential rahasia documents are blocked from gemini ai on backend and l
 });
 
 test('incoming letters can be imported via csv and exported as xlsx', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $csvContent = "nomor_surat,tanggal_surat,tanggal_terima,asal_surat,perihal,urgensi\n"
         ."B-200/SET/11/2026,2026-11-10,2026-11-11,BPS Provinsi,Laporan Bulanan,Biasa\n";
@@ -198,7 +200,7 @@ test('incoming letters can be imported via csv and exported as xlsx', function (
 });
 
 test('ai extract endpoint surfaces actionable error when ocr binary or gemini key is missing', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $letter = IncomingLetter::factory()->draft()->create([
         'file_path' => 'incoming_letters/scan.jpg',
@@ -222,4 +224,57 @@ test('ai extract endpoint surfaces actionable error when ocr binary or gemini ke
     $letter->refresh();
     expect($letter->extraction_status)->toBe(ExtractionStatus::Failed)
         ->and($letter->extraction_error)->toContain('Tesseract OCR belum terpasang');
+});
+
+test('draft incoming letters are only visible to the secretary', function () {
+    $sekretaris = User::factory()->sekretaris()->create();
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+
+    $draft = IncomingLetter::factory()->draft()->create(['created_by' => $sekretaris->id]);
+
+    // Sekretaris (pembuat surat) dapat melihat draft.
+    $this->actingAs($sekretaris)->get(route('incoming-letters.show', $draft))->assertOk();
+    $this->actingAs($sekretaris)
+        ->get(route('incoming-letters.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('IncomingLetters/index')
+            ->has('letters.data', 1)
+            ->where('canSeeDrafts', true)
+        );
+
+    // Kepala Biro tidak boleh melihat draft, baik membuka maupun di daftar.
+    $this->actingAs($kepalaBiro)->get(route('incoming-letters.show', $draft))->assertForbidden();
+    $this->actingAs($kepalaBiro)
+        ->get(route('incoming-letters.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('IncomingLetters/index')
+            ->has('letters.data', 0)
+            ->where('canSeeDrafts', false)
+        );
+});
+
+test('incoming letters can be filtered to those awaiting disposition', function () {
+    $sekretaris = User::factory()->sekretaris()->create();
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+
+    $awaiting = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+    $disposed = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+
+    Disposition::factory()->create([
+        'incoming_letter_id' => $disposed->id,
+        'instruction' => 'Sudah didisposisi.',
+        'created_by' => $kepalaBiro->id,
+    ]);
+
+    $this->actingAs($kepalaBiro)
+        ->get(route('incoming-letters.index', ['awaiting_disposition' => 1]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('IncomingLetters/index')
+            ->has('letters.data', 1)
+            ->where('letters.data.0.id', $awaiting->id)
+            ->where('letters.data.0.dispositions_count', 0)
+        );
 });

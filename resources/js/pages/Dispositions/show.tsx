@@ -1,13 +1,12 @@
-import {
-    Head,
-    Link,
-    router,
-    useForm,
-    useHttp,
-    usePage,
-} from '@inertiajs/react';
+import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { Check } from 'lucide-react';
+import { ConfirmModal } from '@/components/ConfirmModal';
 import { DispositionSheetPreview } from '@/components/DispositionSheetPreview';
-import { DispositionStatusBadge } from '@/components/StatusBadge';
+import {
+    DispositionStageBadge,
+    DispositionStatusBadge,
+} from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type {
     Disposition,
@@ -26,39 +25,93 @@ type TemplateHeader = {
     title: string;
 };
 
+type DispositionAbilities = {
+    submitToChief: boolean;
+    approveByChief: boolean;
+    forward: boolean;
+    accept: boolean;
+    revert: boolean;
+};
+
 export default function DispositionsShow({
     disposition,
-    statusOptions,
     dispositionActions,
     forwardRoster,
     templateHeader,
+    abilities,
 }: {
     disposition: Disposition;
-    statusOptions: string[];
     dispositionActions: DispositionActionOption[];
     forwardRoster: ForwardRosterOption[];
     templateHeader: TemplateHeader;
+    abilities: DispositionAbilities;
 }) {
     const { auth } = usePage<SharedPageProps>().props;
-    const canEditRole =
-        auth.user?.roles.some(
-            (r) =>
-                r.slug === 'super_admin' ||
-                r.slug === 'admin' ||
-                r.slug === 'pimpinan',
-        ) ?? false;
-    const canEdit =
-        canEditRole && auth.permissions.includes('dispositions.update');
+    const canEdit = auth.permissions.includes('dispositions.update');
     const canGenerate = auth.permissions.includes('dispositions.generate_docx');
-    const canRespond =
-        auth.permissions.includes('dispositions.respond') ||
-        auth.permissions.includes('dispositions.update');
 
+    const [busy, setBusy] = useState(false);
+    const [notes, setNotes] = useState('');
+    const [pendingAction, setPendingAction] = useState<string | null>(null);
     const generateHttp = useHttp({});
-    const statusForm = useForm({
-        status: disposition.status,
-        response_notes: '',
-    });
+
+    const transitionLabels: Record<
+        string,
+        { title: string; description: string; confirmLabel: string }
+    > = {
+        ajukan: {
+            title: 'Ajukan ke Kepala Biro',
+            description:
+                'Disposisi akan diajukan ke Kepala Biro untuk di-ACC. Lanjutkan?',
+            confirmLabel: 'Ya, Ajukan',
+        },
+        acc_chief: {
+            title: 'ACC sebagai Kepala Biro',
+            description:
+                'Setujui disposisi ini? Disposisi dikembalikan ke Sekretaris untuk diteruskan.',
+            confirmLabel: 'Ya, ACC',
+        },
+        teruskan: {
+            title: 'Teruskan ke Ketua Tim',
+            description:
+                'Disposisi akan diteruskan ke Ketua Tim terpilih dan mereka menerima notifikasi. Lanjutkan?',
+            confirmLabel: 'Ya, Teruskan',
+        },
+        terima: {
+            title: 'Terima (ACC Ketua Tim)',
+            description:
+                'Tandai disposisi ini sudah di-ACC dan selesai ditindaklanjuti?',
+            confirmLabel: 'Ya, Terima',
+        },
+        batal: {
+            title: 'Batalkan ACC',
+            description:
+                'Batalkan ACC? Disposisi kembali ke status menunggu ACC Ketua Tim.',
+            confirmLabel: 'Ya, Batalkan',
+        },
+    };
+
+    // Setiap aksi memunculkan konfirmasi sebelum dikirim.
+    function transition(action: string) {
+        setPendingAction(action);
+    }
+
+    function runTransition() {
+        if (!pendingAction) {
+            return;
+        }
+        const action = pendingAction;
+        setPendingAction(null);
+        setBusy(true);
+        router.post(
+            `/dispositions/${disposition.id}/transition`,
+            { action, response_notes: notes },
+            {
+                onFinish: () => setBusy(false),
+                onSuccess: () => setNotes(''),
+            },
+        );
+    }
 
     function generateDocx() {
         void generateHttp.post(`/api/dispositions/${disposition.id}/generate`, {
@@ -66,14 +119,13 @@ export default function DispositionsShow({
         });
     }
 
-    function submitStatus(e: React.FormEvent) {
-        e.preventDefault();
-        statusForm.patch(`/dispositions/${disposition.id}/status`, {
-            onSuccess: () => statusForm.setData('response_notes', ''),
-        });
-    }
-
     const letter = disposition.incoming_letter;
+    const hasActions =
+        abilities.submitToChief ||
+        abilities.approveByChief ||
+        abilities.forward ||
+        abilities.accept ||
+        abilities.revert;
 
     return (
         <AppLayout
@@ -158,6 +210,12 @@ export default function DispositionsShow({
                         <p className="font-mono text-xs text-slate-500">
                             {disposition.disposition_number}
                         </p>
+                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                            <span className="text-xs font-medium text-slate-500">
+                                Tahap
+                            </span>
+                            <DispositionStageBadge stage={disposition.stage} />
+                        </div>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -165,6 +223,11 @@ export default function DispositionsShow({
                             Penerima & Tindak Lanjut
                         </h3>
                         <div className="space-y-2.5">
+                            {(disposition.recipients?.length ?? 0) === 0 && (
+                                <p className="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500">
+                                    Belum diteruskan ke Ketua Tim.
+                                </p>
+                            )}
                             {disposition.recipients?.map((rec) => (
                                 <div
                                     key={rec.id}
@@ -188,66 +251,110 @@ export default function DispositionsShow({
                         </div>
                     </div>
 
-                    {canRespond && (
-                        <form
-                            onSubmit={submitStatus}
-                            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-                        >
+                    {hasActions && (
+                        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                             <h3 className="text-sm font-semibold text-slate-900">
-                                Update Tindak Lanjut
+                                Tindak Lanjut
                             </h3>
-                            <div>
-                                <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Status
-                                </label>
-                                <select
-                                    value={statusForm.data.status}
-                                    onChange={(e) =>
-                                        statusForm.setData(
-                                            'status',
-                                            e.target
-                                                .value as Disposition['status'],
-                                        )
-                                    }
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+
+                            {abilities.submitToChief && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('ajukan')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
                                 >
-                                    {statusOptions.map((s) => (
-                                        <option key={s} value={s}>
-                                            {s}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Catatan Tindak Lanjut
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    value={statusForm.data.response_notes}
-                                    onChange={(e) =>
-                                        statusForm.setData(
-                                            'response_notes',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Tuliskan progres atau hasil tindak lanjut..."
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={statusForm.processing}
-                                className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-                            >
-                                {statusForm.processing
-                                    ? 'Menyimpan...'
-                                    : 'Simpan Tindak Lanjut'}
-                            </button>
-                        </form>
+                                    Ajukan ke Kepala Biro
+                                </button>
+                            )}
+
+                            {abilities.forward && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('teruskan')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                >
+                                    Teruskan ke Ketua Tim
+                                </button>
+                            )}
+
+                            {abilities.approveByChief && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('acc_chief')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                                >
+                                    ACC sebagai Kepala Biro
+                                </button>
+                            )}
+
+                            {abilities.accept && (
+                                <>
+                                    <textarea
+                                        rows={2}
+                                        value={notes}
+                                        onChange={(e) =>
+                                            setNotes(e.target.value)
+                                        }
+                                        placeholder="Catatan tindak lanjut (opsional)..."
+                                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => transition('terima')}
+                                        disabled={busy}
+                                        className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                    >
+                                        Terima (ACC Ketua Tim)
+                                    </button>
+                                </>
+                            )}
+
+                            {abilities.revert && (
+                                <button
+                                    type="button"
+                                    onClick={() => transition('batal')}
+                                    disabled={busy}
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                                >
+                                    Batal (kembali menunggu ACC)
+                                </button>
+                            )}
+
+                            <p className="text-[11px] leading-relaxed text-slate-400">
+                                Aksi mengikuti alur: Sekretaris → Kepala Biro →
+                                Sekretaris → Ketua Tim. Status tidak bisa
+                                dipilih bebas.
+                            </p>
+                        </div>
                     )}
                 </div>
             </div>
+
+            <ConfirmModal
+                open={pendingAction !== null}
+                tone="primary"
+                title={
+                    (pendingAction && transitionLabels[pendingAction]?.title) ||
+                    'Konfirmasi'
+                }
+                description={
+                    (pendingAction &&
+                        transitionLabels[pendingAction]?.description) ||
+                    ''
+                }
+                confirmLabel={
+                    (pendingAction &&
+                        transitionLabels[pendingAction]?.confirmLabel) ||
+                    'Ya, Lanjutkan'
+                }
+                processingLabel="Memproses..."
+                icon={<Check className="h-5 w-5" />}
+                onConfirm={runTransition}
+                onClose={() => setPendingAction(null)}
+            />
         </AppLayout>
     );
 }

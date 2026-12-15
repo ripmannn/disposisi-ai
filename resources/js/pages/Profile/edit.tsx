@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
 import AppLayout from '@/layouts/AppLayout';
 
 type ProfileData = {
@@ -46,8 +47,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
             <Head title="Profil Pengguna" />
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <form
-                    onSubmit={saveProfile}
+                <ConfirmForm
+                    onConfirm={saveProfile}
                     className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
                 >
                     <h2 className="text-base font-semibold text-slate-900">
@@ -161,10 +162,10 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                             ? 'Menyimpan...'
                             : 'Simpan Profil'}
                     </button>
-                </form>
+                </ConfirmForm>
 
-                <form
-                    onSubmit={savePassword}
+                <ConfirmForm
+                    onConfirm={savePassword}
                     className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
                 >
                     <h2 className="text-base font-semibold text-slate-900">
@@ -241,7 +242,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                             ? 'Memperbarui...'
                             : 'Perbarui Kata Sandi'}
                     </button>
-                </form>
+                </ConfirmForm>
             </div>
         </AppLayout>
     );

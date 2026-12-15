@@ -1,4 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ConfirmForm } from '@/components/ConfirmForm';
+import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
@@ -277,23 +279,29 @@ function UsersTab({
                                                     : 'Nonaktif'}
                                             </Badge>
                                         </td>
-                                        <td className="space-x-2 px-4 py-3 text-right">
-                                            <button
-                                                type="button"
-                                                onClick={() => startEdit(u)}
-                                                className="text-xs font-semibold text-blue-700 hover:underline"
-                                            >
-                                                Ubah
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setDeleteTarget(u)
-                                                }
-                                                className="text-xs font-semibold text-rose-600 hover:underline"
-                                            >
-                                                Hapus
-                                            </button>
+                                        <td className="px-4 py-3 text-right">
+                                            <div className="inline-flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => startEdit(u)}
+                                                    title="Ubah"
+                                                    aria-label="Ubah"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                >
+                                                    <Pencil className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setDeleteTarget(u)
+                                                    }
+                                                    title="Hapus"
+                                                    aria-label="Hapus"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                >
+                                                    <Trash className="h-4 w-4" />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -308,8 +316,8 @@ function UsersTab({
                     </div>
                 </div>
 
-                <form
-                    onSubmit={submit}
+                <ConfirmForm
+                    onConfirm={submit}
                     className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                 >
                     <h2 className="text-base font-semibold text-slate-900">
@@ -493,7 +501,7 @@ function UsersTab({
                             </button>
                         )}
                     </div>
-                </form>
+                </ConfirmForm>
             </div>
 
             <ConfirmDeleteModal
@@ -662,18 +670,22 @@ function RosterTab({
                                         <button
                                             type="button"
                                             onClick={() => startEdit(entry)}
-                                            className="text-xs font-semibold text-blue-700 hover:underline"
+                                            title="Ubah"
+                                            aria-label="Ubah"
+                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
                                         >
-                                            Ubah
+                                            <Pencil className="h-4 w-4" />
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() =>
                                                 setDeleteTarget(entry)
                                             }
-                                            className="text-xs font-semibold text-rose-600 hover:underline"
+                                            title="Hapus"
+                                            aria-label="Hapus"
+                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
                                         >
-                                            Hapus
+                                            <Trash className="h-4 w-4" />
                                         </button>
                                     </td>
                                 </tr>
@@ -694,8 +706,8 @@ function RosterTab({
                 </div>
             </div>
 
-            <form
-                onSubmit={submit}
+            <ConfirmForm
+                onConfirm={submit}
                 className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
             >
                 <h2 className="text-base font-semibold text-slate-900">
@@ -793,7 +805,7 @@ function RosterTab({
                         </button>
                     )}
                 </div>
-            </form>
+            </ConfirmForm>
 
             <ConfirmDeleteModal
                 open={deleteTarget !== null}

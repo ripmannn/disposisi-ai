@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DispositionController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\IncomingLetterController;
 use App\Http\Controllers\Master\ClassificationController;
 use App\Http\Controllers\Master\EmployeeController;
@@ -48,6 +49,12 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
+    // Pratinjau UI per peran (khusus Super Admin).
+    Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
+    Route::post('/impersonate/{role}', [ImpersonationController::class, 'start'])
+        ->whereNumber('role')
+        ->name('impersonate.start');
+
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:dashboard.view')
         ->name('dashboard');
@@ -75,8 +82,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     // Disposisi
     Route::resource('dispositions', DispositionController::class);
-    Route::patch('/dispositions/{disposition}/status', [DispositionController::class, 'updateStatus'])
-        ->name('dispositions.status');
+    Route::post('/dispositions/{disposition}/transition', [DispositionController::class, 'transition'])
+        ->name('dispositions.transition');
 
     // Jadwal Kegiatan Sestama
     Route::get('/events', [EventController::class, 'index'])->name('events.index');
@@ -158,4 +165,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         });
     });
+
+    // Pintasan pratinjau peran untuk Super Admin: /a /b /t /s /p (lihat peran).
+    Route::get('/{roleCode}', [ImpersonationController::class, 'switchByCode'])
+        ->whereIn('roleCode', ['a', 'b', 't', 's', 'p'])
+        ->name('role-preview');
 });

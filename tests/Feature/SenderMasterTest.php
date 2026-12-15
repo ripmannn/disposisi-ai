@@ -16,7 +16,7 @@ beforeEach(function (): void {
 });
 
 test('admin can manage the sender master', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $this->actingAs($admin)->post('/master/senders', [
         'code' => 'DTMS',
@@ -63,7 +63,7 @@ test('the user management page exposes the division list', function () {
 });
 
 test('the incoming letter form receives the sender list', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
     Sender::query()->create(['code' => 'DTMS', 'name' => 'Contoh', 'is_active' => true]);
 
     $this->actingAs($admin)
@@ -77,7 +77,7 @@ test('the incoming letter form receives the sender list', function () {
 });
 
 test('the disposition docx prints the sender abbreviation', function () {
-    $admin = User::factory()->withRole('admin')->create();
+    $admin = User::factory()->withRole('sekretaris')->create();
 
     $letter = IncomingLetter::factory()->create([
         'sender' => 'Direktur Metodologi Statistik dan Sains Data',

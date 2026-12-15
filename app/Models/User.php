@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ImpersonationService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -119,7 +120,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Scope active Biro SDM Ketua Tim (role: pimpinan) used in disposition routing.
+     * Scope active Biro SDM Ketua Tim (role: ketua_tim) used in disposition routing.
      *
      * @param  Builder<User>  $query
      * @return Builder<User>
@@ -130,12 +131,18 @@ class User extends Authenticatable
         return $query
             ->where('is_active', true)
             ->where('unit', 'Biro Sumber Daya Manusia')
-            ->whereHas('roles', static fn (Builder $roleQuery): Builder => $roleQuery->where('slug', 'pimpinan'))
+            ->whereHas('roles', static fn (Builder $roleQuery): Builder => $roleQuery->where('slug', 'ketua_tim'))
             ->orderBy('id');
     }
 
     public function hasRole(string $slug): bool
     {
+        $impersonated = $this->impersonatedRole();
+
+        if ($impersonated !== null) {
+            return $impersonated->slug === $slug;
+        }
+
         return $this->roles->contains('slug', $slug);
     }
 
@@ -144,9 +151,25 @@ class User extends Authenticatable
         return $this->hasRole('super_admin');
     }
 
+    /**
+     * The role a Super Admin is currently previewing, if any.
+     */
+    private function impersonatedRole(): ?Role
+    {
+        return app(ImpersonationService::class)->role();
+    }
+
     public function hasPermission(string $permissionSlug): bool
     {
-        if ($this->isSuperAdmin()) {
+        $impersonated = $this->impersonatedRole();
+
+        if ($impersonated !== null) {
+            $impersonated->loadMissing('permissions');
+
+            return $impersonated->permissions->contains('slug', $permissionSlug);
+        }
+
+        if ($this->roles->contains('slug', 'super_admin')) {
             return true;
         }
 
@@ -166,9 +189,22 @@ class User extends Authenticatable
      */
     public function permissionSlugs(): array
     {
+        $impersonated = $this->impersonatedRole();
+
+        if ($impersonated !== null) {
+            $impersonated->loadMissing('permissions');
+
+            return array_values(
+                $impersonated->permissions
+                    ->pluck('slug')
+                    ->map(static fn (mixed $slug): string => (string) $slug)
+                    ->all(),
+            );
+        }
+
         $this->loadMissing('roles.permissions');
 
-        if ($this->isSuperAdmin()) {
+        if ($this->roles->contains('slug', 'super_admin')) {
             return array_values(
                 Permission::query()
                     ->pluck('slug')

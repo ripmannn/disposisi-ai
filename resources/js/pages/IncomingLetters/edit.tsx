@@ -7,6 +7,10 @@ import {
     usePage,
     usePoll,
 } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
+import { ConfirmForm } from '@/components/ConfirmForm';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
     ExtractionStatusBadge,
@@ -58,6 +62,7 @@ export default function IncomingLettersEdit({
     const isConfidential =
         letter.urgency === 'Rahasia' || letter.urgency === 'Sangat Rahasia';
     const [extractNotice, setExtractNotice] = useState<string | null>(null);
+    const [confirmVerify, setConfirmVerify] = useState(false);
 
     usePoll(2500, { only: ['letter'] }, { autoStart: isProcessingAi });
 
@@ -98,6 +103,11 @@ export default function IncomingLettersEdit({
     }
 
     function verifyAndSave() {
+        setConfirmVerify(true);
+    }
+
+    function runVerify() {
+        setConfirmVerify(false);
         form.post(`/incoming-letters/${letter.id}/verify`);
     }
 
@@ -201,8 +211,8 @@ export default function IncomingLettersEdit({
             )}
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <form
-                    onSubmit={saveDraft}
+                <ConfirmForm
+                    onConfirm={saveDraft}
                     className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
                 >
                     <div className="flex items-center justify-between">
@@ -251,23 +261,20 @@ export default function IncomingLettersEdit({
                             <label className="mb-1 block text-xs font-medium text-slate-700">
                                 Urgensi
                             </label>
-                            <select
+                            <SelectMenu
                                 value={form.data.urgency}
-                                onChange={(e) =>
+                                onChange={(value) =>
                                     form.setData(
                                         'urgency',
-                                        e.target
-                                            .value as IncomingLetter['urgency'],
+                                        value as IncomingLetter['urgency'],
                                     )
                                 }
-                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                            >
-                                {urgencyOptions.map((u) => (
-                                    <option key={u} value={u}>
-                                        {u}
-                                    </option>
-                                ))}
-                            </select>
+                                className="w-full"
+                                options={urgencyOptions.map((u) => ({
+                                    value: u,
+                                    label: u,
+                                }))}
+                            />
                         </div>
                     </div>
 
@@ -408,7 +415,7 @@ export default function IncomingLettersEdit({
                             </button>
                         )}
                     </div>
-                </form>
+                </ConfirmForm>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                     <h3 className="mb-3 text-sm font-semibold text-slate-900">
@@ -436,6 +443,19 @@ export default function IncomingLettersEdit({
                     )}
                 </div>
             </div>
+
+            <ConfirmModal
+                open={confirmVerify}
+                tone="primary"
+                title="Verifikasi Surat Masuk"
+                description="Verifikasi & simpan surat ini menjadi final? Surat final dapat didisposisi."
+                confirmLabel="Ya, Verifikasi"
+                processingLabel="Memverifikasi..."
+                processing={form.processing}
+                icon={<Check className="h-5 w-5" />}
+                onConfirm={runVerify}
+                onClose={() => setConfirmVerify(false)}
+            />
         </AppLayout>
     );
 }
