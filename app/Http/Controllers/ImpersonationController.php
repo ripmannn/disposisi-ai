@@ -56,8 +56,7 @@ class ImpersonationController extends Controller
             oldValues: ['role' => $current?->slug],
         );
 
-        return redirect()->route('dashboard')
-            ->with('success', 'Kembali ke peran Super Admin.');
+        return redirect()->route('dashboard');
     }
 
     /**
