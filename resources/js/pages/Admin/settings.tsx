@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import AppLayout from '@/layouts/AppLayout';
 
@@ -63,16 +64,15 @@ export default function AdminSettings({
                         </div>
 
                         {item.type === 'boolean' ? (
-                            <select
+                            <SelectMenu
                                 value={item.value}
-                                onChange={(e) =>
-                                    updateSetting(idx, e.target.value)
-                                }
-                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                            >
-                                <option value="1">Aktif (Ya)</option>
-                                <option value="0">Nonaktif (Tidak)</option>
-                            </select>
+                                onChange={(value) => updateSetting(idx, value)}
+                                className="w-full"
+                                options={[
+                                    { value: '1', label: 'Aktif (Ya)' },
+                                    { value: '0', label: 'Nonaktif (Tidak)' },
+                                ]}
+                            />
                         ) : (
                             <input
                                 type={

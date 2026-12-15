@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useMemo, useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -150,25 +151,23 @@ export default function EventsIndex({
             subtitle="Kalender interaktif kegiatan pimpinan dengan dukungan drag & drop penjadwalan ulang"
             actions={
                 <div className="flex flex-wrap items-center gap-2">
-                    <select
+                    <SelectMenu
                         value={filterType}
-                        onChange={(e) => {
-                            setFilterType(e.target.value);
+                        onChange={(value) => {
+                            setFilterType(value);
                             router.get(
                                 '/events',
-                                { event_type: e.target.value },
+                                { event_type: value },
                                 { preserveState: true },
                             );
                         }}
-                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
-                    >
-                        <option value="">Semua Jenis</option>
-                        {eventTypes.map((t) => (
-                            <option key={t} value={t}>
-                                {t}
-                            </option>
-                        ))}
-                    </select>
+                        placeholder="Semua Jenis"
+                        className="w-full sm:w-40"
+                        options={[
+                            { value: '', label: 'Semua Jenis' },
+                            ...eventTypes.map((t) => ({ value: t, label: t })),
+                        ]}
+                    />
                     {canExport && (
                         <a
                             href="/api/events/export"
@@ -377,22 +376,17 @@ export default function EventsIndex({
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
                                         Jenis Kegiatan
                                     </label>
-                                    <select
+                                    <SelectMenu
                                         value={form.data.event_type}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'event_type',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('event_type', value)
                                         }
-                                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                                    >
-                                        {eventTypes.map((t) => (
-                                            <option key={t} value={t}>
-                                                {t}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        className="w-full"
+                                        options={eventTypes.map((t) => ({
+                                            value: t,
+                                            label: t,
+                                        }))}
+                                    />
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">

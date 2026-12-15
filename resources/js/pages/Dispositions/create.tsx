@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import {
     DispositionSheetPreview,
@@ -121,29 +122,29 @@ export default function DispositionsCreate({
                             <label className="mb-1 block text-xs font-medium text-slate-700">
                                 Surat Masuk (Final)
                             </label>
-                            <select
-                                required
-                                value={form.data.incoming_letter_id}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'incoming_letter_id',
-                                        e.target.value,
-                                    )
-                                }
-                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                            >
-                                {incomingLetters.length === 0 && (
-                                    <option value="">
-                                        Tidak ada surat masuk final
-                                    </option>
+                            <SelectMenu
+                                value={String(
+                                    form.data.incoming_letter_id ?? '',
                                 )}
-                                {incomingLetters.map((l) => (
-                                    <option key={l.id} value={l.id}>
-                                        [{l.agenda_number}] {l.letter_number} —{' '}
-                                        {l.sender} ({l.subject})
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={(value) =>
+                                    form.setData('incoming_letter_id', value)
+                                }
+                                placeholder="Pilih surat masuk final"
+                                className="w-full"
+                                options={
+                                    incomingLetters.length === 0
+                                        ? [
+                                              {
+                                                  value: '',
+                                                  label: 'Tidak ada surat masuk final',
+                                              },
+                                          ]
+                                        : incomingLetters.map((l) => ({
+                                              value: String(l.id),
+                                              label: `[${l.agenda_number}] ${l.letter_number} — ${l.sender} (${l.subject})`,
+                                          }))
+                                }
+                            />
                             {form.errors.incoming_letter_id && (
                                 <p className="mt-1 text-xs text-rose-600">
                                     {form.errors.incoming_letter_id}

@@ -7,6 +7,7 @@ import {
     usePage,
     usePoll,
 } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { Check } from 'lucide-react';
@@ -260,23 +261,20 @@ export default function IncomingLettersEdit({
                             <label className="mb-1 block text-xs font-medium text-slate-700">
                                 Urgensi
                             </label>
-                            <select
+                            <SelectMenu
                                 value={form.data.urgency}
-                                onChange={(e) =>
+                                onChange={(value) =>
                                     form.setData(
                                         'urgency',
-                                        e.target
-                                            .value as IncomingLetter['urgency'],
+                                        value as IncomingLetter['urgency'],
                                     )
                                 }
-                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                            >
-                                {urgencyOptions.map((u) => (
-                                    <option key={u} value={u}>
-                                        {u}
-                                    </option>
-                                ))}
-                            </select>
+                                className="w-full"
+                                options={urgencyOptions.map((u) => ({
+                                    value: u,
+                                    label: u,
+                                }))}
+                            />
                         </div>
                     </div>
 

@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { useState } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
@@ -54,30 +55,26 @@ export default function ActivityLogs({
                     placeholder="Cari deskripsi atau nama pengguna..."
                     className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
-                <select
+                <SelectMenu
                     value={moduleFilter}
-                    onChange={(e) => setModuleFilter(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                >
-                    <option value="">Semua Modul</option>
-                    {modules.map((m) => (
-                        <option key={m} value={m}>
-                            {m}
-                        </option>
-                    ))}
-                </select>
-                <select
+                    onChange={setModuleFilter}
+                    placeholder="Semua Modul"
+                    className="w-full sm:w-44"
+                    options={[
+                        { value: '', label: 'Semua Modul' },
+                        ...modules.map((m) => ({ value: m, label: m })),
+                    ]}
+                />
+                <SelectMenu
                     value={actionFilter}
-                    onChange={(e) => setActionFilter(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                >
-                    <option value="">Semua Aksi</option>
-                    {actions.map((a) => (
-                        <option key={a} value={a}>
-                            {a}
-                        </option>
-                    ))}
-                </select>
+                    onChange={setActionFilter}
+                    placeholder="Semua Aksi"
+                    className="w-full sm:w-40"
+                    options={[
+                        { value: '', label: 'Semua Aksi' },
+                        ...actions.map((a) => ({ value: a, label: a })),
+                    ]}
+                />
                 <button
                     type="button"
                     onClick={applyFilter}

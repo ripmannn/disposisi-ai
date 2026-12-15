@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { SelectMenu } from '@/components/SelectMenu';
 import {
     IconArrowLeft,
     IconBell,
@@ -241,9 +242,7 @@ export default function AppLayout({
         return permissions.has(permission);
     };
 
-    function handleRoleSwitch(event: React.ChangeEvent<HTMLSelectElement>) {
-        const value = event.target.value;
-
+    function handleRoleSwitch(value: string) {
         if (value === '') {
             if (isImpersonating) {
                 router.post('/impersonate/stop', {}, { preserveScroll: true });
@@ -334,29 +333,31 @@ export default function AppLayout({
 
                         {canSwitchRole && (
                             <div className="rounded-xl bg-white/5 p-2.5">
-                                <label
-                                    htmlFor="role-switch"
-                                    className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase"
-                                >
+                                <label className="mb-1 block text-[11px] font-semibold tracking-wider text-blue-200/70 uppercase">
                                     Lihat sebagai peran
                                 </label>
-                                <select
-                                    id="role-switch"
+                                <SelectMenu
                                     value={
                                         impersonatedRoleId
                                             ? String(impersonatedRoleId)
                                             : ''
                                     }
                                     onChange={handleRoleSwitch}
-                                    className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-900 outline-none focus:ring-2 focus:ring-blue-400/60"
-                                >
-                                    <option value="">Super Admin (saya)</option>
-                                    {impersonation?.roles?.map((role) => (
-                                        <option key={role.id} value={role.id}>
-                                            {role.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    placeholder="Super Admin (saya)"
+                                    className="w-full [&_button]:py-1.5 [&_button]:text-xs"
+                                    options={[
+                                        {
+                                            value: '',
+                                            label: 'Super Admin (saya)',
+                                        },
+                                        ...(impersonation?.roles ?? []).map(
+                                            (role) => ({
+                                                value: String(role.id),
+                                                label: role.name,
+                                            }),
+                                        ),
+                                    ]}
+                                />
                             </div>
                         )}
                     </div>

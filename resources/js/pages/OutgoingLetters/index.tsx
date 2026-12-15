@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { Eye, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -98,30 +99,32 @@ export default function OutgoingLettersIndex({
                     placeholder="Cari nomor surat, tujuan, perihal..."
                     className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
-                <select
+                <SelectMenu
                     value={manuscriptTypeId}
-                    onChange={(e) => setManuscriptTypeId(e.target.value)}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                >
-                    <option value="">Semua Jenis Naskah</option>
-                    {manuscriptTypes.map((m) => (
-                        <option key={m.id} value={m.id}>
-                            {m.code} - {m.name}
-                        </option>
-                    ))}
-                </select>
-                <select
+                    onChange={setManuscriptTypeId}
+                    placeholder="Semua Jenis Naskah"
+                    className="w-full min-w-0"
+                    options={[
+                        { value: '', label: 'Semua Jenis Naskah' },
+                        ...manuscriptTypes.map((m) => ({
+                            value: String(m.id),
+                            label: `${m.code} - ${m.name}`,
+                        })),
+                    ]}
+                />
+                <SelectMenu
                     value={classificationId}
-                    onChange={(e) => setClassificationId(e.target.value)}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                >
-                    <option value="">Semua Klasifikasi</option>
-                    {classifications.map((c) => (
-                        <option key={c.id} value={c.id}>
-                            {c.code} - {c.name}
-                        </option>
-                    ))}
-                </select>
+                    onChange={setClassificationId}
+                    placeholder="Semua Klasifikasi"
+                    className="w-full min-w-0"
+                    options={[
+                        { value: '', label: 'Semua Klasifikasi' },
+                        ...classifications.map((c) => ({
+                            value: String(c.id),
+                            label: `${c.code} - ${c.name}`,
+                        })),
+                    ]}
+                />
                 <button
                     type="button"
                     onClick={applyFilters}

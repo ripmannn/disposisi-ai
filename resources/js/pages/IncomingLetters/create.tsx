@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useEffect, useState } from 'react';
 import { IconSparkles } from '@/components/Icons';
@@ -309,19 +310,15 @@ export default function IncomingLettersCreate({
                             <label className="mb-1 block text-xs font-medium text-slate-700">
                                 Tingkat Urgensi
                             </label>
-                            <select
+                            <SelectMenu
                                 value={form.data.urgency}
-                                onChange={(e) =>
-                                    handleUrgencyChange(e.target.value)
-                                }
-                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                            >
-                                {urgencyOptions.map((u) => (
-                                    <option key={u} value={u}>
-                                        {u}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={handleUrgencyChange}
+                                className="w-full"
+                                options={urgencyOptions.map((u) => ({
+                                    value: u,
+                                    label: u,
+                                }))}
+                            />
                             {form.errors.urgency && (
                                 <p className="mt-1 text-xs text-rose-600">
                                     {form.errors.urgency}

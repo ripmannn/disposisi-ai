@@ -1,4 +1,5 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Eye, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -183,30 +184,29 @@ export default function IncomingLettersIndex({
                     placeholder="Cari no. agenda, no. surat, pengirim, perihal..."
                     className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 lg:col-span-6"
                 />
-                <select
+                <SelectMenu
                     value={urgency}
-                    onChange={(e) => setUrgency(e.target.value)}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm lg:col-span-3"
-                >
-                    <option value="">Semua Urgensi</option>
-                    {urgencyOptions.map((u) => (
-                        <option key={u} value={u}>
-                            {u}
-                        </option>
-                    ))}
-                </select>
-                <select
+                    onChange={setUrgency}
+                    placeholder="Semua Urgensi"
+                    className="w-full min-w-0 lg:col-span-3"
+                    options={[
+                        { value: '', label: 'Semua Urgensi' },
+                        ...urgencyOptions.map((u) => ({
+                            value: u,
+                            label: u,
+                        })),
+                    ]}
+                />
+                <SelectMenu
                     value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm lg:col-span-3"
-                >
-                    <option value="">Semua Status</option>
-                    {statusOptions.map((s) => (
-                        <option key={s} value={s}>
-                            {s}
-                        </option>
-                    ))}
-                </select>
+                    onChange={setStatus}
+                    placeholder="Semua Status"
+                    className="w-full min-w-0 lg:col-span-3"
+                    options={[
+                        { value: '', label: 'Semua Status' },
+                        ...statusOptions.map((s) => ({ value: s, label: s })),
+                    ]}
+                />
                 <div className="flex min-w-0 items-center gap-2 lg:col-span-4">
                     <span className="shrink-0 text-xs font-medium text-slate-500">
                         Dari

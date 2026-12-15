@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import {
     DispositionSheetPreview,
@@ -139,25 +140,23 @@ export default function DispositionsEdit({
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
                                     Surat Masuk (Final)
                                 </label>
-                                <select
-                                    required
-                                    value={form.data.incoming_letter_id}
-                                    onChange={(e) =>
+                                <SelectMenu
+                                    value={String(
+                                        form.data.incoming_letter_id ?? '',
+                                    )}
+                                    onChange={(value) =>
                                         form.setData(
                                             'incoming_letter_id',
-                                            e.target.value,
+                                            value,
                                         )
                                     }
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                                >
-                                    {incomingLetters.map((l) => (
-                                        <option key={l.id} value={l.id}>
-                                            [{l.agenda_number}]{' '}
-                                            {l.letter_number} — {l.sender} (
-                                            {l.subject})
-                                        </option>
-                                    ))}
-                                </select>
+                                    placeholder="Pilih surat masuk final"
+                                    className="w-full"
+                                    options={incomingLetters.map((l) => ({
+                                        value: String(l.id),
+                                        label: `[${l.agenda_number}] ${l.letter_number} — ${l.sender} (${l.subject})`,
+                                    }))}
+                                />
                                 {form.errors.incoming_letter_id && (
                                     <p className="mt-1 text-xs text-rose-600">
                                         {form.errors.incoming_letter_id}
@@ -168,19 +167,17 @@ export default function DispositionsEdit({
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
                                     Status Disposisi
                                 </label>
-                                <select
+                                <SelectMenu
                                     value={form.data.status}
-                                    onChange={(e) =>
-                                        form.setData('status', e.target.value)
+                                    onChange={(value) =>
+                                        form.setData('status', value)
                                     }
-                                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                                >
-                                    {statusOptions.map((s) => (
-                                        <option key={s} value={s}>
-                                            {s}
-                                        </option>
-                                    ))}
-                                </select>
+                                    className="w-full"
+                                    options={statusOptions.map((s) => ({
+                                        value: s,
+                                        label: s,
+                                    }))}
+                                />
                             </div>
                         </div>
 
