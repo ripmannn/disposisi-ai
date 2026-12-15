@@ -359,7 +359,7 @@ export default function AppLayout({
                                             : ''
                                     }
                                     onChange={handleRoleSwitch}
-                                    className="w-full rounded-lg border border-white/20 bg-[#0C244B] px-2 py-1.5 text-xs font-medium text-white outline-none focus:ring-2 focus:ring-blue-400/60"
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-900 outline-none focus:ring-2 focus:ring-blue-400/60"
                                 >
                                     <option value="">Super Admin (saya)</option>
                                     {impersonation?.roles?.map((role) => (
@@ -444,28 +444,30 @@ export default function AppLayout({
 
             <div className="flex min-w-0 flex-1 flex-col">
                 {isImpersonating && (
-                    <div className="m-3 mb-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-yellow-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-[0_0_30px_rgba(250,204,21,0.65)] ring-1 ring-yellow-200 sm:m-4 sm:mb-0 print:hidden">
-                        <span className="flex items-center gap-2">
-                            <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-yellow-500" />
-                            <span>
-                                Melihat sebagai{' '}
-                                <strong>{impersonation?.role?.name}</strong> —
-                                menu dan izin mengikuti peran ini.
+                    <div className="bg-white px-3 pt-3 sm:px-4 sm:pt-4 print:hidden">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-yellow-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-[0_0_16px_rgba(250,204,21,0.55)] ring-1 ring-yellow-200">
+                            <span className="flex items-center gap-2">
+                                <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-yellow-500" />
+                                <span>
+                                    Melihat sebagai{' '}
+                                    <strong>{impersonation?.role?.name}</strong>{' '}
+                                    — menu dan izin mengikuti peran ini.
+                                </span>
                             </span>
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                router.post(
-                                    '/impersonate/stop',
-                                    {},
-                                    { preserveScroll: true },
-                                )
-                            }
-                            className="rounded-lg bg-[#153E7E] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B]"
-                        >
-                            Kembali ke Super Admin
-                        </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(
+                                        '/impersonate/stop',
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                className="rounded-lg bg-[#153E7E] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B]"
+                            >
+                                Kembali ke Super Admin
+                            </button>
+                        </div>
                     </div>
                 )}
                 <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6 print:hidden">
