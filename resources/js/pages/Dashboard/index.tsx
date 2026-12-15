@@ -519,7 +519,7 @@ function KpiCard({
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
             {href && (
                 <div className="mt-2 flex justify-end">
-                    <ArrowUpRight className="h-4 w-4 text-slate-400 transition group-hover:text-blue-600" />
+                    <ArrowUpRight className="h-4 w-4 text-emerald-500 drop-shadow-[0_0_5px_rgba(16,185,129,0.9)] transition group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_9px_rgba(16,185,129,1)]" />
                 </div>
             )}
         </>
