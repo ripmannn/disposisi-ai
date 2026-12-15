@@ -2,11 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
-import {
-    DispositionStageBadge,
-    DispositionStatusBadge,
-    UrgencyBadge,
-} from '@/components/StatusBadge';
+import { DispositionStageBadge, UrgencyBadge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type { Disposition, Paginated, SharedPageProps } from '@/types';
 
@@ -186,7 +182,6 @@ export default function DispositionsIndex({
                                     Surat Masuk Terkait
                                 </th>
                                 <th className="px-4 py-3">Penerima</th>
-                                <th className="px-4 py-3">Status</th>
                                 <th className="px-4 py-3">Tahap</th>
                                 <th className="px-4 py-3">Tim</th>
                                 <th className="px-4 py-3 text-right">Aksi</th>
@@ -196,7 +191,7 @@ export default function DispositionsIndex({
                             {dispositions.data.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={7}
+                                        colSpan={6}
                                         className="px-4 py-8 text-center text-sm text-slate-500"
                                     >
                                         Belum ada data disposisi.
@@ -246,11 +241,6 @@ export default function DispositionsIndex({
                                                 ?.map((r) => r.user?.name)
                                                 .filter(Boolean)
                                                 .join(', ') || '-'}
-                                        </td>
-                                        <td className="px-4 py-3 whitespace-nowrap">
-                                            <DispositionStatusBadge
-                                                status={disp.status}
-                                            />
                                         </td>
                                         <td className="px-4 py-3 whitespace-nowrap">
                                             <DispositionStageBadge
