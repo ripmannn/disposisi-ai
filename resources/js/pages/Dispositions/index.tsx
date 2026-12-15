@@ -198,6 +198,7 @@ export default function DispositionsIndex({
                                 <th className="px-4 py-3">
                                     Surat Masuk Terkait
                                 </th>
+                                <th className="px-4 py-3">Dari</th>
                                 <th className="px-4 py-3">Penerima</th>
                                 <th className="px-4 py-3">Tahap</th>
                                 <th className="px-4 py-3">Tim</th>
@@ -217,16 +218,19 @@ export default function DispositionsIndex({
                                         <p className="font-medium text-slate-900">
                                             {letter.subject ?? '-'}
                                         </p>
-                                        <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-                                            <span>{letter.letter_number}</span>
-                                            <span>·</span>
-                                            <span>{letter.sender}</span>
-                                            {letter.urgency && (
+                                    </td>
+                                    <td className="px-4 py-3 text-xs text-slate-700">
+                                        <p>{letter.sender ?? '-'}</p>
+                                        <p className="text-slate-400">
+                                            {letter.letter_number}
+                                        </p>
+                                        {letter.urgency && (
+                                            <div className="mt-1">
                                                 <UrgencyBadge
                                                     urgency={letter.urgency}
                                                 />
-                                            )}
-                                        </div>
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="px-4 py-3 text-xs text-slate-400">
                                         -
@@ -254,7 +258,7 @@ export default function DispositionsIndex({
                             disposableLetters.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="px-4 py-8 text-center text-sm text-slate-500"
                                     >
                                         Belum ada data disposisi.
@@ -274,30 +278,28 @@ export default function DispositionsIndex({
                                                 {disp.incoming_letter
                                                     ?.subject ?? '-'}
                                             </p>
-                                            <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-                                                <span>
-                                                    {
-                                                        disp.incoming_letter
-                                                            ?.letter_number
-                                                    }
-                                                </span>
-                                                <span>·</span>
-                                                <span>
-                                                    {
-                                                        disp.incoming_letter
-                                                            ?.sender
-                                                    }
-                                                </span>
-                                                {disp.incoming_letter
-                                                    ?.urgency && (
+                                        </td>
+                                        <td className="px-4 py-3 text-xs text-slate-700">
+                                            <p>
+                                                {disp.incoming_letter?.sender ??
+                                                    '-'}
+                                            </p>
+                                            <p className="text-slate-400">
+                                                {
+                                                    disp.incoming_letter
+                                                        ?.letter_number
+                                                }
+                                            </p>
+                                            {disp.incoming_letter?.urgency && (
+                                                <div className="mt-1">
                                                     <UrgencyBadge
                                                         urgency={
                                                             disp.incoming_letter
                                                                 .urgency
                                                         }
                                                     />
-                                                )}
-                                            </div>
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-xs text-slate-700">
                                             {disp.recipients
