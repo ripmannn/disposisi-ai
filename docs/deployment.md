@@ -166,6 +166,8 @@ serta `upload_max_filesize`/`post_max_size` ≥ `ARSIFY_MAX_FILE_SIZE_MB`.
 - [ ] Backup database & `storage/app/private` terjadwal
 - [ ] `php artisan arsify:index-archive` sudah dijalankan
 - [ ] SMTP diuji (kirim notifikasi percobaan)
+- [ ] (Opsional) PWA disiapkan agar bisa dipasang sebagai ikon di HP — lihat
+      [pwa.md](pwa.md)
 
 Lihat juga [roadmap.md](roadmap.md) untuk pekerjaan operasional yang belum
 selesai (backup otomatis, observability).
