@@ -11,6 +11,7 @@ import {
 } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/format';
 import type { Disposition, Paginated, SharedPageProps } from '@/types';
 
 type TeamOption = {
@@ -270,7 +271,7 @@ export default function DispositionsIndex({
                                             )}
                                         </td>
                                         <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                            {letter.received_date ?? '-'}
+                                            {formatDate(letter.received_date)}
                                         </td>
                                         <td className="px-4 py-3 text-xs text-slate-400">
                                             -
@@ -346,7 +347,7 @@ export default function DispositionsIndex({
                                         />
                                     </td>
                                     <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                        {disp.completed_at ?? '-'}
+                                        {formatDate(disp.completed_at)}
                                     </td>
                                     <td className="px-4 py-3 text-xs text-slate-700">
                                         {disp.forward_entry_ids &&
@@ -440,7 +441,7 @@ export default function DispositionsIndex({
                                 {letter.sender} · {letter.letter_number}
                             </p>
                             <p className="mt-0.5 text-xs text-slate-500">
-                                Tgl terima: {letter.received_date ?? '-'}
+                                Tgl terima: {formatDate(letter.received_date)}
                             </p>
                             <Link
                                 href={`/dispositions/create?incoming_letter_id=${letter.id}`}
@@ -480,7 +481,9 @@ export default function DispositionsIndex({
                                     Tgl Terima
                                 </dt>
                                 <dd className="text-slate-700">
-                                    {disp.incoming_letter?.received_date ?? '-'}
+                                    {formatDate(
+                                        disp.incoming_letter?.received_date,
+                                    )}
                                 </dd>
                             </div>
                             <div className="flex gap-2">
@@ -513,7 +516,7 @@ export default function DispositionsIndex({
                                     Tgl Selesai
                                 </dt>
                                 <dd className="text-slate-700">
-                                    {disp.completed_at ?? '-'}
+                                    {formatDate(disp.completed_at)}
                                 </dd>
                             </div>
                         </dl>

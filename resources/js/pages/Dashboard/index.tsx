@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { formatNumber } from '@/lib/format';
 import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -598,7 +599,7 @@ function KpiCard({
                 </div>
             </div>
             <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-                {value}
+                {formatNumber(value)}
             </p>
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
             {href && (

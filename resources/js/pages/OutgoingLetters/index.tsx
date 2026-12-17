@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { formatDate } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { Eye, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -168,7 +169,7 @@ export default function OutgoingLettersIndex({
                                             {letter.letter_number}
                                         </td>
                                         <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                            {letter.letter_date}
+                                            {formatDate(letter.letter_date)}
                                         </td>
                                         <td className="max-w-[220px] px-4 py-3">
                                             <p className="truncate font-medium text-slate-900">

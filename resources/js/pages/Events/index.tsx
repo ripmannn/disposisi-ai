@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/format';
 import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
@@ -497,8 +498,8 @@ export default function EventsIndex({
                                 {editingEvent.title}
                             </h3>
                             <p className="mt-1 text-xs text-slate-600">
-                                {editingEvent.start_at.replace('T', ' ')} —{' '}
-                                {editingEvent.end_at.replace('T', ' ')}
+                                {formatDateTime(editingEvent.start_at)} —{' '}
+                                {formatDateTime(editingEvent.end_at)}
                             </p>
                             <p className="mt-1 text-xs text-slate-600">
                                 Lokasi: {editingEvent.location ?? '-'}

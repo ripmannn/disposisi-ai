@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { formatDate } from '@/lib/format';
 import {
     DispositionStatusBadge,
     ExtractionStatusBadge,
@@ -72,11 +73,11 @@ export default function IncomingLettersShow({
                             />
                             <Field
                                 label="Tanggal Surat"
-                                value={letter.letter_date ?? '-'}
+                                value={formatDate(letter.letter_date)}
                             />
                             <Field
                                 label="Tanggal Terima"
-                                value={letter.received_date ?? '-'}
+                                value={formatDate(letter.received_date)}
                             />
                             <Field
                                 label="Pengirim"
