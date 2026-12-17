@@ -46,7 +46,10 @@ export default function OutgoingLettersEdit({
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
-                            Nomor Surat
+                            Nomor Surat{' '}
+                            <span className="font-normal text-slate-400">
+                                (Opsional)
+                            </span>
                         </label>
                         <input
                             type="text"
@@ -65,7 +68,8 @@ export default function OutgoingLettersEdit({
                     </div>
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
-                            Tanggal Surat
+                            Tanggal Surat{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <DateField
                             required
@@ -77,7 +81,7 @@ export default function OutgoingLettersEdit({
                 </div>
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Tujuan
+                        Tujuan <span className="text-rose-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -91,7 +95,7 @@ export default function OutgoingLettersEdit({
                 </div>
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Perihal
+                        Perihal <span className="text-rose-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -105,7 +109,10 @@ export default function OutgoingLettersEdit({
                 </div>
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Catatan
+                        Catatan{' '}
+                        <span className="font-normal text-slate-400">
+                            (Opsional)
+                        </span>
                     </label>
                     <textarea
                         rows={2}

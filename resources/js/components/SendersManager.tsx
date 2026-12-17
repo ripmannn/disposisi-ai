@@ -139,7 +139,8 @@ export function SendersManager({
                         </h2>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Singkatan Divisi
+                                Singkatan Divisi{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -159,7 +160,8 @@ export function SendersManager({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Nama Divisi
+                                Nama Divisi{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"

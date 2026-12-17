@@ -321,7 +321,8 @@ export default function EventsIndex({
 
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Judul Kegiatan
+                                    Judul Kegiatan{' '}
+                                    <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
@@ -337,7 +338,8 @@ export default function EventsIndex({
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Mulai
+                                        Mulai{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="datetime-local"
@@ -354,7 +356,8 @@ export default function EventsIndex({
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Selesai
+                                        Selesai{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="datetime-local"
@@ -374,7 +377,8 @@ export default function EventsIndex({
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Jenis Kegiatan
+                                        Jenis Kegiatan{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <SelectMenu
                                         value={form.data.event_type}

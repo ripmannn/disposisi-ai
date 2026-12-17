@@ -139,7 +139,7 @@ export default function ManuscriptTypes({
                         </h2>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Kode
+                                Kode <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -158,7 +158,7 @@ export default function ManuscriptTypes({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Nama
+                                Nama <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"

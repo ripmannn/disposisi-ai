@@ -236,7 +236,8 @@ export default function IncomingLettersEdit({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Nomor Agenda
+                                Nomor Agenda{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -259,7 +260,7 @@ export default function IncomingLettersEdit({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Urgensi
+                                Urgensi <span className="text-rose-500">*</span>
                             </label>
                             <SelectMenu
                                 value={form.data.urgency}

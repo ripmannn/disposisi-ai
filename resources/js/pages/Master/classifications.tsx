@@ -204,7 +204,8 @@ export default function Classifications({
                         </h2>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Kode Klasifikasi
+                                Kode Klasifikasi{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -224,7 +225,8 @@ export default function Classifications({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Nama Klasifikasi
+                                Nama Klasifikasi{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -238,7 +240,10 @@ export default function Classifications({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Keterangan
+                                Keterangan{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <textarea
                                 rows={3}
