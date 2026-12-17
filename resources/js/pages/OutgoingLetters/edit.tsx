@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { DateField } from '@/components/DateField';
 import AppLayout from '@/layouts/AppLayout';
@@ -38,6 +39,7 @@ export default function OutgoingLettersEdit({
             backHref={`/outgoing-letters/${letter.id}`}
         >
             <Head title="Ubah Surat Keluar" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <ConfirmForm
                 onConfirm={submit}

@@ -7,6 +7,7 @@ import {
     usePage,
     usePoll,
 } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -150,6 +151,7 @@ export default function IncomingLettersEdit({
             }
         >
             <Head title="Review & Edit Surat Masuk" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             {isProcessingAi && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">

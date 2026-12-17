@@ -1,4 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -38,6 +39,7 @@ export function SendersManager({
 
     return (
         <>
+            <UnsavedGuard dirty={form.isDirty} />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
                     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">

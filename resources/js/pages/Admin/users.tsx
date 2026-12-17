@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -194,6 +195,7 @@ function UsersTab({
 
     return (
         <>
+            <UnsavedGuard dirty={form.isDirty} />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="lg:col-span-2">
                     <div className="mb-4 flex gap-2">
@@ -621,6 +623,7 @@ function RosterTab({
 
     return (
         <div className="grid gap-6 lg:grid-cols-3">
+            <UnsavedGuard dirty={form.isDirty} />
             <div className="lg:col-span-2">
                 <p className="mb-3 text-sm text-slate-600">
                     Daftar ini tampil berurutan pada kolom{' '}

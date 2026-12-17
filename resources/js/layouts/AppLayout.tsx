@@ -19,6 +19,7 @@ import {
 } from '@/components/Icons';
 import { cn } from '@/lib/utils';
 import { ToastHost, toast } from '@/lib/toast';
+import { ConfirmHost } from '@/lib/confirm';
 import { tanyaAiHiddenRoles } from '@/lib/menuPolicy';
 import type { SharedPageProps } from '@/types';
 
@@ -556,6 +557,7 @@ export default function AppLayout({
             />
 
             <ToastHost />
+            <ConfirmHost />
         </div>
     );
 }

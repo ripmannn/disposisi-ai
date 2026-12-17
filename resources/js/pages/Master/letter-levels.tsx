@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -39,6 +40,7 @@ export default function LetterLevels({
             subtitle="Master sifat dan tingkatan kerahasiaan surat keluar"
         >
             <Head title="Tingkatan Surat" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>

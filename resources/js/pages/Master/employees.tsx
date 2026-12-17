@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
@@ -72,6 +73,7 @@ export default function Employees({
             subtitle="Daftar pegawai internal penerima disposisi dan peserta kegiatan"
         >
             <Head title="Data Pegawai" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="mb-4 flex gap-2">
                 <input

@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useMemo, useState } from 'react';
@@ -180,6 +181,7 @@ export default function EventsIndex({
             }
         >
             <Head title="Jadwal Kegiatan" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="grid gap-6 xl:grid-cols-3">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs xl:col-span-2">

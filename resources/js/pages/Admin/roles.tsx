@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useState } from 'react';
 import { Badge } from '@/components/StatusBadge';
@@ -79,6 +80,7 @@ export default function AdminRoles({
             subtitle="Atur matriks hak akses per peran pengguna"
         >
             <Head title="Role & Permission" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-2">

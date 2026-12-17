@@ -1,4 +1,5 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useEffect, useState } from 'react';
@@ -90,6 +91,7 @@ export default function OutgoingLettersCreate({
             backHref="/outgoing-letters"
         >
             <Head title="Buat Surat Keluar" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <ConfirmForm
                 onConfirm={submit}

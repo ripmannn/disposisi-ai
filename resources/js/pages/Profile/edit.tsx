@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import AppLayout from '@/layouts/AppLayout';
 
@@ -45,6 +46,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
             subtitle="Kelola informasi akun dan keamanan kata sandi Anda"
         >
             <Head title="Profil Pengguna" />
+            <UnsavedGuard dirty={profileForm.isDirty} />
+            <UnsavedGuard dirty={passwordForm.isDirty} />
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <ConfirmForm

@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import {
@@ -93,6 +94,7 @@ export default function DispositionsCreate({
             backHref="/dispositions"
         >
             <Head title="Buat Disposisi" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="grid gap-5 xl:grid-cols-5">
                 <div className="xl:col-span-2">
