@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import AppLayout from '@/layouts/AppLayout';
@@ -44,6 +45,7 @@ export default function AdminSettings({
             subtitle="Pengaturan instansi, format nomor surat, template disposisi, dan kebijakan AI"
         >
             <Head title="Konfigurasi Sistem" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <ConfirmForm
                 onConfirm={submit}

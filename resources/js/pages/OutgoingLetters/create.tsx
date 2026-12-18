@@ -1,4 +1,5 @@
 import { Head, useForm, useHttp } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useEffect, useState } from 'react';
@@ -90,6 +91,7 @@ export default function OutgoingLettersCreate({
             backHref="/outgoing-letters"
         >
             <Head title="Buat Surat Keluar" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <ConfirmForm
                 onConfirm={submit}
@@ -122,7 +124,8 @@ export default function OutgoingLettersCreate({
                 <div className="grid gap-4 sm:grid-cols-3">
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
-                            Jenis Naskah
+                            Jenis Naskah{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <SelectMenu
                             value={String(form.data.manuscript_type_id ?? '')}
@@ -140,7 +143,8 @@ export default function OutgoingLettersCreate({
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
-                            Tingkatan Surat
+                            Tingkatan Surat{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <SelectMenu
                             value={String(form.data.letter_level_id ?? '')}
@@ -158,7 +162,8 @@ export default function OutgoingLettersCreate({
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
-                            Tanggal Surat
+                            Tanggal Surat{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <DateField
                             required
@@ -171,7 +176,8 @@ export default function OutgoingLettersCreate({
 
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Klasifikasi Kegiatan / Arsip
+                        Klasifikasi Kegiatan / Arsip{' '}
+                        <span className="text-rose-500">*</span>
                     </label>
                     <SelectMenu
                         value={String(form.data.classification_id ?? '')}
@@ -189,7 +195,7 @@ export default function OutgoingLettersCreate({
 
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Tujuan Surat
+                        Tujuan Surat <span className="text-rose-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -209,7 +215,7 @@ export default function OutgoingLettersCreate({
 
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Perihal
+                        Perihal <span className="text-rose-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -229,7 +235,10 @@ export default function OutgoingLettersCreate({
 
                 <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Catatan Tambahan
+                        Catatan Tambahan{' '}
+                        <span className="font-normal text-slate-400">
+                            (Opsional)
+                        </span>
                     </label>
                     <textarea
                         rows={2}

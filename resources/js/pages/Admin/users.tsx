@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -200,6 +201,7 @@ function UsersTab({
 
     return (
         <>
+            <UnsavedGuard dirty={form.isDirty} />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="lg:col-span-2">
                     <div className="mb-4 flex gap-2">
@@ -415,7 +417,8 @@ function UsersTab({
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Nama Lengkap
+                            Nama Lengkap{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="text"
@@ -435,7 +438,7 @@ function UsersTab({
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Email
+                            Email <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="email"
@@ -456,7 +459,10 @@ function UsersTab({
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                NIP / ID Pegawai
+                                NIP / ID Pegawai{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 type="text"
@@ -469,7 +475,10 @@ function UsersTab({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Telepon
+                                Telepon{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 type="text"
@@ -485,7 +494,10 @@ function UsersTab({
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Jabatan
+                                Jabatan{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 type="text"
@@ -498,7 +510,10 @@ function UsersTab({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Unit Kerja
+                                Unit Kerja{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 type="text"
@@ -513,7 +528,14 @@ function UsersTab({
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Kata Sandi {editing ? '(opsional saat ubah)' : ''}
+                            Kata Sandi{' '}
+                            {editing ? (
+                                <span className="font-normal text-slate-400">
+                                    (Opsional saat ubah)
+                                </span>
+                            ) : (
+                                <span className="text-rose-500">*</span>
+                            )}
                         </label>
                         <input
                             type="password"
@@ -533,7 +555,8 @@ function UsersTab({
 
                     <div>
                         <p className="mb-1.5 text-xs font-medium text-slate-600">
-                            Role Pengguna
+                            Role Pengguna{' '}
+                            <span className="text-rose-500">*</span>
                         </p>
                         <div className="space-y-1 rounded-xl border border-slate-200 p-2">
                             {roles.map((r) => (
@@ -689,6 +712,7 @@ function RosterTab({
 
     return (
         <div className="grid gap-6 lg:grid-cols-3">
+            <UnsavedGuard dirty={form.isDirty} />
             <div className="lg:col-span-2">
                 <p className="mb-3 text-sm text-slate-600">
                     Daftar ini tampil berurutan pada kolom{' '}

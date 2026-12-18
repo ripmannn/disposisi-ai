@@ -1,5 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { formatNumber } from '@/lib/format';
 import { ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
 import {
     IconFileCheck,
     IconInbox,
@@ -13,6 +15,7 @@ import {
 } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import { isTanyaAiHidden } from '@/lib/menuPolicy';
+import { cn } from '@/lib/utils';
 import type { SharedPageProps } from '@/types';
 
 type TrendPoint = {
@@ -97,6 +100,7 @@ export default function DashboardIndex({
     recent_incoming,
 }: DashboardProps) {
     const { auth } = usePage<SharedPageProps>().props;
+    const [hoveredTrend, setHoveredTrend] = useState<number | null>(null);
     const maxTrend = Math.max(
         1,
         ...monthly_trend.flatMap((t) => [t.incoming, t.outgoing]),
@@ -436,54 +440,126 @@ export default function DashboardIndex({
                                 </div>
                             </div>
 
-                            <div className="overflow-x-auto pb-1">
-                                <div className="grid min-w-[290px] grid-cols-6 items-end gap-1.5 pt-4 sm:gap-3">
-                                    {monthly_trend.map((point) => {
-                                        const inHeight = Math.round(
-                                            (point.incoming / maxTrend) * 140,
-                                        );
-                                        const outHeight = Math.round(
-                                            (point.outgoing / maxTrend) * 140,
-                                        );
+                            <div
+                                className="grid grid-cols-6 items-end gap-3 pt-4"
+                                style={{ height: '210px' }}
+                            >
+                                {monthly_trend.map((point, i) => {
+                                    const inHeight = Math.round(
+                                        (point.incoming / maxTrend) * 140,
+                                    );
+                                    const outHeight = Math.round(
+                                        (point.outgoing / maxTrend) * 140,
+                                    );
+                                    const prev = monthly_trend[i - 1];
+                                    const deltaIn = prev
+                                        ? point.incoming - prev.incoming
+                                        : 0;
+                                    const deltaOut = prev
+                                        ? point.outgoing - prev.outgoing
+                                        : 0;
+                                    const ratio =
+                                        point.incoming + point.outgoing === 0
+                                            ? 0
+                                            : Math.round(
+                                                  (point.incoming /
+                                                      (point.incoming +
+                                                          point.outgoing)) *
+                                                      100,
+                                              );
 
-                                        return (
-                                            <div
-                                                key={point.label}
-                                                className="flex flex-col items-center gap-2"
-                                            >
-                                                <div className="flex h-40 items-end gap-1 sm:gap-1.5">
-                                                    <div className="flex flex-col items-center gap-1">
-                                                        <span className="text-[10px] font-medium text-slate-500 tabular-nums">
-                                                            {point.incoming}
-                                                        </span>
-                                                        <div
-                                                            className="w-3.5 rounded-t-md bg-blue-600 transition-all sm:w-7"
-                                                            style={{
-                                                                height: `${Math.max(4, inHeight)}px`,
-                                                            }}
-                                                            title={`Masuk: ${point.incoming}`}
-                                                        />
+                                    return (
+                                        <div
+                                            key={point.label}
+                                            className="relative flex flex-col items-center gap-2"
+                                            onMouseEnter={() =>
+                                                setHoveredTrend(i)
+                                            }
+                                            onMouseLeave={() =>
+                                                setHoveredTrend(null)
+                                            }
+                                        >
+                                            {hoveredTrend === i && (
+                                                <div
+                                                    className={cn(
+                                                        'pointer-events-none absolute bottom-full z-20 mb-2 w-48 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-lg',
+                                                        i === 0
+                                                            ? 'left-0'
+                                                            : i ===
+                                                                monthly_trend.length -
+                                                                    1
+                                                              ? 'right-0'
+                                                              : 'left-1/2 -translate-x-1/2',
+                                                    )}
+                                                >
+                                                    <p className="text-xs font-semibold text-slate-900">
+                                                        {point.label}
+                                                    </p>
+                                                    <div className="mt-1.5 space-y-1 text-[11px] text-slate-600">
+                                                        <p className="flex justify-between gap-3">
+                                                            <span>
+                                                                Surat Masuk
+                                                            </span>
+                                                            <span className="font-semibold text-blue-700">
+                                                                {point.incoming}
+                                                            </span>
+                                                        </p>
+                                                        <p className="flex justify-between gap-3">
+                                                            <span>
+                                                                Surat Keluar
+                                                            </span>
+                                                            <span className="font-semibold text-emerald-600">
+                                                                {point.outgoing}
+                                                            </span>
+                                                        </p>
+                                                        <p className="flex justify-between gap-3 border-t border-slate-100 pt-1 text-slate-500">
+                                                            <span>
+                                                                {ratio}% masuk
+                                                            </span>
+                                                            <span className="font-semibold text-slate-900">
+                                                                {point.incoming +
+                                                                    point.outgoing}{' '}
+                                                                total
+                                                            </span>
+                                                        </p>
                                                     </div>
-                                                    <div className="flex flex-col items-center gap-1">
-                                                        <span className="text-[10px] font-medium text-slate-500 tabular-nums">
-                                                            {point.outgoing}
-                                                        </span>
-                                                        <div
-                                                            className="w-3.5 rounded-t-md bg-emerald-500 transition-all sm:w-7"
-                                                            style={{
-                                                                height: `${Math.max(4, outHeight)}px`,
-                                                            }}
-                                                            title={`Keluar: ${point.outgoing}`}
-                                                        />
-                                                    </div>
+                                                    <p className="mt-1.5 rounded-lg bg-slate-50 px-2 py-1 text-[10px] leading-snug text-slate-500">
+                                                        {prev
+                                                            ? `Insight: masuk ${formatDelta(deltaIn)}, keluar ${formatDelta(deltaOut)} vs bulan lalu`
+                                                            : 'Insight: bulan pertama pada periode ini'}
+                                                    </p>
                                                 </div>
-                                                <span className="text-center text-[11px] font-medium text-slate-600">
-                                                    {point.label}
-                                                </span>
+                                            )}
+                                            <div className="flex h-40 items-end gap-1.5">
+                                                <div className="flex flex-col items-center gap-1">
+                                                    <span className="text-[10px] font-medium text-slate-500">
+                                                        {point.incoming}
+                                                    </span>
+                                                    <div
+                                                        className="w-5 rounded-t-md bg-blue-600 transition-all sm:w-7"
+                                                        style={{
+                                                            height: `${Math.max(4, inHeight)}px`,
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div className="flex flex-col items-center gap-1">
+                                                    <span className="text-[10px] font-medium text-slate-500">
+                                                        {point.outgoing}
+                                                    </span>
+                                                    <div
+                                                        className="w-5 rounded-t-md bg-emerald-500 transition-all sm:w-7"
+                                                        style={{
+                                                            height: `${Math.max(4, outHeight)}px`,
+                                                        }}
+                                                    />
+                                                </div>
                                             </div>
-                                        );
-                                    })}
-                                </div>
+                                            <span className="text-center text-[11px] font-medium text-slate-600">
+                                                {point.label}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     </section>
@@ -491,6 +567,16 @@ export default function DashboardIndex({
             </div>
         </AppLayout>
     );
+}
+
+function formatDelta(delta: number): string {
+    if (delta > 0) {
+        return `↑${delta}`;
+    }
+    if (delta < 0) {
+        return `↓${Math.abs(delta)}`;
+    }
+    return 'stabil';
 }
 
 function KpiCard({
@@ -519,7 +605,7 @@ function KpiCard({
                 </div>
             </div>
             <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-                {value}
+                {formatNumber(value)}
             </p>
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
             {href && (

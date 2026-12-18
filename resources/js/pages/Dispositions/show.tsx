@@ -2,6 +2,7 @@ import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { toast } from '@/lib/toast';
 import {
     DispositionSheetPreview,
     SheetPreviewFrame,
@@ -118,7 +119,10 @@ export default function DispositionsShow({
 
     function generateDocx() {
         void generateHttp.post(`/api/dispositions/${disposition.id}/generate`, {
-            onSuccess: () => router.reload({ only: ['disposition'] }),
+            onSuccess: () => {
+                toast('Lembar disposisi (DOCX) berhasil dibuat.', 'success');
+                router.reload({ only: ['disposition'] });
+            },
         });
     }
 

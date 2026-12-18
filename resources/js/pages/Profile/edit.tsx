@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import AppLayout from '@/layouts/AppLayout';
 
@@ -45,6 +46,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
             subtitle="Kelola informasi akun dan keamanan kata sandi Anda"
         >
             <Head title="Profil Pengguna" />
+            <UnsavedGuard dirty={profileForm.isDirty} />
+            <UnsavedGuard dirty={passwordForm.isDirty} />
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <ConfirmForm
@@ -57,7 +60,10 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            NIP / ID Pegawai
+                            NIP / ID Pegawai{' '}
+                            <span className="font-normal text-slate-400">
+                                (Opsional)
+                            </span>
                         </label>
                         <input
                             type="text"
@@ -69,7 +75,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Nama Lengkap
+                            Nama Lengkap{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="text"
@@ -89,7 +96,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Email
+                            Email <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="email"
@@ -110,7 +117,10 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Jabatan
+                                Jabatan{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 type="text"
@@ -126,7 +136,10 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Unit Kerja
+                                Unit Kerja{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 type="text"
@@ -141,7 +154,10 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Telepon
+                            Telepon{' '}
+                            <span className="font-normal text-slate-400">
+                                (Opsional)
+                            </span>
                         </label>
                         <input
                             type="text"
@@ -174,7 +190,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Kata Sandi Saat Ini
+                            Kata Sandi Saat Ini{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="password"
@@ -197,7 +214,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Kata Sandi Baru
+                            Kata Sandi Baru{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="password"
@@ -217,7 +235,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-600">
-                            Konfirmasi Kata Sandi Baru
+                            Konfirmasi Kata Sandi Baru{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="password"

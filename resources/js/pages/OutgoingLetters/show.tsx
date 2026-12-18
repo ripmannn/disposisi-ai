@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { formatDate } from '@/lib/format';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import type { OutgoingLetter, SharedPageProps } from '@/types';
@@ -56,7 +57,7 @@ export default function OutgoingLettersShow({
                                 Tanggal Surat
                             </dt>
                             <dd className="font-medium text-slate-900">
-                                {letter.letter_date}
+                                {formatDate(letter.letter_date)}
                             </dd>
                         </div>
                         <div className="sm:col-span-2">

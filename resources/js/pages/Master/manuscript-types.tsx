@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -43,6 +44,7 @@ export default function ManuscriptTypes({
             subtitle="Master jenis naskah surat keluar instansi"
         >
             <Head title="Jenis Naskah" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
@@ -209,7 +211,7 @@ export default function ManuscriptTypes({
                         </h2>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Kode
+                                Kode <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -228,7 +230,7 @@ export default function ManuscriptTypes({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Nama
+                                Nama <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"

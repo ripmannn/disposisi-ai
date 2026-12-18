@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
@@ -39,6 +40,7 @@ export default function LetterLevels({
             subtitle="Master sifat dan tingkatan kerahasiaan surat keluar"
         >
             <Head title="Tingkatan Surat" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
@@ -205,7 +207,7 @@ export default function LetterLevels({
                         </h2>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Kode
+                                Kode <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -224,7 +226,7 @@ export default function LetterLevels({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Nama
+                                Nama <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"

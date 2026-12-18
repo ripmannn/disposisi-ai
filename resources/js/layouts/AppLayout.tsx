@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -19,6 +20,8 @@ import {
     IconUsers,
 } from '@/components/Icons';
 import { cn } from '@/lib/utils';
+import { ToastHost, toast } from '@/lib/toast';
+import { ConfirmHost } from '@/lib/confirm';
 import { tanyaAiHiddenRoles } from '@/lib/menuPolicy';
 import type { SharedPageProps } from '@/types';
 
@@ -236,6 +239,22 @@ export default function AppLayout({
     const canSwitchRole = (impersonation?.roles?.length ?? 0) > 0;
     const isImpersonating = impersonation?.active === true;
     const impersonatedRoleId = impersonation?.role?.id ?? null;
+
+    // Flash dari server ditampilkan sebagai toast (auto-tutup).
+    const handledFlash = useRef<unknown>(null);
+    useEffect(() => {
+        if (flash === handledFlash.current) {
+            return;
+        }
+        handledFlash.current = flash;
+
+        if (flash?.success) {
+            toast(flash.success, 'success');
+        }
+        if (flash?.error) {
+            toast(flash.error, 'error');
+        }
+    }, [flash]);
 
     const effectiveRoleSlug =
         impersonation?.role?.slug ?? user?.roles?.[0]?.slug ?? '';
@@ -576,17 +595,6 @@ export default function AppLayout({
                             </button>
                         </div>
                     )}
-                    {flash?.success && (
-                        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 print:hidden">
-                            {flash.success}
-                        </div>
-                    )}
-                    {flash?.error && (
-                        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 print:hidden">
-                            {flash.error}
-                        </div>
-                    )}
-
                     {children}
                 </main>
             </div>
@@ -603,6 +611,9 @@ export default function AppLayout({
                 onClose={() => setShowLogoutModal(false)}
                 icon={<IconLogout className="h-5 w-5" />}
             />
+
+            <ToastHost />
+            <ConfirmHost />
         </div>
     );
 }

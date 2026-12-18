@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { formatNumber } from '@/lib/format';
 import type { PaginationLink } from '@/types';
 
 export function Pagination({
@@ -20,9 +21,17 @@ export function Pagination({
         <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row">
             <p className="text-xs text-slate-600">
                 Menampilkan{' '}
-                <span className="font-medium text-slate-900">{from ?? 0}</span>–
-                <span className="font-medium text-slate-900">{to ?? 0}</span>{' '}
-                dari <span className="font-medium text-slate-900">{total}</span>{' '}
+                <span className="font-medium text-slate-900">
+                    {formatNumber(from ?? 0)}
+                </span>
+                –
+                <span className="font-medium text-slate-900">
+                    {formatNumber(to ?? 0)}
+                </span>{' '}
+                dari{' '}
+                <span className="font-medium text-slate-900">
+                    {formatNumber(total)}
+                </span>{' '}
                 data
             </p>
             <nav

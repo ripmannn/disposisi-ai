@@ -16,6 +16,7 @@ kode dengan cepat**.
 | [notifications.md](notifications.md)           | Notifikasi in-app, email, dan pengingat terjadwal           |
 | [testing.md](testing.md)                       | Strategi pengujian & menjalankan test                       |
 | [deployment.md](deployment.md)                 | Menyiapkan produksi                                         |
+| [pwa.md](pwa.md)                               | PWA & shortcut ikon aplikasi di layar utama HP              |
 | [contributing.md](contributing.md)             | Konvensi kode & alur kontribusi                             |
 | [roadmap.md](roadmap.md)                       | Rencana pengembangan                                        |
 | Alur: [surat-masuk](flows/incoming-letters.md) | Siklus hidup surat masuk (manual & AI)                      |

@@ -1,4 +1,5 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import { formatDate } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Eye, Pencil, Trash } from 'lucide-react';
@@ -306,7 +307,7 @@ export default function IncomingLettersIndex({
                                             </p>
                                         </td>
                                         <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                            {letter.letter_date ?? '-'}
+                                            {formatDate(letter.letter_date)}
                                         </td>
                                         <td className="px-4 py-3 whitespace-nowrap">
                                             <UrgencyBadge

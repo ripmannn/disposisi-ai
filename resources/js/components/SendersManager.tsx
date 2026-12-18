@@ -1,4 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { Pencil, Trash } from 'lucide-react';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useState } from 'react';
@@ -39,6 +40,7 @@ export function SendersManager({
 
     return (
         <>
+            <UnsavedGuard dirty={form.isDirty} />
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
                     <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
@@ -226,7 +228,8 @@ export function SendersManager({
                         </h2>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Singkatan Divisi
+                                Singkatan Divisi{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -246,7 +249,8 @@ export function SendersManager({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-600">
-                                Nama Divisi
+                                Nama Divisi{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"

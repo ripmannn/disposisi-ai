@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/format';
 import { Pagination } from '@/components/Pagination';
 import AppLayout from '@/layouts/AppLayout';
 import type { Paginated } from '@/types';
@@ -80,9 +81,7 @@ export default function Notifications({
                                             {item.data.message}
                                         </p>
                                         <p className="mt-1 text-xs text-slate-400">
-                                            {new Date(
-                                                item.created_at,
-                                            ).toLocaleString('id-ID')}
+                                            {formatDateTime(item.created_at)}
                                         </p>
                                     </div>
                                 </div>

@@ -1,4 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/format';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useMemo, useState } from 'react';
@@ -180,6 +182,7 @@ export default function EventsIndex({
             }
         >
             <Head title="Jadwal Kegiatan" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <div className="grid gap-6 xl:grid-cols-3">
                 <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs xl:col-span-2">
@@ -375,7 +378,8 @@ export default function EventsIndex({
 
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Judul Kegiatan
+                                    Judul Kegiatan{' '}
+                                    <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
@@ -391,7 +395,8 @@ export default function EventsIndex({
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Mulai
+                                        Mulai{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="datetime-local"
@@ -408,7 +413,8 @@ export default function EventsIndex({
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Selesai
+                                        Selesai{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="datetime-local"
@@ -428,7 +434,8 @@ export default function EventsIndex({
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Jenis Kegiatan
+                                        Jenis Kegiatan{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <SelectMenu
                                         value={form.data.event_type}
@@ -546,8 +553,8 @@ export default function EventsIndex({
                                 {editingEvent.title}
                             </h3>
                             <p className="mt-1 text-xs text-slate-600">
-                                {editingEvent.start_at.replace('T', ' ')} s.d.{' '}
-                                {editingEvent.end_at.replace('T', ' ')}
+                                {formatDateTime(editingEvent.start_at)} —{' '}
+                                {formatDateTime(editingEvent.end_at)}
                             </p>
                             <p className="mt-1 text-xs text-slate-600">
                                 Lokasi: {editingEvent.location ?? '-'}

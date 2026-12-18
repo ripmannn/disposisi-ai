@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UnsavedGuard } from '@/lib/confirm';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useEffect, useState } from 'react';
@@ -159,6 +160,7 @@ export default function IncomingLettersCreate({
             backHref="/incoming-letters"
         >
             <Head title="Tambah Surat Masuk" />
+            <UnsavedGuard dirty={form.isDirty} />
 
             <ConfirmForm
                 onConfirm={submit}
@@ -287,7 +289,10 @@ export default function IncomingLettersCreate({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Nomor Agenda
+                                Nomor Agenda{' '}
+                                <span className="font-normal text-slate-400">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 type="text"
@@ -308,7 +313,8 @@ export default function IncomingLettersCreate({
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
-                                Tingkat Urgensi
+                                Tingkat Urgensi{' '}
+                                <span className="text-rose-500">*</span>
                             </label>
                             <SelectMenu
                                 value={form.data.urgency}
@@ -329,7 +335,8 @@ export default function IncomingLettersCreate({
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-700">
-                            Tanggal Terima
+                            Tanggal Terima{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <DateField
                             required
@@ -481,7 +488,8 @@ export default function IncomingLettersCreate({
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Nomor Surat
+                                        Nomor Surat{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="text"
@@ -503,7 +511,8 @@ export default function IncomingLettersCreate({
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-700">
-                                        Tanggal Surat
+                                        Tanggal Surat{' '}
+                                        <span className="text-rose-500">*</span>
                                     </label>
                                     <DateField
                                         required
@@ -518,7 +527,8 @@ export default function IncomingLettersCreate({
 
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Asal / Pengirim Surat
+                                    Asal / Pengirim Surat{' '}
+                                    <span className="text-rose-500">*</span>
                                 </label>
                                 <SenderCombobox
                                     senders={senders}
@@ -539,7 +549,8 @@ export default function IncomingLettersCreate({
 
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Perihal
+                                    Perihal{' '}
+                                    <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"

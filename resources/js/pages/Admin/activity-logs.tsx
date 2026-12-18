@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { useState } from 'react';
 import { Pagination } from '@/components/Pagination';
@@ -101,9 +102,7 @@ export default function ActivityLogs({
                             {logs.data.map((log) => (
                                 <tr key={log.id}>
                                     <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                        {new Date(
-                                            log.created_at,
-                                        ).toLocaleString('id-ID')}
+                                        {formatDateTime(log.created_at)}
                                     </td>
                                     <td className="px-4 py-3">
                                         <p className="font-medium text-slate-900">
@@ -157,9 +156,7 @@ export default function ActivityLogs({
                     >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-xs text-slate-500">
-                                {new Date(log.created_at).toLocaleString(
-                                    'id-ID',
-                                )}
+                                {formatDateTime(log.created_at)}
                             </span>
                             <span className="font-mono text-[11px] text-slate-500">
                                 {log.ip_address ?? '-'}
