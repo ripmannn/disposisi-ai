@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ExtractionStatus;
 use App\Enums\IncomingLetterStatus;
 use App\Enums\LetterUrgency;
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Requests\StoreIncomingLetterRequest;
 use App\Http\Requests\UpdateIncomingLetterRequest;
 use App\Http\Requests\VerifyIncomingLetterRequest;
@@ -29,6 +30,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IncomingLetterController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', IncomingLetter::class);
@@ -72,7 +75,7 @@ class IncomingLetterController extends Controller
             ->when($dateFrom !== '', fn ($q) => $q->whereDate('letter_date', '>=', $dateFrom))
             ->when($dateTo !== '', fn ($q) => $q->whereDate('letter_date', '<=', $dateTo))
             ->latest('id')
-            ->paginate(12)
+            ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
         return Inertia::render('IncomingLetters/index', [

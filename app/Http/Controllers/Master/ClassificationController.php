@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreClassificationRequest;
 use App\Http\Requests\UpdateClassificationRequest;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 class ClassificationController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         $search = trim($request->string('search')->toString());
@@ -24,7 +27,7 @@ class ClassificationController extends Controller
                     ->orWhere('name', 'like', "%{$search}%");
             })
             ->orderBy('code')
-            ->paginate(15)
+            ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
         return Inertia::render('Master/classifications', [

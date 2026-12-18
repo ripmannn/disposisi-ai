@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -9,12 +10,14 @@ use Inertia\Response;
 
 class NotificationController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         $user = $request->user();
 
         return Inertia::render('Notifications/index', [
-            'notifications' => $user->notifications()->paginate(20),
+            'notifications' => $user->notifications()->paginate($this->resolvePerPage($request)),
             'unreadCount' => $user->unreadNotifications()->count(),
         ]);
     }

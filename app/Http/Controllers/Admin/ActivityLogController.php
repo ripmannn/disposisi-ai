@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
@@ -10,6 +11,8 @@ use Inertia\Response;
 
 class ActivityLogController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         $module = $request->string('module')->toString();
@@ -25,7 +28,7 @@ class ActivityLogController extends Controller
                     ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
             })
             ->latest('id')
-            ->paginate(20)
+            ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
         $modules = ActivityLog::query()->distinct()->orderBy('module')->pluck('module');

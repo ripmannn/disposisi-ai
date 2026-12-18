@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateEmployeeRequest;
 use App\Models\User;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 class EmployeeController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         $search = trim($request->string('search')->toString());
@@ -30,7 +33,7 @@ class EmployeeController extends Controller
                 });
             })
             ->orderBy('name')
-            ->paginate(15)
+            ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
         return Inertia::render('Master/employees', [

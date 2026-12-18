@@ -2,21 +2,37 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreManuscriptTypeRequest;
 use App\Http\Requests\UpdateManuscriptTypeRequest;
 use App\Models\ManuscriptType;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ManuscriptTypeController extends Controller
 {
-    public function index(): Response
+    use ResolvesPerPage;
+
+    public function index(Request $request): Response
     {
+        $search = trim($request->string('search')->toString());
+
         return Inertia::render('Master/manuscript-types', [
-            'manuscriptTypes' => ManuscriptType::query()->orderBy('name')->get(),
+            'manuscriptTypes' => ManuscriptType::query()
+                ->when($search !== '', function ($query) use ($search): void {
+                    $query->where(function ($sub) use ($search): void {
+                        $sub->where('code', 'like', "%{$search}%")
+                            ->orWhere('name', 'like', "%{$search}%");
+                    });
+                })
+                ->orderBy('name')
+                ->paginate($this->resolvePerPage($request))
+                ->withQueryString(),
+            'filters' => ['search' => $search],
         ]);
     }
 

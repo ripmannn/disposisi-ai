@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         $search = trim($request->string('search')->toString());
@@ -30,7 +33,7 @@ class UserController extends Controller
                     ->orWhere('employee_id', 'like', "%{$search}%");
             })
             ->orderBy('name')
-            ->paginate(15)
+            ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
         return Inertia::render('Admin/users', [

@@ -18,6 +18,8 @@ export function SelectMenu({
     placeholder = 'Pilih...',
     className,
     wrapSelected = false,
+    showPlaceholder = true,
+    clearable = true,
 }: {
     value: string;
     options: SelectMenuOption[];
@@ -25,6 +27,8 @@ export function SelectMenu({
     placeholder?: string;
     className?: string;
     wrapSelected?: boolean;
+    showPlaceholder?: boolean;
+    clearable?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
@@ -88,7 +92,7 @@ export function SelectMenu({
                         aria-hidden="true"
                     />
                 </button>
-                {value !== '' && (
+                {clearable && value !== '' && (
                     <button
                         type="button"
                         onClick={() => onChange('')}
@@ -103,7 +107,7 @@ export function SelectMenu({
 
             {open && (
                 <div className="absolute right-0 left-0 z-30 mt-1 max-h-64 w-full max-w-full overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                    {!hasEmptyOption && (
+                    {showPlaceholder && !hasEmptyOption && (
                         <OptionRow
                             label={placeholder}
                             active={value === ''}

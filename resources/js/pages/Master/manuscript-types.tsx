@@ -4,14 +4,15 @@ import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
+import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
-import type { ManuscriptType, SharedPageProps } from '@/types';
+import type { ManuscriptType, Paginated, SharedPageProps } from '@/types';
 
 export default function ManuscriptTypes({
     manuscriptTypes,
 }: {
-    manuscriptTypes: ManuscriptType[];
+    manuscriptTypes: Paginated<ManuscriptType>;
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canManage = auth.permissions.includes('master.manage');
@@ -66,7 +67,7 @@ export default function ManuscriptTypes({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {manuscriptTypes.map((item) => (
+                                    {manuscriptTypes.data.map((item) => (
                                         <tr key={item.id}>
                                             <td className="px-4 py-3 font-mono font-semibold text-blue-800">
                                                 {item.code}
@@ -139,7 +140,7 @@ export default function ManuscriptTypes({
                     </div>
 
                     <div className="space-y-3 md:hidden">
-                        {manuscriptTypes.map((item) => (
+                        {manuscriptTypes.data.map((item) => (
                             <div
                                 key={`card-${item.id}`}
                                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
@@ -196,6 +197,15 @@ export default function ManuscriptTypes({
                                 )}
                             </div>
                         ))}
+                    </div>
+
+                    <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        <Pagination
+                            links={manuscriptTypes.links}
+                            from={manuscriptTypes.from}
+                            to={manuscriptTypes.to}
+                            total={manuscriptTypes.total}
+                        />
                     </div>
                 </div>
 

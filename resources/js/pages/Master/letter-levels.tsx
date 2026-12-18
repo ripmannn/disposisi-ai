@@ -4,14 +4,15 @@ import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
+import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
-import type { LetterLevel, SharedPageProps } from '@/types';
+import type { LetterLevel, Paginated, SharedPageProps } from '@/types';
 
 export default function LetterLevels({
     letterLevels,
 }: {
-    letterLevels: LetterLevel[];
+    letterLevels: Paginated<LetterLevel>;
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canManage = auth.permissions.includes('master.manage');
@@ -62,7 +63,7 @@ export default function LetterLevels({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {letterLevels.map((item) => (
+                                    {letterLevels.data.map((item) => (
                                         <tr key={item.id}>
                                             <td className="px-4 py-3 font-mono font-semibold text-blue-800">
                                                 {item.code}
@@ -135,7 +136,7 @@ export default function LetterLevels({
                     </div>
 
                     <div className="space-y-3 md:hidden">
-                        {letterLevels.map((item) => (
+                        {letterLevels.data.map((item) => (
                             <div
                                 key={`card-${item.id}`}
                                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
@@ -192,6 +193,15 @@ export default function LetterLevels({
                                 )}
                             </div>
                         ))}
+                    </div>
+
+                    <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        <Pagination
+                            links={letterLevels.links}
+                            from={letterLevels.from}
+                            to={letterLevels.to}
+                            total={letterLevels.total}
+                        />
                     </div>
                 </div>
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\DispositionStage;
 use App\Enums\DispositionStatus;
 use App\Enums\IncomingLetterStatus;
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Requests\StoreDispositionRequest;
 use App\Http\Requests\TransitionDispositionRequest;
 use App\Http\Requests\UpdateDispositionRequest;
@@ -31,6 +32,8 @@ use Inertia\Response;
 
 class DispositionController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Disposition::class);
@@ -69,7 +72,7 @@ class DispositionController extends Controller
                 });
             })
             ->latest('id')
-            ->paginate(12)
+            ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
         return Inertia::render('Dispositions/index', [

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ResolvesPerPage;
 use App\Http\Requests\StoreOutgoingLetterRequest;
 use App\Http\Requests\UpdateOutgoingLetterRequest;
 use App\Jobs\IndexDocumentJob;
@@ -23,6 +24,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OutgoingLetterController extends Controller
 {
+    use ResolvesPerPage;
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', OutgoingLetter::class);
@@ -47,7 +50,7 @@ class OutgoingLetterController extends Controller
             ->when($dateFrom !== '', fn ($q) => $q->whereDate('letter_date', '>=', $dateFrom))
             ->when($dateTo !== '', fn ($q) => $q->whereDate('letter_date', '<=', $dateTo))
             ->latest('id')
-            ->paginate(12)
+            ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
         return Inertia::render('OutgoingLetters/index', [
