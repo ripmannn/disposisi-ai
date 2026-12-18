@@ -34,7 +34,10 @@ export function Pagination({
                 </span>{' '}
                 data
             </p>
-            <nav className="flex flex-wrap items-center gap-1">
+            <nav
+                aria-label="Navigasi halaman"
+                className="flex flex-wrap items-center justify-center gap-1.5"
+            >
                 {links.map((link, index) => {
                     const label = link.label
                         .replace('&laquo; Previous', 'Sebelumnya')
@@ -46,7 +49,7 @@ export function Pagination({
                         return (
                             <span
                                 key={`${index}-${label}`}
-                                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-400"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-400 sm:min-h-9 sm:min-w-9 sm:px-2.5 sm:py-1"
                             >
                                 {label}
                             </span>
@@ -58,7 +61,8 @@ export function Pagination({
                             key={`${index}-${label}`}
                             href={link.url}
                             preserveScroll
-                            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                            aria-current={link.active ? 'page' : undefined}
+                            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-medium transition sm:min-h-9 sm:min-w-9 sm:px-2.5 sm:py-1 ${
                                 link.active
                                     ? 'border-blue-600 bg-blue-600 text-white'
                                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'

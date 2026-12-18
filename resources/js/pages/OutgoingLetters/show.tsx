@@ -21,7 +21,7 @@ export default function OutgoingLettersShow({
                 canEdit ? (
                     <Link
                         href={`/outgoing-letters/${letter.id}/edit`}
-                        className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                        className="inline-flex min-h-11 items-center rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 sm:min-h-9"
                     >
                         Ubah
                     </Link>
@@ -31,7 +31,7 @@ export default function OutgoingLettersShow({
             <Head title={letter.letter_number} />
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
                     <div className="mb-4 flex flex-wrap gap-2">
                         <Badge variant="blue">
                             {letter.manuscript_type?.name}
@@ -48,7 +48,7 @@ export default function OutgoingLettersShow({
                             <dt className="text-xs text-slate-500">
                                 Nomor Surat
                             </dt>
-                            <dd className="font-mono font-bold text-blue-800">
+                            <dd className="font-mono font-bold break-all text-blue-800">
                                 {letter.letter_number}
                             </dd>
                         </div>
@@ -62,13 +62,13 @@ export default function OutgoingLettersShow({
                         </div>
                         <div className="sm:col-span-2">
                             <dt className="text-xs text-slate-500">Tujuan</dt>
-                            <dd className="font-medium text-slate-900">
+                            <dd className="font-medium break-words text-slate-900">
                                 {letter.recipient}
                             </dd>
                         </div>
                         <div className="sm:col-span-2">
                             <dt className="text-xs text-slate-500">Perihal</dt>
-                            <dd className="font-medium text-slate-900">
+                            <dd className="font-medium break-words text-slate-900">
                                 {letter.subject}
                             </dd>
                         </div>
@@ -77,13 +77,13 @@ export default function OutgoingLettersShow({
                                 Klasifikasi Arsip
                             </dt>
                             <dd className="font-medium text-slate-900">
-                                {letter.classification?.code} —{' '}
+                                {letter.classification?.code} -{' '}
                                 {letter.classification?.name}
                             </dd>
                         </div>
                         <div className="sm:col-span-2">
                             <dt className="text-xs text-slate-500">Catatan</dt>
-                            <dd className="text-slate-700">
+                            <dd className="break-words text-slate-700">
                                 {letter.notes ?? '-'}
                             </dd>
                         </div>
@@ -91,7 +91,7 @@ export default function OutgoingLettersShow({
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                    <div className="mb-3 flex items-center justify-between">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-slate-900">
                             Lampiran Surat Keluar
                         </h3>
@@ -100,7 +100,7 @@ export default function OutgoingLettersShow({
                                 href={`/outgoing-letters/${letter.id}/preview`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
                             >
                                 Buka / Unduh File
                             </a>
@@ -110,7 +110,7 @@ export default function OutgoingLettersShow({
                         <iframe
                             src={`/outgoing-letters/${letter.id}/preview`}
                             title="Lampiran Surat Keluar"
-                            className="h-[480px] w-full rounded-xl border border-slate-200"
+                            className="h-[60dvh] min-h-[300px] w-full rounded-xl border border-slate-200 sm:h-[480px]"
                         />
                     ) : (
                         <div className="flex h-64 items-center justify-center rounded-xl bg-slate-50 text-xs text-slate-500">

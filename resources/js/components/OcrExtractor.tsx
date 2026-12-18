@@ -329,7 +329,7 @@ export function OcrExtractor({
 
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                 <div className="flex flex-wrap gap-2">
-                    <label className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10">
                         Pilih Gambar / File
                         <input
                             type="file"
@@ -340,7 +340,7 @@ export function OcrExtractor({
                             }
                         />
                     </label>
-                    <label className="cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 sm:min-h-10">
                         Ambil dari Kamera
                         <input
                             type="file"
@@ -356,7 +356,7 @@ export function OcrExtractor({
                         <button
                             type="button"
                             onClick={reset}
-                            className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                            className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 sm:min-h-10"
                         >
                             Hapus
                         </button>
@@ -364,30 +364,31 @@ export function OcrExtractor({
                 </div>
 
                 {file && (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs break-words text-slate-500">
                         Berkas: <strong>{file.name}</strong>
                         {isPdf &&
-                            ' (PDF — pratinjau halaman dirender jadi gambar)'}
+                            ' (PDF: pratinjau halaman dirender jadi gambar)'}
                     </p>
                 )}
 
                 {isPdf && (
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                        <span>Halaman:</span>
+                        <label htmlFor="ocr-pdf-page">Halaman:</label>
                         <input
+                            id="ocr-pdf-page"
                             type="number"
                             min={1}
                             value={page}
                             onChange={(e) =>
                                 setPage(Number(e.target.value) || 1)
                             }
-                            className="w-20 rounded-lg border border-slate-300 px-2 py-1"
+                            className="min-h-10 w-20 rounded-lg border border-slate-300 px-2.5 py-1.5"
                         />
                         <button
                             type="button"
                             disabled={loadingPreview}
                             onClick={() => file && renderPdf(file, page)}
-                            className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            className="min-h-10 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                         >
                             {loadingPreview ? 'Memuat...' : 'Muat Halaman'}
                         </button>
@@ -461,12 +462,12 @@ export function OcrExtractor({
                             </div>
                         )}
 
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
                                 onClick={extract}
                                 disabled={loading}
-                                className="rounded-xl bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                                className="min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50 sm:min-h-10"
                             >
                                 {loading ? 'Memproses OCR...' : 'Ekstrak'}
                             </button>
@@ -474,7 +475,7 @@ export function OcrExtractor({
                                 <button
                                     type="button"
                                     onClick={() => setRects([])}
-                                    className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                                    className="min-h-11 rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-600 sm:min-h-10"
                                 >
                                     Hapus Semua Fokus
                                 </button>

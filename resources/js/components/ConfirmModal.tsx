@@ -59,7 +59,7 @@ export function ConfirmModal({
             }}
         >
             <div
-                className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+                className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-start gap-4">
@@ -98,12 +98,12 @@ export function ConfirmModal({
                     </div>
                 </div>
 
-                <div className="mt-6 flex justify-end gap-2">
+                <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <button
                         type="button"
                         disabled={processing}
                         onClick={onClose}
-                        className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:min-h-10 sm:w-auto"
                     >
                         Batal
                     </button>
@@ -112,7 +112,7 @@ export function ConfirmModal({
                         disabled={processing}
                         onClick={onConfirm}
                         className={cn(
-                            'rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-xs disabled:opacity-60',
+                            'min-h-11 w-full rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-xs disabled:opacity-60 sm:min-h-10 sm:w-auto',
                             tone === 'danger'
                                 ? 'bg-rose-600 hover:bg-rose-700'
                                 : 'bg-blue-700 hover:bg-blue-800',

@@ -89,13 +89,13 @@ export default function AdminRoles({
                             key={role.id}
                             type="button"
                             onClick={() => selectRole(role)}
-                            className={`w-full rounded-2xl border p-4 text-left transition ${
+                            className={`min-h-11 w-full rounded-2xl border p-4 text-left transition ${
                                 selectedRole?.id === role.id
                                     ? 'border-blue-600 bg-blue-50/70 shadow-xs'
                                     : 'border-slate-200 bg-white hover:bg-slate-50'
                             }`}
                         >
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="font-semibold text-slate-900">
                                     {role.name}
                                 </span>
@@ -113,7 +113,7 @@ export default function AdminRoles({
                 {selectedRole && (
                     <ConfirmForm
                         onConfirm={submit}
-                        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2"
+                        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-2"
                     >
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                             <div>
@@ -127,7 +127,7 @@ export default function AdminRoles({
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                                className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:min-h-10 sm:w-auto"
                             >
                                 {form.processing
                                     ? 'Menyimpan...'
@@ -145,15 +145,15 @@ export default function AdminRoles({
                                         <p className="mb-2 text-xs font-bold tracking-wider text-slate-600 uppercase">
                                             {moduleName.replace('_', ' ')}
                                         </p>
-                                        <div className="space-y-1.5">
+                                        <div className="space-y-1">
                                             {perms.map((perm) => (
                                                 <label
                                                     key={perm.id}
-                                                    className="flex items-start gap-2 text-xs text-slate-700"
+                                                    className="flex min-h-10 items-center gap-2.5 rounded-lg px-1.5 py-1 text-xs text-slate-700 hover:bg-slate-50 sm:min-h-8"
                                                 >
                                                     <input
                                                         type="checkbox"
-                                                        className="mt-0.5"
+                                                        className="h-4 w-4 shrink-0"
                                                         checked={form.data.permission_ids.includes(
                                                             perm.id,
                                                         )}

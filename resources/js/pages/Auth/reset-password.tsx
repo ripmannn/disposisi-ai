@@ -22,24 +22,28 @@ export default function ResetPassword({
     return (
         <>
             <Head title="Atur Ulang Kata Sandi - ARSIFY AI" />
-            <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6">
-                <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex min-h-dvh flex-col justify-center bg-slate-50 px-4 py-8 sm:px-6 sm:py-12">
+                <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
                     <h1 className="text-xl font-bold text-slate-900">
                         Atur Ulang Kata Sandi
                     </h1>
                     <form onSubmit={submit} className="mt-5 space-y-4">
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700">
+                            <label
+                                htmlFor="reset-email"
+                                className="mb-1 block text-sm font-medium text-slate-700"
+                            >
                                 Email
                             </label>
                             <input
+                                id="reset-email"
                                 type="email"
                                 required
                                 value={data.email}
                                 onChange={(e) =>
                                     setData('email', e.target.value)
                                 }
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                                className="min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                             />
                             {errors.email && (
                                 <p className="mt-1 text-xs text-rose-600">
@@ -48,17 +52,21 @@ export default function ResetPassword({
                             )}
                         </div>
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700">
+                            <label
+                                htmlFor="reset-password"
+                                className="mb-1 block text-sm font-medium text-slate-700"
+                            >
                                 Kata Sandi Baru
                             </label>
                             <input
+                                id="reset-password"
                                 type="password"
                                 required
                                 value={data.password}
                                 onChange={(e) =>
                                     setData('password', e.target.value)
                                 }
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                                className="min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                             />
                             {errors.password && (
                                 <p className="mt-1 text-xs text-rose-600">
@@ -67,10 +75,14 @@ export default function ResetPassword({
                             )}
                         </div>
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700">
+                            <label
+                                htmlFor="reset-password-confirm"
+                                className="mb-1 block text-sm font-medium text-slate-700"
+                            >
                                 Konfirmasi Kata Sandi
                             </label>
                             <input
+                                id="reset-password-confirm"
                                 type="password"
                                 required
                                 value={data.password_confirmation}
@@ -80,13 +92,13 @@ export default function ResetPassword({
                                         e.target.value,
                                     )
                                 }
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                                className="min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                             />
                         </div>
                         <button
                             type="submit"
                             disabled={processing}
-                            className="w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                            className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
                         >
                             {processing ? 'Menyimpan...' : 'Simpan Kata Sandi'}
                         </button>
@@ -95,7 +107,7 @@ export default function ResetPassword({
                     <div className="mt-4 text-center">
                         <Link
                             href="/login"
-                            className="text-sm font-medium text-blue-700 hover:underline"
+                            className="inline-flex min-h-11 items-center text-sm font-medium text-blue-700 hover:underline"
                         >
                             Kembali ke halaman login
                         </Link>

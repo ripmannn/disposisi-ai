@@ -90,7 +90,7 @@ export default function Employees({
                         }
                     }}
                     placeholder="Cari nama, email, NIP, jabatan, atau unit..."
-                    className="w-full max-w-md rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm sm:min-h-10 sm:max-w-md"
                 />
                 <button
                     type="button"
@@ -101,7 +101,7 @@ export default function Employees({
                             { preserveState: true },
                         )
                     }
-                    className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                    className="min-h-11 shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 sm:min-h-10"
                 >
                     Cari
                 </button>
@@ -109,7 +109,7 @@ export default function Employees({
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={editing ? 'lg:col-span-2' : 'lg:col-span-3'}>
-                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
                         <div className="overflow-x-auto">
                             <table className="min-w-full divide-y divide-slate-200 text-sm">
                                 <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
@@ -234,6 +234,104 @@ export default function Employees({
                             to={employees.to}
                             total={employees.total}
                         />
+                    </div>
+
+                    <div className="space-y-3 md:hidden">
+                        {employees.data.map((emp) => {
+                            const targetIsSuperAdmin = emp.roles.some(
+                                (r) => r.slug === 'super_admin',
+                            );
+                            const canEditRow =
+                                canManage &&
+                                (isSuperAdmin || !targetIsSuperAdmin);
+
+                            return (
+                                <div
+                                    key={`card-${emp.id}`}
+                                    className={`rounded-2xl border bg-white p-4 shadow-xs ${
+                                        editing?.id === emp.id
+                                            ? 'border-blue-400 bg-blue-50/30'
+                                            : 'border-slate-200'
+                                    }`}
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-semibold text-slate-900">
+                                                {emp.name}
+                                            </p>
+                                            <p className="truncate text-xs text-slate-500">
+                                                {emp.email}
+                                            </p>
+                                        </div>
+                                        <Badge
+                                            variant={
+                                                emp.is_active
+                                                    ? 'emerald'
+                                                    : 'rose'
+                                            }
+                                        >
+                                            {emp.is_active
+                                                ? 'Aktif'
+                                                : 'Nonaktif'}
+                                        </Badge>
+                                    </div>
+                                    <dl className="mt-2.5 space-y-1 text-xs">
+                                        <div className="flex gap-2">
+                                            <dt className="w-16 shrink-0 text-slate-400">
+                                                NIP
+                                            </dt>
+                                            <dd className="font-mono text-slate-700">
+                                                {emp.employee_id ?? '-'}
+                                            </dd>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <dt className="w-16 shrink-0 text-slate-400">
+                                                Jabatan
+                                            </dt>
+                                            <dd className="text-slate-700">
+                                                {emp.position ?? '-'}
+                                                {emp.unit
+                                                    ? ` · ${emp.unit}`
+                                                    : ''}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex flex-wrap gap-1">
+                                            {emp.roles.map((r) => (
+                                                <Badge
+                                                    key={r.id}
+                                                    variant="blue"
+                                                >
+                                                    {r.name}
+                                                </Badge>
+                                            ))}
+                                        </div>
+                                        {canEditRow && (
+                                            <button
+                                                type="button"
+                                                onClick={() => startEdit(emp)}
+                                                aria-label={`Ubah ${emp.name}`}
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                            >
+                                                <Pencil
+                                                    className="h-4 w-4"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                            <Pagination
+                                links={employees.links}
+                                from={employees.from}
+                                to={employees.to}
+                                total={employees.total}
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -373,9 +471,10 @@ export default function Employees({
                             )}
                         </div>
 
-                        <label className="flex items-center gap-2 text-sm text-slate-700">
+                        <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
                             <input
                                 type="checkbox"
+                                className="h-4 w-4"
                                 checked={form.data.is_active}
                                 onChange={(e) =>
                                     form.setData('is_active', e.target.checked)
@@ -393,7 +492,7 @@ export default function Employees({
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                                className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:min-h-10"
                             >
                                 {form.processing
                                     ? 'Menyimpan...'
@@ -402,7 +501,7 @@ export default function Employees({
                             <button
                                 type="button"
                                 onClick={cancelEdit}
-                                className="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                                className="min-h-11 rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 sm:min-h-10"
                             >
                                 Batal
                             </button>

@@ -3,7 +3,10 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { toast } from '@/lib/toast';
-import { DispositionSheetPreview } from '@/components/DispositionSheetPreview';
+import {
+    DispositionSheetPreview,
+    SheetPreviewFrame,
+} from '@/components/DispositionSheetPreview';
 import {
     DispositionStageBadge,
     DispositionStatusBadge,
@@ -141,7 +144,7 @@ export default function DispositionsShow({
                     {canEdit && (
                         <Link
                             href={`/dispositions/${disposition.id}/edit`}
-                            className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                            className="inline-flex min-h-11 items-center rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 sm:min-h-9"
                         >
                             Ubah Disposisi
                         </Link>
@@ -152,7 +155,7 @@ export default function DispositionsShow({
                                 type="button"
                                 onClick={generateDocx}
                                 disabled={generateHttp.processing}
-                                className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+                                className="inline-flex min-h-11 items-center rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 sm:min-h-9"
                             >
                                 {generateHttp.processing
                                     ? 'Membuat DOCX...'
@@ -160,7 +163,7 @@ export default function DispositionsShow({
                             </button>
                             <a
                                 href={`/api/dispositions/${disposition.id}/download`}
-                                className="rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                                className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:min-h-9"
                             >
                                 Unduh DOCX
                             </a>
@@ -169,7 +172,7 @@ export default function DispositionsShow({
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9"
                     >
                         Cetak Lembar Disposisi
                     </button>
@@ -181,29 +184,54 @@ export default function DispositionsShow({
             />
 
             <div className="grid gap-6 xl:grid-cols-4 print:block">
-                <div className="xl:col-span-3 print:w-full">
-                    <DispositionSheetPreview
-                        header={templateHeader}
-                        letter={letter ?? null}
-                        actions={dispositionActions}
-                        selectedActions={disposition.actions ?? []}
-                        roster={forwardRoster}
-                        instruction={disposition.instruction}
-                        notes={disposition.notes}
-                        attachment={
-                            disposition.attachment_info ??
-                            letter?.file_name ??
-                            null
-                        }
-                        dueDate={disposition.due_date}
-                        creatorName={disposition.creator?.name ?? null}
-                    />
+                <div className="order-2 min-w-0 xl:order-1 xl:col-span-3 print:w-full">
+                    <div className="print:hidden">
+                        <SheetPreviewFrame
+                            title="Lembar Disposisi"
+                            defaultZoom={1}
+                        >
+                            <DispositionSheetPreview
+                                header={templateHeader}
+                                letter={letter ?? null}
+                                actions={dispositionActions}
+                                selectedActions={disposition.actions ?? []}
+                                roster={forwardRoster}
+                                instruction={disposition.instruction}
+                                notes={disposition.notes}
+                                attachment={
+                                    disposition.attachment_info ??
+                                    letter?.file_name ??
+                                    null
+                                }
+                                dueDate={disposition.due_date}
+                                creatorName={disposition.creator?.name ?? null}
+                            />
+                        </SheetPreviewFrame>
+                    </div>
+                    <div className="hidden print:block">
+                        <DispositionSheetPreview
+                            header={templateHeader}
+                            letter={letter ?? null}
+                            actions={dispositionActions}
+                            selectedActions={disposition.actions ?? []}
+                            roster={forwardRoster}
+                            instruction={disposition.instruction}
+                            notes={disposition.notes}
+                            attachment={
+                                disposition.attachment_info ??
+                                letter?.file_name ??
+                                null
+                            }
+                            dueDate={disposition.due_date}
+                            creatorName={disposition.creator?.name ?? null}
+                        />
+                    </div>
                 </div>
 
                 {/* Screen-only Tindak Lanjut & Status Sidebar (hidden on print) */}
-                <div className="space-y-4 print:hidden">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <div className="mb-3 flex items-center justify-between">
+                <div className="order-1 min-w-0 space-y-4 xl:order-2 print:hidden">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900">
                                 Status Disposisi
                             </h3>
@@ -211,10 +239,10 @@ export default function DispositionsShow({
                                 status={disposition.status}
                             />
                         </div>
-                        <p className="font-mono text-xs text-slate-500">
+                        <p className="font-mono text-xs break-all text-slate-500">
                             {disposition.disposition_number}
                         </p>
-                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                             <span className="text-xs font-medium text-slate-500">
                                 Tahap
                             </span>
@@ -222,7 +250,7 @@ export default function DispositionsShow({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
                         <h3 className="mb-3 text-sm font-semibold text-slate-900">
                             Penerima & Tindak Lanjut
                         </h3>
@@ -237,8 +265,8 @@ export default function DispositionsShow({
                                     key={rec.id}
                                     className="rounded-xl border border-slate-200 p-3"
                                 >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <p className="text-xs font-semibold text-slate-900">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="min-w-0 text-xs font-semibold break-words text-slate-900">
                                             {rec.user?.name}
                                         </p>
                                         <DispositionStatusBadge
@@ -246,7 +274,7 @@ export default function DispositionsShow({
                                         />
                                     </div>
                                     {rec.response_notes && (
-                                        <p className="mt-1.5 text-xs text-slate-600">
+                                        <p className="mt-1.5 text-xs break-words text-slate-600">
                                             {rec.response_notes}
                                         </p>
                                     )}
@@ -256,7 +284,7 @@ export default function DispositionsShow({
                     </div>
 
                     {hasActions && (
-                        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
                             <h3 className="text-sm font-semibold text-slate-900">
                                 Tindak Lanjut
                             </h3>
@@ -266,7 +294,7 @@ export default function DispositionsShow({
                                     type="button"
                                     onClick={() => transition('ajukan')}
                                     disabled={busy}
-                                    className="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                                    className="min-h-11 w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
                                 >
                                     Ajukan ke Kepala Biro
                                 </button>
@@ -277,7 +305,7 @@ export default function DispositionsShow({
                                     type="button"
                                     onClick={() => transition('teruskan')}
                                     disabled={busy}
-                                    className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                    className="min-h-11 w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                                 >
                                     Teruskan ke Ketua Tim
                                 </button>
@@ -288,7 +316,7 @@ export default function DispositionsShow({
                                     type="button"
                                     onClick={() => transition('acc_chief')}
                                     disabled={busy}
-                                    className="w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                                    className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
                                 >
                                     ACC sebagai Kepala Biro
                                 </button>
@@ -309,7 +337,7 @@ export default function DispositionsShow({
                                         type="button"
                                         onClick={() => transition('terima')}
                                         disabled={busy}
-                                        className="w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                        className="min-h-11 w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                                     >
                                         Terima (ACC Ketua Tim)
                                     </button>
@@ -321,7 +349,7 @@ export default function DispositionsShow({
                                     type="button"
                                     onClick={() => transition('batal')}
                                     disabled={busy}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                                 >
                                     Batal (kembali menunggu ACC)
                                 </button>

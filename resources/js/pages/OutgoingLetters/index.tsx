@@ -69,11 +69,11 @@ export default function OutgoingLettersIndex({
             title="Surat Keluar"
             subtitle="Penomoran surat otomatis berbasis klasifikasi arsip dan pengarsipan surat keluar"
             actions={
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     {canExport && (
                         <a
                             href="/api/outgoing-letters/export"
-                            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9"
                         >
                             Ekspor Excel
                         </a>
@@ -81,7 +81,7 @@ export default function OutgoingLettersIndex({
                     {canCreate && (
                         <Link
                             href="/outgoing-letters/create"
-                            className="rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:text-sm"
+                            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:min-h-9 sm:flex-none sm:text-sm"
                         >
                             + Ambil Nomor Baru
                         </Link>
@@ -98,7 +98,7 @@ export default function OutgoingLettersIndex({
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
                     placeholder="Cari nomor surat, tujuan, perihal..."
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:min-h-10"
                 />
                 <SelectMenu
                     value={manuscriptTypeId}
@@ -129,13 +129,13 @@ export default function OutgoingLettersIndex({
                 <button
                     type="button"
                     onClick={applyFilters}
-                    className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                    className="min-h-11 w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10"
                 >
                     Filter
                 </button>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 text-sm">
                         <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
@@ -246,12 +246,99 @@ export default function OutgoingLettersIndex({
                 />
             </div>
 
+            <div className="space-y-3 md:hidden">
+                {letters.data.length === 0 ? (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
+                        Belum ada data surat keluar.
+                    </div>
+                ) : (
+                    letters.data.map((letter) => (
+                        <div
+                            key={`card-${letter.id}`}
+                            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-mono text-xs font-semibold text-blue-800">
+                                    {letter.letter_number}
+                                </span>
+                                <span className="text-xs text-slate-500">
+                                    {letter.letter_date}
+                                </span>
+                            </div>
+                            <p className="mt-2 text-sm font-semibold text-slate-900">
+                                {letter.recipient}
+                            </p>
+                            <p className="mt-0.5 text-xs text-slate-600">
+                                {letter.subject}
+                            </p>
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                <Badge variant="blue">
+                                    {letter.manuscript_type?.name}
+                                </Badge>
+                                <Badge variant="slate">
+                                    {letter.classification?.code}
+                                </Badge>
+                            </div>
+                            <div className="mt-3 flex items-center justify-end gap-2">
+                                <Link
+                                    href={`/outgoing-letters/${letter.id}`}
+                                    title="Detail"
+                                    aria-label="Detail"
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                                >
+                                    <Eye
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                                {canEdit && (
+                                    <Link
+                                        href={`/outgoing-letters/${letter.id}/edit`}
+                                        title="Ubah"
+                                        aria-label="Ubah"
+                                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                    >
+                                        <Pencil
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                )}
+                                {canDelete && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setDeleteTarget(letter)}
+                                        title="Hapus"
+                                        aria-label="Hapus"
+                                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                    >
+                                        <Trash
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    ))
+                )}
+
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <Pagination
+                        links={letters.links}
+                        from={letters.from}
+                        to={letters.to}
+                        total={letters.total}
+                    />
+                </div>
+            </div>
+
             <ConfirmDeleteModal
                 open={deleteTarget !== null}
                 title="Hapus Surat Keluar"
                 itemName={
                     deleteTarget
-                        ? `${deleteTarget.letter_number} — ${deleteTarget.subject}`
+                        ? `${deleteTarget.letter_number} - ${deleteTarget.subject}`
                         : null
                 }
                 description="Surat keluar yang dihapus akan dipindahkan ke arsip terhapus (soft delete)."

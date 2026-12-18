@@ -117,9 +117,9 @@ export default function DashboardIndex({
                 showTanyaAi ? (
                     <Link
                         href="/ai-assistant"
-                        className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-800 sm:text-sm"
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-800 sm:min-h-10 sm:w-auto sm:text-sm"
                     >
-                        <IconSparkles className="h-4 w-4" />
+                        <IconSparkles className="h-4 w-4" aria-hidden="true" />
                         <span>Tanya AI</span>
                     </Link>
                 ) : undefined
@@ -127,17 +127,17 @@ export default function DashboardIndex({
         >
             <Head title="Dashboard" />
 
-            <div className="space-y-6">
-                <section className="relative overflow-hidden rounded-2xl bg-[#153E7E] p-6 text-white shadow-sm">
+            <div className="space-y-4 sm:space-y-6">
+                <section className="relative overflow-hidden rounded-2xl bg-[#153E7E] p-4 text-white shadow-sm sm:p-6">
                     <p className="text-xs font-medium tracking-wider text-blue-200 uppercase">
                         Portal Kesekretariatan Sestama
                     </p>
-                    <h2 className="mt-1 text-xl font-bold sm:text-2xl">
+                    <h2 className="mt-1 text-lg font-bold sm:text-2xl">
                         Selamat datang, {auth.user?.name}
                     </h2>
                 </section>
 
-                <section className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
+                <section className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] sm:gap-4">
                     {visibility.letter_stats &&
                         kpis.draft_incoming_count > 0 && (
                             <KpiCard
@@ -229,14 +229,14 @@ export default function DashboardIndex({
                 </section>
 
                 {disposition_scope === 'all' ? (
-                    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <div className="mb-3 flex items-center justify-between">
+                    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-base font-semibold text-slate-900">
                                 Semua Disposisi
                             </h3>
                             <Link
                                 href="/dispositions"
-                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
                             >
                                 Lihat Semua
                             </Link>
@@ -251,9 +251,9 @@ export default function DashboardIndex({
                                     <Link
                                         key={disp.id}
                                         href={`/dispositions/${disp.id}`}
-                                        className="flex items-center justify-between gap-3 py-3 transition hover:bg-slate-50"
+                                        className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
                                     >
-                                        <div className="min-w-0">
+                                        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                                             <p className="truncate text-sm font-medium text-slate-900">
                                                 {disp.subject ??
                                                     disp.disposition_number}
@@ -266,23 +266,25 @@ export default function DashboardIndex({
                                                     : 'belum diteruskan'}
                                             </p>
                                         </div>
-                                        <DispositionStageBadge
-                                            stage={disp.stage}
-                                        />
+                                        <div className="shrink-0">
+                                            <DispositionStageBadge
+                                                stage={disp.stage}
+                                            />
+                                        </div>
                                     </Link>
                                 ))}
                             </div>
                         )}
                     </section>
                 ) : disposition_scope === 'team' ? (
-                    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <div className="mb-3 flex items-center justify-between">
+                    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-base font-semibold text-slate-900">
                                 Progres Disposisi per Tim
                             </h3>
                             <Link
                                 href="/dispositions"
-                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
                             >
                                 Lihat Semua
                             </Link>
@@ -296,12 +298,12 @@ export default function DashboardIndex({
                                 {team_progress.map((team) => (
                                     <div
                                         key={team.division}
-                                        className="flex items-center justify-between gap-3 py-2.5"
+                                        className="flex flex-col items-start justify-between gap-2 py-3 sm:flex-row sm:items-center sm:gap-3"
                                     >
-                                        <p className="min-w-0 truncate text-sm font-medium text-slate-800">
+                                        <p className="w-full min-w-0 truncate text-sm font-medium text-slate-800 sm:w-auto sm:flex-1">
                                             {team.division}
                                         </p>
-                                        <div className="flex shrink-0 items-center gap-2 text-xs">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
                                             <Badge variant="blue">
                                                 {team.awaiting_team} menunggu
                                                 ACC
@@ -316,14 +318,14 @@ export default function DashboardIndex({
                         )}
                     </section>
                 ) : (
-                    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                        <div className="mb-3 flex items-center justify-between">
+                    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-base font-semibold text-slate-900">
                                 Tugas Saya (Disposisi)
                             </h3>
                             <Link
                                 href="/dispositions"
-                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
                             >
                                 Lihat Semua
                             </Link>
@@ -338,9 +340,9 @@ export default function DashboardIndex({
                                     <Link
                                         key={task.id}
                                         href={`/dispositions/${task.id}`}
-                                        className="flex items-center justify-between gap-3 py-3 transition hover:bg-slate-50"
+                                        className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
                                     >
-                                        <div className="min-w-0">
+                                        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                                             <p className="truncate text-sm font-medium text-slate-900">
                                                 {task.subject ??
                                                     task.disposition_number}
@@ -351,9 +353,11 @@ export default function DashboardIndex({
                                                 {task.creator ?? '-'}
                                             </p>
                                         </div>
-                                        <DispositionStageBadge
-                                            stage={task.stage}
-                                        />
+                                        <div className="shrink-0">
+                                            <DispositionStageBadge
+                                                stage={task.stage}
+                                            />
+                                        </div>
                                     </Link>
                                 ))}
                             </div>
@@ -363,14 +367,14 @@ export default function DashboardIndex({
 
                 {visibility.letter_stats && (
                     <section>
-                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                            <div className="mb-3 flex items-center justify-between">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <h3 className="text-base font-semibold text-slate-900">
                                     Surat Masuk Terbaru
                                 </h3>
                                 <Link
                                     href="/incoming-letters"
-                                    className="text-xs font-semibold text-blue-700 hover:underline"
+                                    className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
                                 >
                                     Lihat Semua
                                 </Link>
@@ -385,9 +389,9 @@ export default function DashboardIndex({
                                         <Link
                                             key={letter.id}
                                             href={`/incoming-letters/${letter.id}`}
-                                            className="flex items-start justify-between gap-3 py-3 transition hover:bg-slate-50"
+                                            className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
                                         >
-                                            <div className="min-w-0">
+                                            <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                                                 <p className="truncate text-sm font-medium text-slate-900">
                                                     {letter.subject ??
                                                         '(Tanpa Perihal)'}
@@ -397,9 +401,11 @@ export default function DashboardIndex({
                                                     {letter.sender}
                                                 </p>
                                             </div>
-                                            <UrgencyBadge
-                                                urgency={letter.urgency}
-                                            />
+                                            <div className="shrink-0">
+                                                <UrgencyBadge
+                                                    urgency={letter.urgency}
+                                                />
+                                            </div>
                                         </Link>
                                     ))}
                                 </div>
@@ -410,8 +416,8 @@ export default function DashboardIndex({
 
                 {visibility.letter_stats && (
                     <section>
-                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                            <div className="mb-4 flex items-center justify-between">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
                                     <h3 className="text-base font-semibold text-slate-900">
                                         Tren Surat Masuk vs Surat Keluar (6
@@ -422,7 +428,7 @@ export default function DashboardIndex({
                                         final
                                     </p>
                                 </div>
-                                <div className="flex items-center gap-4 text-xs">
+                                <div className="flex flex-wrap items-center gap-4 text-xs">
                                     <span className="flex items-center gap-1.5 text-slate-600">
                                         <span className="h-2.5 w-2.5 rounded-xs bg-blue-600" />
                                         Surat Masuk
@@ -548,7 +554,7 @@ export default function DashboardIndex({
                                                     />
                                                 </div>
                                             </div>
-                                            <span className="text-[11px] font-medium text-slate-600">
+                                            <span className="text-center text-[11px] font-medium text-slate-600">
                                                 {point.label}
                                             </span>
                                         </div>
@@ -604,7 +610,10 @@ function KpiCard({
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
             {href && (
                 <div className="mt-2 flex justify-end">
-                    <ArrowUpRight className="h-4 w-4 text-emerald-500 drop-shadow-[0_0_5px_rgba(16,185,129,0.9)] transition group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_9px_rgba(16,185,129,1)]" />
+                    <ArrowUpRight
+                        className="h-4 w-4 text-blue-700 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        aria-hidden="true"
+                    />
                 </div>
             )}
         </>
@@ -614,7 +623,7 @@ function KpiCard({
         return (
             <Link
                 href={href}
-                className="group block rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/40"
+                className="group block rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/40 sm:p-5"
             >
                 {body}
             </Link>
@@ -622,7 +631,7 @@ function KpiCard({
     }
 
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
             {body}
         </div>
     );

@@ -23,6 +23,7 @@ export default function AiAssistantIndex({
         useState<AiConversationItem[]>(initialConversations);
     const [activeConversation, setActiveConversation] =
         useState<AiConversationItem | null>(initialConversations[0] ?? null);
+    const [showHistory, setShowHistory] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<AiConversationItem | null>(
         null,
     );
@@ -38,11 +39,13 @@ export default function AiAssistantIndex({
 
     function startNewConversation() {
         setActiveConversation(null);
+        setShowHistory(false);
         chatHttp.setData('conversation_id', null);
     }
 
     function selectConversation(conv: AiConversationItem) {
         setActiveConversation(conv);
+        setShowHistory(false);
         chatHttp.setData('conversation_id', conv.id);
     }
 
@@ -116,62 +119,83 @@ export default function AiAssistantIndex({
         >
             <Head title="Tanya AI" />
 
-            <div
-                className="grid gap-4 lg:grid-cols-4"
-                style={{ minHeight: '620px' }}
-            >
+            <div className="grid min-h-[70dvh] gap-4 lg:min-h-[620px] lg:grid-cols-4">
                 <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-                    <button
-                        type="button"
-                        onClick={startNewConversation}
-                        className="mb-3 w-full rounded-xl bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                    <div className="flex items-center gap-2 lg:block">
+                        <button
+                            type="button"
+                            onClick={startNewConversation}
+                            className="min-h-11 flex-1 rounded-xl bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 lg:mb-3 lg:w-full"
+                        >
+                            + Percakapan Baru
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowHistory((v) => !v)}
+                            aria-expanded={showHistory}
+                            className="min-h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 lg:hidden"
+                        >
+                            Riwayat ({conversations.length})
+                        </button>
+                    </div>
+                    <div
+                        className={`${
+                            showHistory ? 'mt-3 flex' : 'hidden'
+                        } flex-1 flex-col lg:mt-0 lg:flex`}
                     >
-                        + Percakapan Baru
-                    </button>
-                    <p className="mb-2 px-1 text-[11px] font-semibold text-slate-500 uppercase">
-                        Riwayat Pencarian
-                    </p>
-                    <div className="flex-1 space-y-1.5 overflow-y-auto">
-                        {conversations.length === 0 ? (
-                            <p className="px-2 py-4 text-center text-xs text-slate-400">
-                                Belum ada riwayat.
-                            </p>
-                        ) : (
-                            conversations.map((conv) => (
-                                <div
-                                    key={conv.id}
-                                    className={`group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
-                                        activeConversation?.id === conv.id
-                                            ? 'bg-blue-50 font-semibold text-blue-800'
-                                            : 'text-slate-700 hover:bg-slate-50'
-                                    }`}
-                                >
-                                    <button
-                                        type="button"
-                                        onClick={() => selectConversation(conv)}
-                                        className="min-w-0 flex-1 truncate text-left"
+                        <p className="mb-2 px-1 text-[11px] font-semibold text-slate-500 uppercase">
+                            Riwayat Pencarian
+                        </p>
+                        <div className="max-h-60 flex-1 space-y-1.5 overflow-y-auto lg:max-h-none">
+                            {conversations.length === 0 ? (
+                                <p className="px-2 py-4 text-center text-xs text-slate-400">
+                                    Belum ada riwayat.
+                                </p>
+                            ) : (
+                                conversations.map((conv) => (
+                                    <div
+                                        key={conv.id}
+                                        className={`group flex items-center justify-between gap-1 rounded-xl px-2 py-1 text-xs transition ${
+                                            activeConversation?.id === conv.id
+                                                ? 'bg-blue-50 font-semibold text-blue-800'
+                                                : 'text-slate-700 hover:bg-slate-50'
+                                        }`}
                                     >
-                                        {conv.title}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setDeleteTarget(conv)}
-                                        className="ml-2 hidden text-[10px] text-rose-600 group-hover:inline"
-                                    >
-                                        Hapus
-                                    </button>
-                                </div>
-                            ))
-                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                selectConversation(conv)
+                                            }
+                                            className="min-h-10 min-w-0 flex-1 truncate px-1 text-left"
+                                        >
+                                            {conv.title}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setDeleteTarget(conv)
+                                            }
+                                            aria-label={`Hapus ${conv.title}`}
+                                            className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50 focus:opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
+                                ))
+                            )}
+                        </div>
                     </div>
                 </div>
 
-                <div className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-3">
-                    <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                <div className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-3">
+                    <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
                         {messages.length === 0 ? (
-                            <div className="flex h-full flex-col items-center justify-center py-10 text-center">
+                            <div className="flex h-full flex-col items-center justify-center py-8 text-center sm:py-10">
                                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
-                                    <IconSparkles className="h-6 w-6" />
+                                    <IconSparkles
+                                        className="h-6 w-6"
+                                        aria-hidden="true"
+                                    />
                                 </div>
                                 <h2 className="text-base font-bold text-slate-900">
                                     Asisten Pencarian Arsip ARSIFY AI
@@ -188,7 +212,7 @@ export default function AiAssistantIndex({
                                             key={prompt}
                                             type="button"
                                             onClick={() => sendQuestion(prompt)}
-                                            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+                                            className="min-h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 sm:text-center"
                                         >
                                             {prompt}
                                         </button>
@@ -202,7 +226,7 @@ export default function AiAssistantIndex({
                                     className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                                 >
                                     <div
-                                        className={`max-w-2xl rounded-2xl px-4 py-3 text-sm whitespace-pre-line ${
+                                        className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm break-words whitespace-pre-line sm:max-w-2xl ${
                                             msg.role === 'user'
                                                 ? 'bg-blue-700 text-white'
                                                 : 'border border-slate-200 bg-slate-50 text-slate-800'
@@ -214,13 +238,13 @@ export default function AiAssistantIndex({
                                     {msg.role === 'assistant' &&
                                         msg.references &&
                                         msg.references.length > 0 && (
-                                            <div className="mt-2 grid max-w-2xl gap-2 sm:grid-cols-2">
+                                            <div className="mt-2 grid w-full max-w-2xl gap-2 sm:grid-cols-2">
                                                 {msg.references.map(
                                                     (ref, idx) => (
                                                         <Link
                                                             key={`${ref.document_type}-${ref.document_id}`}
                                                             href={ref.url}
-                                                            className="rounded-xl border border-blue-200 bg-white p-2.5 text-xs transition hover:bg-blue-50"
+                                                            className="min-h-11 rounded-xl border border-blue-200 bg-white p-2.5 text-xs transition hover:bg-blue-50"
                                                         >
                                                             <span className="font-semibold text-blue-700">
                                                                 [{idx + 1}]{' '}
@@ -244,16 +268,17 @@ export default function AiAssistantIndex({
                             e.preventDefault();
                             sendQuestion();
                         }}
-                        className="flex gap-2 border-t border-slate-200 p-4"
+                        className="flex flex-col gap-2 border-t border-slate-200 p-3 sm:flex-row sm:p-4"
                     >
                         <input
                             type="text"
+                            aria-label="Pertanyaan pencarian arsip"
                             value={chatHttp.data.question}
                             onChange={(e) =>
                                 chatHttp.setData('question', e.target.value)
                             }
                             placeholder="Ketik pertanyaan pencarian arsip Anda..."
-                            className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                            className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
                         />
                         <button
                             type="submit"
@@ -261,7 +286,7 @@ export default function AiAssistantIndex({
                                 chatHttp.processing ||
                                 !chatHttp.data.question.trim()
                             }
-                            className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                            className="min-h-11 w-full rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 sm:w-auto"
                         >
                             {chatHttp.processing ? 'Mencari...' : 'Kirim'}
                         </button>

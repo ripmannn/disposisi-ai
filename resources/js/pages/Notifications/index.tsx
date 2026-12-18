@@ -41,7 +41,7 @@ export default function Notifications({
                     type="button"
                     onClick={markAllAsRead}
                     disabled={unreadCount === 0}
-                    className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+                    className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:min-h-9 sm:w-auto"
                 >
                     Tandai semua dibaca
                 </button>
@@ -61,33 +61,35 @@ export default function Notifications({
                                 key={item.id}
                                 className={
                                     item.read_at
-                                        ? 'flex items-start gap-3 px-4 py-4'
-                                        : 'flex items-start gap-3 bg-blue-50/40 px-4 py-4'
+                                        ? 'flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start'
+                                        : 'flex flex-col gap-3 bg-blue-50/40 px-4 py-4 sm:flex-row sm:items-start'
                                 }
                             >
-                                <span
-                                    className={
-                                        item.read_at
-                                            ? 'mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-300'
-                                            : 'mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600'
-                                    }
-                                />
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-semibold text-slate-900">
-                                        {item.data.title ?? 'Notifikasi'}
-                                    </p>
-                                    <p className="mt-0.5 text-sm text-slate-600">
-                                        {item.data.message}
-                                    </p>
-                                    <p className="mt-1 text-xs text-slate-400">
-                                        {formatDateTime(item.created_at)}
-                                    </p>
+                                <div className="flex min-w-0 flex-1 items-start gap-3">
+                                    <span
+                                        className={
+                                            item.read_at
+                                                ? 'mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-300'
+                                                : 'mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600'
+                                        }
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-sm font-semibold text-slate-900">
+                                            {item.data.title ?? 'Notifikasi'}
+                                        </p>
+                                        <p className="mt-0.5 text-sm break-words text-slate-600">
+                                            {item.data.message}
+                                        </p>
+                                        <p className="mt-1 text-xs text-slate-400">
+                                            {formatDateTime(item.created_at)}
+                                        </p>
+                                    </div>
                                 </div>
-                                <div className="flex shrink-0 flex-col items-end gap-2">
+                                <div className="flex flex-wrap items-center gap-2 pl-5 sm:shrink-0 sm:flex-col sm:items-end sm:pl-0">
                                     {item.data.url && (
                                         <Link
                                             href={item.data.url}
-                                            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                            className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9"
                                         >
                                             Buka
                                         </Link>
@@ -96,7 +98,7 @@ export default function Notifications({
                                         <button
                                             type="button"
                                             onClick={() => markAsRead(item.id)}
-                                            className="text-xs font-medium text-blue-700 hover:underline"
+                                            className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-medium text-blue-700 hover:underline sm:min-h-9"
                                         >
                                             Tandai dibaca
                                         </button>

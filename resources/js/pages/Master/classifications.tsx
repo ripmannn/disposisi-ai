@@ -86,7 +86,7 @@ export default function Classifications({
                                 }
                             }}
                             placeholder="Cari kode atau nama klasifikasi..."
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                            className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm sm:min-h-10"
                         />
                         <button
                             type="button"
@@ -97,100 +97,179 @@ export default function Classifications({
                                     { preserveState: true },
                                 )
                             }
-                            className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                            className="min-h-11 shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 sm:min-h-10"
                         >
                             Cari
                         </button>
                     </div>
 
-                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                        <table className="min-w-full divide-y divide-slate-200 text-sm">
-                            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
-                                <tr>
-                                    <th className="px-4 py-3">Kode</th>
-                                    <th className="px-4 py-3">
-                                        Nama Klasifikasi
-                                    </th>
-                                    <th className="px-4 py-3">Status</th>
-                                    {canManage && (
-                                        <th className="px-4 py-3 text-right">
-                                            Aksi
+                    <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-slate-200 text-sm">
+                                <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                                    <tr>
+                                        <th className="px-4 py-3">Kode</th>
+                                        <th className="px-4 py-3">
+                                            Nama Klasifikasi
                                         </th>
-                                    )}
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {classifications.data.map((item) => (
-                                    <tr
-                                        key={item.id}
-                                        className="hover:bg-slate-50"
-                                    >
-                                        <td className="px-4 py-3 font-mono font-semibold text-blue-800">
-                                            {item.code}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <p className="font-medium text-slate-900">
-                                                {item.name}
-                                            </p>
-                                            {item.description && (
-                                                <p className="text-xs text-slate-500">
-                                                    {item.description}
-                                                </p>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant={
-                                                    item.is_active
-                                                        ? 'emerald'
-                                                        : 'slate'
-                                                }
-                                            >
-                                                {item.is_active
-                                                    ? 'Aktif'
-                                                    : 'Nonaktif'}
-                                            </Badge>
-                                        </td>
+                                        <th className="px-4 py-3">Status</th>
                                         {canManage && (
-                                            <td className="px-4 py-3 text-right">
-                                                <div className="inline-flex items-center gap-1.5">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            startEdit(item)
-                                                        }
-                                                        title="Ubah"
-                                                        aria-label="Ubah"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
-                                                    >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setDeleteTarget(
-                                                                item,
-                                                            )
-                                                        }
-                                                        title="Hapus"
-                                                        aria-label="Hapus"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
-                                                    >
-                                                        <Trash className="h-4 w-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
+                                            <th className="px-4 py-3 text-right">
+                                                Aksi
+                                            </th>
                                         )}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {classifications.data.map((item) => (
+                                        <tr
+                                            key={item.id}
+                                            className="hover:bg-slate-50"
+                                        >
+                                            <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap text-blue-800">
+                                                {item.code}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <p className="font-medium text-slate-900">
+                                                    {item.name}
+                                                </p>
+                                                {item.description && (
+                                                    <p className="text-xs text-slate-500">
+                                                        {item.description}
+                                                    </p>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant={
+                                                        item.is_active
+                                                            ? 'emerald'
+                                                            : 'slate'
+                                                    }
+                                                >
+                                                    {item.is_active
+                                                        ? 'Aktif'
+                                                        : 'Nonaktif'}
+                                                </Badge>
+                                            </td>
+                                            {canManage && (
+                                                <td className="px-4 py-3 text-right whitespace-nowrap">
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                startEdit(item)
+                                                            }
+                                                            title="Ubah"
+                                                            aria-label="Ubah"
+                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                        >
+                                                            <Pencil
+                                                                className="h-4 w-4"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setDeleteTarget(
+                                                                    item,
+                                                                )
+                                                            }
+                                                            title="Hapus"
+                                                            aria-label="Hapus"
+                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                        >
+                                                            <Trash
+                                                                className="h-4 w-4"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                         <Pagination
                             links={classifications.links}
                             from={classifications.from}
                             to={classifications.to}
                             total={classifications.total}
                         />
+                    </div>
+
+                    <div className="space-y-3 md:hidden">
+                        {classifications.data.map((item) => (
+                            <div
+                                key={`card-${item.id}`}
+                                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-mono text-sm font-bold text-blue-800">
+                                        {item.code}
+                                    </span>
+                                    <Badge
+                                        variant={
+                                            item.is_active ? 'emerald' : 'slate'
+                                        }
+                                    >
+                                        {item.is_active ? 'Aktif' : 'Nonaktif'}
+                                    </Badge>
+                                </div>
+                                <p className="mt-1.5 text-sm font-semibold text-slate-900">
+                                    {item.name}
+                                </p>
+                                {item.description && (
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                        {item.description}
+                                    </p>
+                                )}
+                                {canManage && (
+                                    <div className="mt-3 flex items-center justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => startEdit(item)}
+                                            aria-label={`Ubah ${item.code}`}
+                                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                        >
+                                            <Pencil
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setDeleteTarget(item)
+                                            }
+                                            aria-label={`Hapus ${item.code}`}
+                                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                        >
+                                            <Trash
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                        {classifications.data.length === 0 && (
+                            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
+                                Tidak ada data klasifikasi.
+                            </div>
+                        )}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                            <Pagination
+                                links={classifications.links}
+                                from={classifications.from}
+                                to={classifications.to}
+                                total={classifications.total}
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -256,9 +335,10 @@ export default function Classifications({
                                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                             />
                         </div>
-                        <label className="flex items-center gap-2 text-sm text-slate-700">
+                        <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
                             <input
                                 type="checkbox"
+                                className="h-4 w-4"
                                 checked={form.data.is_active}
                                 onChange={(e) =>
                                     form.setData('is_active', e.target.checked)
@@ -270,7 +350,7 @@ export default function Classifications({
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                                className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:min-h-10"
                             >
                                 {editing ? 'Simpan Perubahan' : 'Tambah'}
                             </button>
@@ -278,7 +358,7 @@ export default function Classifications({
                                 <button
                                     type="button"
                                     onClick={cancelEdit}
-                                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700"
+                                    className="min-h-11 rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 sm:min-h-10"
                                 >
                                     Batal
                                 </button>
@@ -293,7 +373,7 @@ export default function Classifications({
                 title="Hapus Klasifikasi Arsip"
                 itemName={
                     deleteTarget
-                        ? `${deleteTarget.code} — ${deleteTarget.name}`
+                        ? `${deleteTarget.code} - ${deleteTarget.name}`
                         : null
                 }
                 description="Klasifikasi ini hanya dapat dihapus jika belum digunakan oleh surat keluar."

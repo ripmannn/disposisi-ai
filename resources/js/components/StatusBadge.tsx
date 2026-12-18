@@ -33,7 +33,7 @@ export function Badge({
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset',
+                'inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-left text-xs leading-snug font-medium ring-1 ring-inset',
                 variantStyles[variant],
                 className,
             )}

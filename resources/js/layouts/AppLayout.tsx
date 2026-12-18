@@ -1,5 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { SelectMenu } from '@/components/SelectMenu';
 import {
@@ -213,6 +215,21 @@ export default function AppLayout({
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
+
+    useEffect(() => {
+        if (!sidebarOpen) {
+            return;
+        }
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setSidebarOpen(false);
+            }
+        }
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [sidebarOpen]);
     const { url, props } = usePage<SharedPageProps>();
     const { auth, flash, notifications } = props;
     const permissions = new Set(auth.permissions ?? []);
@@ -298,43 +315,64 @@ export default function AppLayout({
     const displayRole = impersonation?.role?.name ?? primaryRole;
 
     return (
-        <div className="flex min-h-screen bg-slate-50 text-slate-900 print:block print:bg-white">
+        <div className="flex min-h-dvh bg-slate-50 text-slate-900 print:block print:bg-white">
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-blue-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+            >
+                Langsung ke konten utama
+            </a>
+
             {sidebarOpen && (
                 <div
                     className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden print:hidden"
                     onClick={() => setSidebarOpen(false)}
+                    aria-hidden="true"
                 />
             )}
 
             <aside
+                id="app-sidebar"
+                aria-label="Navigasi utama"
                 className={cn(
-                    'fixed inset-y-0 left-0 z-40 flex w-68 flex-col bg-gradient-to-b from-[#0C244B] via-[#103268] to-[#153E7E] text-white shadow-xl transition-transform duration-200 lg:static lg:translate-x-0 print:hidden',
+                    'fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-gradient-to-b from-[#0C244B] via-[#103268] to-[#153E7E] text-white shadow-xl transition-transform duration-200 lg:static lg:w-68 lg:max-w-none lg:translate-x-0 print:hidden',
                     sidebarOpen ? 'translate-x-0' : '-translate-x-full',
                 )}
             >
-                <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+                <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5 sm:px-5 sm:py-4">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-xs">
                         <img
                             src="/images/logo.png"
                             alt="Logo ARSIFY AI"
+                            width={32}
+                            height={32}
                             className="h-full w-full object-contain"
                         />
                     </div>
-                    <div className="min-w-0">
-                        <p className="text-base font-bold tracking-tight text-white">
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-base font-bold tracking-tight text-white">
                             Badan Pusat Statistik
                         </p>
                         <p className="truncate text-[11px] text-blue-200/80">
                             Biro Sumber Daya Manusia
                         </p>
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setSidebarOpen(false)}
+                        aria-label="Tutup menu navigasi"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-blue-100 transition hover:bg-white/10 hover:text-white lg:hidden"
+                    >
+                        <X className="h-5 w-5" aria-hidden="true" />
+                    </button>
                 </div>
 
                 {user && (
                     <div className="space-y-2 border-b border-white/10 px-3 py-3">
                         <Link
                             href="/profile"
-                            className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-white/10"
+                            onClick={() => setSidebarOpen(false)}
+                            className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-white/10"
                         >
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-xs font-bold text-blue-100 ring-1 ring-white/20">
                                 {user.name.slice(0, 2).toUpperCase()}
@@ -413,14 +451,17 @@ export default function AppLayout({
                                             <Link
                                                 key={item.href}
                                                 href={item.href}
+                                                aria-current={
+                                                    active ? 'page' : undefined
+                                                }
                                                 onClick={() =>
                                                     setSidebarOpen(false)
                                                 }
                                                 className={cn(
-                                                    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                    'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
                                                     active
                                                         ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/20'
-                                                        : 'text-blue-100/80 hover:bg-white/10 hover:text-white',
+                                                        : 'text-blue-100/85 hover:bg-white/10 hover:text-white',
                                                 )}
                                             >
                                                 <Icon className="h-4 w-4 shrink-0" />
@@ -441,9 +482,12 @@ export default function AppLayout({
                         <button
                             type="button"
                             onClick={() => setShowLogoutModal(true)}
-                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-blue-200 transition hover:bg-rose-500/20 hover:text-white"
+                            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-blue-100 transition hover:bg-rose-500/20 hover:text-white"
                         >
-                            <IconLogout className="h-4 w-4" />
+                            <IconLogout
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                            />
                             <span>Keluar</span>
                         </button>
                     </div>
@@ -451,24 +495,29 @@ export default function AppLayout({
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col bg-slate-50">
-                <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6 print:hidden">
-                    <div className="flex min-w-0 items-center gap-3">
+                <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-3.5 print:hidden">
+                    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                         <button
                             type="button"
                             onClick={() => setSidebarOpen(true)}
-                            className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 lg:hidden"
+                            aria-expanded={sidebarOpen}
+                            aria-controls="app-sidebar"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
                             aria-label="Buka menu navigasi"
                         >
-                            <IconMenu className="h-5 w-5" />
+                            <IconMenu className="h-5 w-5" aria-hidden="true" />
                         </button>
                         {backHref ? (
                             <Link
                                 href={backHref}
-                                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
+                                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 sm:h-10"
                                 title="Kembali"
                                 aria-label="Kembali"
                             >
-                                <IconArrowLeft className="h-4 w-4" />
+                                <IconArrowLeft
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                />
                                 <span className="hidden sm:inline">
                                     Kembali
                                 </span>
@@ -477,18 +526,21 @@ export default function AppLayout({
                             <button
                                 type="button"
                                 onClick={handleBack}
-                                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
+                                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 sm:h-10"
                                 title="Kembali"
                                 aria-label="Kembali"
                             >
-                                <IconArrowLeft className="h-4 w-4" />
+                                <IconArrowLeft
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                />
                                 <span className="hidden sm:inline">
                                     Kembali
                                 </span>
                             </button>
                         )}
-                        <div className="min-w-0">
-                            <h1 className="truncate text-lg font-bold text-slate-900 sm:text-xl">
+                        <div className="min-w-0 flex-1">
+                            <h1 className="truncate text-base font-bold text-slate-900 sm:text-xl">
                                 {title}
                             </h1>
                             {subtitle && (
@@ -498,30 +550,34 @@ export default function AppLayout({
                             )}
                         </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="shrink-0 sm:order-2">
                         <Link
                             href="/notifications"
-                            className="relative rounded-lg border border-slate-200 bg-white p-2 text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
+                            className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 sm:h-10 sm:w-10"
                             title="Notifikasi"
                             aria-label="Notifikasi"
                         >
-                            <IconBell className="h-5 w-5" />
+                            <IconBell className="h-5 w-5" aria-hidden="true" />
                             {unreadCount > 0 && (
-                                <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
                                     {unreadCount > 9 ? '9+' : unreadCount}
                                 </span>
                             )}
                         </Link>
-                        {actions}
                     </div>
+                    {actions && (
+                        <div className="flex w-full flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 sm:order-3 sm:w-auto sm:justify-end sm:border-t-0 sm:pt-0">
+                            {actions}
+                        </div>
+                    )}
                 </header>
 
-                <main className="flex-1 p-4 sm:p-6 print:p-0">
+                <main id="main-content" className="flex-1 p-3 sm:p-6 print:p-0">
                     {isImpersonating && (
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 print:hidden">
                             <span>
                                 Melihat sebagai{' '}
-                                <strong>{impersonation?.role?.name}</strong> —
+                                <strong>{impersonation?.role?.name}</strong>:
                                 menu dan izin mengikuti peran ini.
                             </span>
                             <button
@@ -533,7 +589,7 @@ export default function AppLayout({
                                         { preserveScroll: true },
                                     )
                                 }
-                                className="rounded-lg bg-[#153E7E] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B]"
+                                className="min-h-11 rounded-lg bg-[#153E7E] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0C244B] sm:min-h-9"
                             >
                                 Kembali ke Super Admin
                             </button>

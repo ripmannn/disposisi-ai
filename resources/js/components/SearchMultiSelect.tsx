@@ -57,11 +57,11 @@ export function SearchMultiSelect({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={placeholder}
-                className="mb-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mb-2 min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:min-h-10"
             />
 
             {selected.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-1">
+                <div className="mb-2 flex flex-wrap gap-1.5">
                     {selected.map((value) => {
                         const option = optionByValue.get(value);
                         if (!option) {
@@ -71,13 +71,15 @@ export function SearchMultiSelect({
                         return (
                             <span
                                 key={value}
-                                className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800"
+                                className="inline-flex items-center gap-1 rounded-full bg-blue-50 py-0.5 pr-1 pl-2.5 text-xs font-medium text-blue-800"
                             >
-                                {option.label}
+                                <span className="max-w-[14rem] truncate">
+                                    {option.label}
+                                </span>
                                 <button
                                     type="button"
                                     onClick={() => toggle(value)}
-                                    className="text-blue-500 hover:text-blue-800"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-blue-600 hover:bg-blue-100 hover:text-blue-900"
                                     aria-label={`Hapus ${option.label}`}
                                 >
                                     ×
@@ -96,17 +98,17 @@ export function SearchMultiSelect({
                         <label
                             key={option.value}
                             className={cn(
-                                'flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-xs',
+                                'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs sm:min-h-9 sm:py-1.5',
                                 checked ? 'bg-blue-50/60' : 'hover:bg-slate-50',
                             )}
                         >
                             <input
                                 type="checkbox"
-                                className="mt-0.5"
+                                className="h-4 w-4 shrink-0"
                                 checked={checked}
                                 onChange={() => toggle(option.value)}
                             />
-                            <span>
+                            <span className="min-w-0 flex-1">
                                 <span className="font-medium text-slate-800">
                                     {option.label}
                                 </span>

@@ -230,27 +230,28 @@ export function DateField({
                 value={display}
                 onChange={(e) => handleTyping(e.target.value)}
                 onClick={() => setOpen(true)}
-                style={{ paddingRight: '2.25rem' }}
-                className={className}
+                style={{ paddingRight: '2.75rem' }}
+                className={cn('min-h-11 sm:min-h-10', className)}
             />
 
             <button
                 type="button"
                 onClick={openPicker}
                 aria-label="Buka kalender"
-                className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-expanded={open}
+                className="absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700"
             >
-                <IconCalendar className="h-4 w-4" />
+                <IconCalendar className="h-4 w-4" aria-hidden="true" />
             </button>
 
             {open && (
-                <div className="absolute z-30 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                <div className="absolute left-0 z-30 mt-1 w-[min(18rem,calc(100vw-2.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
                     <div className="mb-2 flex items-center justify-between">
                         <button
                             type="button"
                             onClick={() => shiftMonth(-1)}
                             aria-label="Bulan sebelumnya"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100"
+                            className="flex h-10 w-10 items-center justify-center rounded-lg text-lg leading-none text-slate-600 hover:bg-slate-100 sm:h-8 sm:w-8"
                         >
                             ‹
                         </button>
@@ -261,13 +262,13 @@ export function DateField({
                             type="button"
                             onClick={() => shiftMonth(1)}
                             aria-label="Bulan berikutnya"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100"
+                            className="flex h-10 w-10 items-center justify-center rounded-lg text-lg leading-none text-slate-600 hover:bg-slate-100 sm:h-8 sm:w-8"
                         >
                             ›
                         </button>
                     </div>
 
-                    <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-400">
+                    <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-500">
                         {WEEKDAYS.map((weekday) => (
                             <span key={weekday} className="py-1">
                                 {weekday}
@@ -295,7 +296,7 @@ export function DateField({
                                     type="button"
                                     onClick={() => selectDay(day)}
                                     className={cn(
-                                        'flex h-8 w-8 items-center justify-center rounded-lg text-xs text-slate-700 hover:bg-blue-50',
+                                        'flex h-9 w-full items-center justify-center rounded-lg text-xs text-slate-700 hover:bg-blue-50 sm:h-8',
                                         isToday &&
                                             !isSelected &&
                                             'font-semibold text-blue-700',
@@ -315,7 +316,7 @@ export function DateField({
                             applyIso(todayIso);
                             setOpen(false);
                         }}
-                        className="mt-2 w-full rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                        className="mt-2 min-h-10 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-8"
                     >
                         Hari ini
                     </button>
