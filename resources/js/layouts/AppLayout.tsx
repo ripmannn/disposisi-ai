@@ -1,7 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { SelectMenu } from '@/components/SelectMenu';
 import {
