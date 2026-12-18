@@ -1,4 +1,5 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import { perPageQuery } from '@/lib/pagination';
 import { formatDate } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
@@ -59,7 +60,14 @@ export default function IncomingLettersIndex({
     function applyFilters() {
         router.get(
             '/incoming-letters',
-            { search, urgency, status, date_from: dateFrom, date_to: dateTo },
+            {
+                search,
+                urgency,
+                status,
+                date_from: dateFrom,
+                date_to: dateTo,
+                ...perPageQuery(),
+            },
             { preserveState: true },
         );
     }
@@ -70,7 +78,11 @@ export default function IncomingLettersIndex({
         setStatus('');
         setDateFrom('');
         setDateTo('');
-        router.get('/incoming-letters', {}, { preserveState: true });
+        router.get(
+            '/incoming-letters',
+            { ...perPageQuery() },
+            { preserveState: true },
+        );
     }
 
     function submitImport(e: React.FormEvent) {

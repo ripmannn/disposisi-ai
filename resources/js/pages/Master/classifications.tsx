@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { perPageQuery } from '@/lib/pagination';
 import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
@@ -80,7 +81,7 @@ export default function Classifications({
                                 if (e.key === 'Enter') {
                                     router.get(
                                         '/master/classifications',
-                                        { search },
+                                        { search, ...perPageQuery() },
                                         { preserveState: true },
                                     );
                                 }
@@ -93,7 +94,7 @@ export default function Classifications({
                             onClick={() =>
                                 router.get(
                                     '/master/classifications',
-                                    { search },
+                                    { search, ...perPageQuery() },
                                     { preserveState: true },
                                 )
                             }

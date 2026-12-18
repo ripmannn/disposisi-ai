@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { perPageQuery } from '@/lib/pagination';
 import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil } from 'lucide-react';
@@ -84,7 +85,7 @@ export default function Employees({
                         if (e.key === 'Enter') {
                             router.get(
                                 '/master/employees',
-                                { search },
+                                { search, ...perPageQuery() },
                                 { preserveState: true },
                             );
                         }
@@ -97,7 +98,7 @@ export default function Employees({
                     onClick={() =>
                         router.get(
                             '/master/employees',
-                            { search },
+                            { search, ...perPageQuery() },
                             { preserveState: true },
                         )
                     }

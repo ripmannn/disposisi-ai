@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { perPageQuery } from '@/lib/pagination';
 import { Eye, Pencil, Trash, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -100,7 +101,7 @@ export default function DispositionsIndex({
     function applyFilters() {
         router.get(
             '/dispositions',
-            { search, stage, team },
+            { search, stage, team, ...perPageQuery() },
             { preserveState: true },
         );
     }
@@ -109,7 +110,7 @@ export default function DispositionsIndex({
         setTeam(String(id));
         router.get(
             '/dispositions',
-            { search, stage, team: String(id) },
+            { search, stage, team: String(id), ...perPageQuery() },
             { preserveState: true },
         );
     }

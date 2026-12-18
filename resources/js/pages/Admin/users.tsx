@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { perPageQuery } from '@/lib/pagination';
 import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
@@ -213,7 +214,7 @@ function UsersTab({
                                 if (e.key === 'Enter') {
                                     router.get(
                                         '/admin/users',
-                                        { search },
+                                        { search, ...perPageQuery() },
                                         { preserveState: true },
                                     );
                                 }
@@ -226,7 +227,7 @@ function UsersTab({
                             onClick={() =>
                                 router.get(
                                     '/admin/users',
-                                    { search },
+                                    { search, ...perPageQuery() },
                                     { preserveState: true },
                                 )
                             }

@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { perPageQuery } from '@/lib/pagination';
 import { formatDate } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { Eye, Pencil, Trash } from 'lucide-react';
@@ -59,6 +60,7 @@ export default function OutgoingLettersIndex({
                 search,
                 classification_id: classificationId,
                 manuscript_type_id: manuscriptTypeId,
+                ...perPageQuery(),
             },
             { preserveState: true },
         );

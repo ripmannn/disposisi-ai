@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { perPageQuery } from '@/lib/pagination';
 import { formatDateTime } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { useState } from 'react';
@@ -36,7 +37,12 @@ export default function ActivityLogs({
     function applyFilter() {
         router.get(
             '/admin/activity-logs',
-            { search, module: moduleFilter, action: actionFilter },
+            {
+                search,
+                module: moduleFilter,
+                action: actionFilter,
+                ...perPageQuery(),
+            },
             { preserveState: true },
         );
     }
