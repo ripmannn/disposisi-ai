@@ -92,6 +92,21 @@ class HandleInertiaRequests extends Middleware
             ],
             'notifications' => [
                 'unread_count' => fn (): int => $user ? $user->unreadNotifications()->count() : 0,
+                'recent' => fn (): array => $user
+                    ? $user->notifications()
+                        ->latest()
+                        ->limit(8)
+                        ->get()
+                        ->map(static fn ($notification): array => [
+                            'id' => $notification->id,
+                            'title' => $notification->data['title'] ?? 'Notifikasi',
+                            'message' => $notification->data['message'] ?? '',
+                            'url' => $notification->data['url'] ?? null,
+                            'read' => $notification->read_at !== null,
+                            'created_at' => $notification->created_at?->toIso8601String(),
+                        ])
+                        ->all()
+                    : [],
             ],
             'features' => [
                 'bps_sso_enabled' => (bool) config('arsify.sso.bps_enabled'),

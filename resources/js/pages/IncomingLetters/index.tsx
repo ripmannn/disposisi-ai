@@ -4,7 +4,7 @@ import { formatDate } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Eye, Pencil, Trash } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import {
@@ -70,6 +70,31 @@ export default function IncomingLettersIndex({
             },
             { preserveState: true },
         );
+    }
+
+    const searchTimer = useRef<number | null>(null);
+
+    function onSearchChange(value: string) {
+        setSearch(value);
+
+        if (searchTimer.current !== null) {
+            window.clearTimeout(searchTimer.current);
+        }
+
+        searchTimer.current = window.setTimeout(() => {
+            router.get(
+                '/incoming-letters',
+                {
+                    search: value,
+                    urgency,
+                    status,
+                    date_from: dateFrom,
+                    date_to: dateTo,
+                    ...perPageQuery(),
+                },
+                { preserveState: true },
+            );
+        }, 400);
     }
 
     function resetFilters() {
@@ -192,7 +217,7 @@ export default function IncomingLettersIndex({
                 <input
                     type="text"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => onSearchChange(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
                     placeholder="Cari no. agenda, no. surat, pengirim, perihal..."
                     className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 sm:min-h-10 lg:col-span-6"
@@ -267,9 +292,9 @@ export default function IncomingLettersIndex({
             </div>
 
             <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
-                <div className="overflow-x-auto">
+                <div className="max-h-[70vh] overflow-auto">
                     <table className="min-w-full divide-y divide-slate-200 text-sm">
-                        <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                        <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                             <tr>
                                 <th className="px-4 py-3">No. Agenda</th>
                                 <th className="px-4 py-3">
@@ -298,7 +323,12 @@ export default function IncomingLettersIndex({
                                 letters.data.map((letter) => (
                                     <tr
                                         key={letter.id}
-                                        className="hover:bg-slate-50"
+                                        onClick={() =>
+                                            router.visit(
+                                                `/incoming-letters/${letter.id}`,
+                                            )
+                                        }
+                                        className="cursor-pointer hover:bg-slate-50"
                                     >
                                         <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-blue-800">
                                             {letter.agenda_number ?? '-'}
@@ -354,7 +384,10 @@ export default function IncomingLettersIndex({
                                                 />
                                             </div>
                                         </td>
-                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                        <td
+                                            className="px-4 py-3 text-right whitespace-nowrap"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
                                             <div className="inline-flex items-center gap-1.5">
                                                 <Link
                                                     href={`/incoming-letters/${letter.id}`}

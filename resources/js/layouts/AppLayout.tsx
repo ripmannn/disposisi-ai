@@ -19,6 +19,7 @@ import {
     IconUsers,
 } from '@/components/Icons';
 import { cn } from '@/lib/utils';
+import { formatDateTime } from '@/lib/format';
 import { ToastHost, toast } from '@/lib/toast';
 import { ConfirmHost } from '@/lib/confirm';
 import { tanyaAiHiddenRoles } from '@/lib/menuPolicy';
@@ -198,6 +199,48 @@ const groupOrderByRole: Record<string, string[]> = {
     pegawai: ['Utama', 'Tindak Lanjut', 'Persuratan', 'AI'],
 };
 
+/**
+ * Label untuk breadcrumb otomatis (berdasarkan segmen URL).
+ */
+const breadcrumbLabels: Record<string, string> = {
+    dashboard: 'Dashboard',
+    'incoming-letters': 'Surat Masuk',
+    'outgoing-letters': 'Surat Keluar',
+    dispositions: 'Disposisi',
+    events: 'Jadwal Kegiatan',
+    'ai-assistant': 'Tanya AI',
+    master: 'Master Data',
+    classifications: 'Klasifikasi Arsip',
+    'manuscript-types': 'Jenis Naskah',
+    'letter-levels': 'Tingkatan Surat',
+    senders: 'Pengirim',
+    employees: 'Data Pegawai',
+    admin: 'Administrasi',
+    users: 'Manajemen Pengguna',
+    roles: 'Role & Permission',
+    'activity-logs': 'Activity Log',
+    settings: 'Konfigurasi Sistem',
+    profile: 'Profil',
+    notifications: 'Notifikasi',
+};
+
+function buildBreadcrumbs(url: string): { label: string; href: string }[] {
+    const path = url.split('?')[0];
+    const segments = path.split('/').filter(Boolean);
+
+    let href = '';
+
+    return segments.map((segment) => {
+        href += `/${segment}`;
+
+        const label =
+            breadcrumbLabels[segment] ??
+            (/^\d+$/.test(segment) ? 'Detail' : segment);
+
+        return { label, href };
+    });
+}
+
 export default function AppLayout({
     title,
     subtitle,
@@ -214,6 +257,7 @@ export default function AppLayout({
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
+    const [showNotifications, setShowNotifications] = useState(false);
 
     useEffect(() => {
         if (!sidebarOpen) {
@@ -234,6 +278,8 @@ export default function AppLayout({
     const permissions = new Set(auth.permissions ?? []);
     const user = auth.user;
     const unreadCount = notifications?.unread_count ?? 0;
+    const recentNotifications = notifications?.recent ?? [];
+    const breadcrumbs = buildBreadcrumbs(url);
     const impersonation = auth.impersonation;
     const canSwitchRole = (impersonation?.roles?.length ?? 0) > 0;
     const isImpersonating = impersonation?.active === true;
@@ -539,6 +585,34 @@ export default function AppLayout({
                             </button>
                         )}
                         <div className="min-w-0 flex-1">
+                            {breadcrumbs.length > 1 && (
+                                <nav
+                                    aria-label="Breadcrumb"
+                                    className="hidden items-center gap-1 text-[11px] text-slate-400 sm:flex"
+                                >
+                                    {breadcrumbs.map((crumb, index) => (
+                                        <span
+                                            key={crumb.href}
+                                            className="flex items-center gap-1"
+                                        >
+                                            {index > 0 && <span>/</span>}
+                                            {index ===
+                                            breadcrumbs.length - 1 ? (
+                                                <span className="font-medium text-slate-600">
+                                                    {crumb.label}
+                                                </span>
+                                            ) : (
+                                                <Link
+                                                    href={crumb.href}
+                                                    className="transition hover:text-slate-600 hover:underline"
+                                                >
+                                                    {crumb.label}
+                                                </Link>
+                                            )}
+                                        </span>
+                                    ))}
+                                </nav>
+                            )}
                             <h1 className="truncate text-base font-bold text-slate-900 sm:text-xl">
                                 {title}
                             </h1>
@@ -550,19 +624,123 @@ export default function AppLayout({
                         </div>
                     </div>
                     <div className="shrink-0 sm:order-2">
-                        <Link
-                            href="/notifications"
-                            className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 sm:h-10 sm:w-10"
-                            title="Notifikasi"
-                            aria-label="Notifikasi"
-                        >
-                            <IconBell className="h-5 w-5" aria-hidden="true" />
-                            {unreadCount > 0 && (
-                                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
-                                    {unreadCount > 9 ? '9+' : unreadCount}
-                                </span>
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setShowNotifications((value) => !value)
+                                }
+                                className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 sm:h-10 sm:w-10"
+                                title="Notifikasi"
+                                aria-label="Notifikasi"
+                                aria-expanded={showNotifications}
+                            >
+                                <IconBell
+                                    className="h-5 w-5"
+                                    aria-hidden="true"
+                                />
+                                {unreadCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                                        {unreadCount > 9 ? '9+' : unreadCount}
+                                    </span>
+                                )}
+                            </button>
+
+                            {showNotifications && (
+                                <>
+                                    <div
+                                        className="fixed inset-0 z-30"
+                                        onClick={() =>
+                                            setShowNotifications(false)
+                                        }
+                                    />
+                                    <div className="absolute right-0 z-40 mt-2 w-[min(90vw,22rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                                        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                                            <p className="text-sm font-semibold text-slate-900">
+                                                Notifikasi
+                                            </p>
+                                            <Link
+                                                href="/notifications"
+                                                onClick={() =>
+                                                    setShowNotifications(false)
+                                                }
+                                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                            >
+                                                Lihat semua
+                                            </Link>
+                                        </div>
+                                        <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+                                            {recentNotifications.length ===
+                                            0 ? (
+                                                <p className="px-4 py-6 text-center text-xs text-slate-500">
+                                                    Belum ada notifikasi.
+                                                </p>
+                                            ) : (
+                                                recentNotifications.map(
+                                                    (notification) => (
+                                                        <Link
+                                                            key={
+                                                                notification.id
+                                                            }
+                                                            href={
+                                                                notification.url ??
+                                                                '/notifications'
+                                                            }
+                                                            onClick={() =>
+                                                                setShowNotifications(
+                                                                    false,
+                                                                )
+                                                            }
+                                                            className={cn(
+                                                                'block px-4 py-3 transition hover:bg-slate-50',
+                                                                !notification.read &&
+                                                                    'bg-blue-50/50',
+                                                            )}
+                                                        >
+                                                            <p className="text-sm font-medium text-slate-900">
+                                                                {
+                                                                    notification.title
+                                                                }
+                                                            </p>
+                                                            <p className="mt-0.5 text-xs text-slate-600">
+                                                                {
+                                                                    notification.message
+                                                                }
+                                                            </p>
+                                                            {notification.created_at && (
+                                                                <p className="mt-1 text-[11px] text-slate-400">
+                                                                    {formatDateTime(
+                                                                        notification.created_at,
+                                                                    )}
+                                                                </p>
+                                                            )}
+                                                        </Link>
+                                                    ),
+                                                )
+                                            )}
+                                        </div>
+                                        <div className="border-t border-slate-100 bg-slate-50 p-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setShowNotifications(false);
+                                                    router.post(
+                                                        '/notifications/read-all',
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    );
+                                                }}
+                                                className="min-h-10 w-full rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+                                            >
+                                                Tandai semua dibaca
+                                            </button>
+                                        </div>
+                                    </div>
+                                </>
                             )}
-                        </Link>
+                        </div>
                     </div>
                     {actions && (
                         <div className="flex w-full flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 sm:order-3 sm:w-auto sm:justify-end sm:border-t-0 sm:pt-0">
