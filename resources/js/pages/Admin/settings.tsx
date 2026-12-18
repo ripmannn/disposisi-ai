@@ -47,18 +47,21 @@ export default function AdminSettings({
 
             <ConfirmForm
                 onConfirm={submit}
-                className="max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                className="max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
             >
                 {form.data.settings.map((item, idx) => (
                     <div
                         key={item.key}
                         className="border-b border-slate-100 pb-4 last:border-none last:pb-0"
                     >
-                        <div className="mb-1 flex items-center justify-between">
-                            <label className="text-sm font-semibold text-slate-900">
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                            <label
+                                htmlFor={`setting-${item.key}`}
+                                className="text-sm font-semibold text-slate-900"
+                            >
                                 {item.label}
                             </label>
-                            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-500">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] break-all text-slate-600">
                                 {item.key}
                             </span>
                         </div>
@@ -75,6 +78,7 @@ export default function AdminSettings({
                             />
                         ) : (
                             <input
+                                id={`setting-${item.key}`}
                                 type={
                                     item.type === 'integer' ? 'number' : 'text'
                                 }
@@ -82,7 +86,7 @@ export default function AdminSettings({
                                 onChange={(e) =>
                                     updateSetting(idx, e.target.value)
                                 }
-                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                                className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:min-h-10"
                             />
                         )}
                     </div>
@@ -92,7 +96,7 @@ export default function AdminSettings({
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                        className="min-h-11 w-full rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:w-auto"
                     >
                         {form.processing
                             ? 'Menyimpan...'

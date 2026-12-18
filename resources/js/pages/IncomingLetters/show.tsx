@@ -29,7 +29,7 @@ export default function IncomingLettersShow({
                     {canDisposition && (
                         <Link
                             href={`/dispositions/create?incoming_letter_id=${letter.id}`}
-                            className="rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                            className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:min-h-9"
                         >
                             + Buat Disposisi
                         </Link>
@@ -37,7 +37,7 @@ export default function IncomingLettersShow({
                     {canEdit && (
                         <Link
                             href={`/incoming-letters/${letter.id}/edit`}
-                            className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                            className="inline-flex min-h-11 items-center rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 sm:min-h-9"
                         >
                             {letter.status === 'draft'
                                 ? 'Review & Verifikasi'
@@ -51,7 +51,7 @@ export default function IncomingLettersShow({
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <div className="space-y-6">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
                         <div className="mb-4 flex flex-wrap gap-2">
                             <LetterStatusBadge status={letter.status} />
                             <UrgencyBadge urgency={letter.urgency} />
@@ -102,7 +102,7 @@ export default function IncomingLettersShow({
                         </dl>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
                         <h3 className="mb-3 text-base font-semibold text-slate-900">
                             Riwayat Disposisi
                         </h3>
@@ -140,7 +140,7 @@ export default function IncomingLettersShow({
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                    <div className="mb-3 flex items-center justify-between">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-slate-900">
                             Pratinjau Dokumen
                         </h3>
@@ -149,7 +149,7 @@ export default function IncomingLettersShow({
                                 href={`/incoming-letters/${letter.id}/preview`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-xs font-semibold text-blue-700 hover:underline"
+                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
                             >
                                 Buka Tab Baru
                             </a>
@@ -160,13 +160,13 @@ export default function IncomingLettersShow({
                             <iframe
                                 src={`/incoming-letters/${letter.id}/preview`}
                                 title="PDF Surat Masuk"
-                                className="h-[560px] w-full rounded-xl border border-slate-200"
+                                className="h-[60dvh] min-h-[300px] w-full rounded-xl border border-slate-200 sm:h-[560px]"
                             />
                         ) : (
                             <img
                                 src={`/incoming-letters/${letter.id}/preview`}
                                 alt={letter.file_name ?? 'Lampiran'}
-                                className="max-h-[560px] w-full rounded-xl border border-slate-200 object-contain"
+                                className="max-h-[60dvh] w-full rounded-xl border border-slate-200 object-contain sm:max-h-[560px]"
                             />
                         )
                     ) : (
@@ -195,7 +195,7 @@ function Field({
         <div className={full ? 'sm:col-span-2' : ''}>
             <dt className="text-xs font-medium text-slate-500">{label}</dt>
             <dd
-                className={`mt-0.5 text-slate-900 ${mono ? 'font-mono font-semibold' : 'font-medium'}`}
+                className={`mt-0.5 break-words text-slate-900 ${mono ? 'font-mono font-semibold' : 'font-medium'}`}
             >
                 {value}
             </dd>

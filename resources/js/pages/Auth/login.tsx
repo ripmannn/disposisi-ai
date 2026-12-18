@@ -19,13 +19,15 @@ export default function Login({ status }: { status?: string | null }) {
     return (
         <>
             <Head title="Masuk - ARSIFY AI" />
-            <div className="flex min-h-screen flex-col justify-center bg-gradient-to-br from-slate-50 via-blue-50/60 to-slate-100 px-4 py-12 sm:px-6 lg:px-8">
+            <div className="flex min-h-dvh flex-col justify-center bg-gradient-to-br from-slate-50 via-blue-50/60 to-slate-100 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
                 <div className="mx-auto w-full max-w-md">
-                    <div className="mb-8 flex flex-col items-center text-center">
+                    <div className="mb-6 flex flex-col items-center text-center sm:mb-8">
                         <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-white p-2.5 shadow-md ring-1 ring-slate-200">
                             <img
                                 src="/images/logo.png"
                                 alt="Logo ARSIFY AI"
+                                width={44}
+                                height={44}
                                 className="h-full w-full object-contain"
                             />
                         </div>
@@ -33,12 +35,12 @@ export default function Login({ status }: { status?: string | null }) {
                             ARSIFY AI
                         </h1>
                         <p className="mt-1 text-sm text-slate-600">
-                            Portal Administrasi Kesekretariatan Berbasis AI —
+                            Portal Administrasi Kesekretariatan Berbasis AI,
                             Biro Sumber Daya Manusia
                         </p>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
                         {status && (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                                 {status}
@@ -82,7 +84,7 @@ export default function Login({ status }: { status?: string | null }) {
                                     </label>
                                     <Link
                                         href="/forgot-password"
-                                        className="text-xs font-medium text-blue-700 hover:underline"
+                                        className="inline-flex min-h-8 items-center text-xs font-medium text-blue-700 hover:underline"
                                     >
                                         Lupa kata sandi?
                                     </Link>
@@ -99,7 +101,7 @@ export default function Login({ status }: { status?: string | null }) {
                                             setData('password', e.target.value)
                                         }
                                         placeholder="********"
-                                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-11 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                                        className="min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-12 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
                                     />
                                     <button
                                         type="button"
@@ -112,7 +114,7 @@ export default function Login({ status }: { status?: string | null }) {
                                                 : 'Tampilkan kata sandi'
                                         }
                                         aria-pressed={showPassword}
-                                        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700"
+                                        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-slate-700"
                                     >
                                         <svg
                                             aria-hidden="true"
@@ -151,14 +153,14 @@ export default function Login({ status }: { status?: string | null }) {
                                 )}
                             </div>
 
-                            <label className="flex items-center gap-2 text-sm text-slate-600">
+                            <label className="flex min-h-11 items-center gap-2.5 text-sm text-slate-600">
                                 <input
                                     type="checkbox"
                                     checked={data.remember}
                                     onChange={(e) =>
                                         setData('remember', e.target.checked)
                                     }
-                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                                 />
                                 Ingat sesi saya
                             </label>
@@ -166,7 +168,7 @@ export default function Login({ status }: { status?: string | null }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:opacity-60"
+                                className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:opacity-60"
                             >
                                 {processing
                                     ? 'Memproses...'
@@ -178,7 +180,7 @@ export default function Login({ status }: { status?: string | null }) {
                             <div className="mt-4 border-t border-slate-200 pt-4">
                                 <a
                                     href="/auth/bps/redirect"
-                                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 transition hover:bg-blue-100"
+                                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 transition hover:bg-blue-100"
                                 >
                                     Masuk dengan SSO BPS
                                 </a>

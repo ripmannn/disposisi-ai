@@ -49,7 +49,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
             <div className="grid gap-6 lg:grid-cols-2">
                 <ConfirmForm
                     onConfirm={saveProfile}
-                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
                 >
                     <h2 className="text-base font-semibold text-slate-900">
                         Informasi Pegawai
@@ -156,7 +156,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                     <button
                         type="submit"
                         disabled={profileForm.processing}
-                        className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                        className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:w-auto"
                     >
                         {profileForm.processing
                             ? 'Menyimpan...'
@@ -166,7 +166,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                 <ConfirmForm
                     onConfirm={savePassword}
-                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
                 >
                     <h2 className="text-base font-semibold text-slate-900">
                         Ubah Kata Sandi
@@ -236,7 +236,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                     <button
                         type="submit"
                         disabled={passwordForm.processing}
-                        className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                        className="min-h-11 w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"
                     >
                         {passwordForm.processing
                             ? 'Memperbarui...'

@@ -150,7 +150,7 @@ export default function EventsIndex({
             title="Jadwal Kegiatan Sestama"
             subtitle="Kalender interaktif kegiatan pimpinan dengan dukungan drag & drop penjadwalan ulang"
             actions={
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <SelectMenu
                         value={filterType}
                         onChange={(value) => {
@@ -162,7 +162,7 @@ export default function EventsIndex({
                             );
                         }}
                         placeholder="Semua Jenis"
-                        className="w-full sm:w-40"
+                        className="min-w-[10rem] flex-1 sm:w-40 sm:flex-none"
                         options={[
                             { value: '', label: 'Semua Jenis' },
                             ...eventTypes.map((t) => ({ value: t, label: t })),
@@ -171,7 +171,7 @@ export default function EventsIndex({
                     {canExport && (
                         <a
                             href="/api/events/export"
-                            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                            className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10"
                         >
                             Ekspor Excel
                         </a>
@@ -182,12 +182,12 @@ export default function EventsIndex({
             <Head title="Jadwal Kegiatan" />
 
             <div className="grid gap-6 xl:grid-cols-3">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs xl:col-span-2">
-                    <div className="mb-4 flex items-center justify-between">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs xl:col-span-2">
+                    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h2 className="text-base font-bold text-slate-900 capitalize">
                             {monthTitle}
                         </h2>
-                        <div className="flex gap-1.5">
+                        <div className="flex flex-wrap gap-1.5">
                             <button
                                 type="button"
                                 onClick={() =>
@@ -200,7 +200,7 @@ export default function EventsIndex({
                                             ),
                                     )
                                 }
-                                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50"
+                                className="min-h-11 flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 sm:min-h-9 sm:flex-none"
                             >
                                 Sebelumnya
                             </button>
@@ -216,7 +216,7 @@ export default function EventsIndex({
                                         ),
                                     );
                                 }}
-                                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50"
+                                className="min-h-11 flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 sm:min-h-9 sm:flex-none"
                             >
                                 Bulan Ini
                             </button>
@@ -232,71 +232,125 @@ export default function EventsIndex({
                                             ),
                                     )
                                 }
-                                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50"
+                                className="min-h-11 flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 sm:min-h-9 sm:flex-none"
                             >
                                 Berikutnya
                             </button>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-500">
-                        {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(
-                            (d) => (
-                                <div key={d} className="py-1.5">
-                                    {d}
-                                </div>
-                            ),
-                        )}
+                    <div className="overflow-x-auto pb-1">
+                        <div className="min-w-[520px] sm:min-w-0">
+                            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-500">
+                                {[
+                                    'Sen',
+                                    'Sel',
+                                    'Rab',
+                                    'Kam',
+                                    'Jum',
+                                    'Sab',
+                                    'Min',
+                                ].map((d) => (
+                                    <div key={d} className="py-1.5">
+                                        {d}
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="grid grid-cols-7 gap-1">
+                                {calendarCells.map((cell) => {
+                                    if (cell.dayNumber === null) {
+                                        return (
+                                            <div
+                                                key={cell.dateStr}
+                                                className="min-h-16 rounded-xl bg-slate-50/60 sm:min-h-24"
+                                            />
+                                        );
+                                    }
+
+                                    const dayEvents = events.filter((ev) =>
+                                        ev.start_at.startsWith(cell.dateStr),
+                                    );
+                                    return (
+                                        <div
+                                            key={cell.dateStr}
+                                            onDragOver={(e) =>
+                                                e.preventDefault()
+                                            }
+                                            onDrop={() =>
+                                                handleDropOnDay(cell.dateStr)
+                                            }
+                                            onClick={() =>
+                                                openNewForDate(cell.dateStr)
+                                            }
+                                            className="min-h-16 cursor-pointer rounded-xl border border-slate-200 bg-white p-1.5 transition hover:border-blue-300 hover:bg-blue-50/30 sm:min-h-24"
+                                        >
+                                            <span className="text-xs font-semibold text-slate-700">
+                                                {cell.dayNumber}
+                                            </span>
+                                            <div className="mt-1 space-y-1">
+                                                {dayEvents.map((ev) => (
+                                                    <button
+                                                        key={ev.id}
+                                                        type="button"
+                                                        draggable={canUpdate}
+                                                        onDragStart={() =>
+                                                            setDraggingEvent(ev)
+                                                        }
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            openEdit(ev);
+                                                        }}
+                                                        className="block w-full truncate rounded-md bg-blue-600 px-1.5 py-0.5 text-left text-[10px] font-medium text-white shadow-xs hover:bg-blue-700"
+                                                        title={`${ev.start_at.slice(11, 16)} ${ev.title}`}
+                                                    >
+                                                        {ev.start_at.slice(
+                                                            11,
+                                                            16,
+                                                        )}{' '}
+                                                        {ev.title}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-7 gap-1">
-                        {calendarCells.map((cell) => {
-                            if (cell.dayNumber === null) {
-                                return (
-                                    <div
-                                        key={cell.dateStr}
-                                        className="min-h-24 rounded-xl bg-slate-50/60"
-                                    />
-                                );
-                            }
-
-                            const dayEvents = events.filter((ev) =>
-                                ev.start_at.startsWith(cell.dateStr),
-                            );
-                            return (
-                                <div
-                                    key={cell.dateStr}
-                                    onDragOver={(e) => e.preventDefault()}
-                                    onDrop={() => handleDropOnDay(cell.dateStr)}
-                                    onClick={() => openNewForDate(cell.dateStr)}
-                                    className="min-h-24 cursor-pointer rounded-xl border border-slate-200 bg-white p-1.5 transition hover:border-blue-300 hover:bg-blue-50/30"
-                                >
-                                    <span className="text-xs font-semibold text-slate-700">
-                                        {cell.dayNumber}
-                                    </span>
-                                    <div className="mt-1 space-y-1">
-                                        {dayEvents.map((ev) => (
-                                            <div
-                                                key={ev.id}
-                                                draggable={canUpdate}
-                                                onDragStart={() =>
-                                                    setDraggingEvent(ev)
-                                                }
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    openEdit(ev);
-                                                }}
-                                                className="truncate rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-medium text-white shadow-xs hover:bg-blue-700"
-                                                title={`${ev.start_at.slice(11, 16)} ${ev.title}`}
-                                            >
-                                                {ev.start_at.slice(11, 16)}{' '}
+                    <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 md:hidden">
+                        <p className="text-xs font-semibold text-slate-600">
+                            Daftar Kegiatan ({events.length})
+                        </p>
+                        {events.length === 0 ? (
+                            <p className="text-xs text-slate-500">
+                                Belum ada kegiatan terjadwal.
+                            </p>
+                        ) : (
+                            <div className="space-y-2">
+                                {events.map((ev) => (
+                                    <button
+                                        key={`mobile-ev-${ev.id}`}
+                                        type="button"
+                                        onClick={() => openEdit(ev)}
+                                        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:border-blue-300 hover:bg-blue-50"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-xs font-semibold text-slate-900">
                                                 {ev.title}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                            </p>
+                                            <p className="truncate text-[11px] text-slate-500">
+                                                {ev.start_at.replace('T', ' ')}
+                                            </p>
+                                        </div>
+                                        <Badge variant="blue">
+                                            {ev.event_type}
+                                        </Badge>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -410,14 +464,15 @@ export default function EventsIndex({
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
                                     Peserta Pegawai
                                 </label>
-                                <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2.5">
+                                <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
                                     {employees.map((emp) => (
                                         <label
                                             key={emp.id}
-                                            className="flex items-center gap-2 text-xs text-slate-700"
+                                            className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50 sm:min-h-8 sm:py-1"
                                         >
                                             <input
                                                 type="checkbox"
+                                                className="h-4 w-4 shrink-0"
                                                 checked={form.data.participant_ids.includes(
                                                     emp.id,
                                                 )}
@@ -449,7 +504,7 @@ export default function EventsIndex({
                                 <button
                                     type="submit"
                                     disabled={form.processing}
-                                    className="flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                                    className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:min-h-10"
                                 >
                                     {editingEvent
                                         ? 'Simpan Perubahan'
@@ -461,7 +516,7 @@ export default function EventsIndex({
                                         onClick={() =>
                                             setDeleteTarget(editingEvent)
                                         }
-                                        className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
+                                        className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 sm:min-h-10"
                                     >
                                         Hapus
                                     </button>
@@ -473,7 +528,7 @@ export default function EventsIndex({
                                             setEditingEvent(null);
                                             form.reset();
                                         }}
-                                        className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                                        className="min-h-11 rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:min-h-10"
                                     >
                                         Batal
                                     </button>
@@ -491,7 +546,7 @@ export default function EventsIndex({
                                 {editingEvent.title}
                             </h3>
                             <p className="mt-1 text-xs text-slate-600">
-                                {editingEvent.start_at.replace('T', ' ')} —{' '}
+                                {editingEvent.start_at.replace('T', ' ')} s.d.{' '}
                                 {editingEvent.end_at.replace('T', ' ')}
                             </p>
                             <p className="mt-1 text-xs text-slate-600">

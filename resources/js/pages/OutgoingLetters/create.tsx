@@ -93,15 +93,15 @@ export default function OutgoingLettersCreate({
 
             <ConfirmForm
                 onConfirm={submit}
-                className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
             >
                 <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                        <div className="min-w-0">
                             <p className="text-xs font-semibold text-blue-900">
                                 Pratinjau Nomor Surat Berikutnya
                             </p>
-                            <p className="mt-1 font-mono text-base font-bold text-blue-800">
+                            <p className="mt-1 font-mono text-base font-bold break-all text-blue-800">
                                 {previewNumber ||
                                     'Klik "Pratinjau Nomor" untuk melihat format nomor'}
                             </p>
@@ -110,7 +110,7 @@ export default function OutgoingLettersCreate({
                             type="button"
                             onClick={fetchPreview}
                             disabled={previewHttp.processing}
-                            className="rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                            className="min-h-11 w-full shrink-0 rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:min-h-10 sm:w-auto"
                         >
                             {previewHttp.processing
                                 ? 'Memuat...'
@@ -249,7 +249,7 @@ export default function OutgoingLettersCreate({
                         onChange={(e) =>
                             form.setData('file', e.target.files?.[0] ?? null)
                         }
-                        className="text-xs text-slate-700"
+                        className="w-full max-w-full text-xs text-slate-700"
                     />
                 </div>
 
@@ -257,7 +257,7 @@ export default function OutgoingLettersCreate({
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                        className="min-h-11 w-full rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:w-auto"
                     >
                         {form.processing
                             ? 'Mengunci Nomor & Menyimpan...'

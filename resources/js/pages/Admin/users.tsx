@@ -67,7 +67,11 @@ export default function AdminUsers({
         >
             <Head title="Manajemen Pengguna" />
 
-            <div className="mb-5 flex gap-1 border-b border-slate-200">
+            <div
+                role="tablist"
+                aria-label="Bagian manajemen pengguna"
+                className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200"
+            >
                 <TabButton
                     active={tab === 'users'}
                     onClick={() => setTab('users')}
@@ -111,9 +115,11 @@ function TabButton({
     return (
         <button
             type="button"
+            role="tab"
+            aria-selected={active}
             onClick={onClick}
             className={cn(
-                '-mb-px border-b-2 px-4 py-2 text-sm font-semibold transition',
+                '-mb-px min-h-11 shrink-0 border-b-2 px-4 py-2 text-sm font-semibold whitespace-nowrap transition',
                 active
                     ? 'border-blue-700 text-blue-700'
                     : 'border-transparent text-slate-500 hover:text-slate-700',
@@ -211,7 +217,7 @@ function UsersTab({
                                 }
                             }}
                             placeholder="Cari nama, email, atau NIP..."
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                            className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm sm:min-h-10"
                         />
                         <button
                             type="button"
@@ -222,97 +228,178 @@ function UsersTab({
                                     { preserveState: true },
                                 )
                             }
-                            className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                            className="min-h-11 shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 sm:min-h-10"
                         >
                             Cari
                         </button>
                     </div>
 
-                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                        <table className="min-w-full divide-y divide-slate-200 text-sm">
-                            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
-                                <tr>
-                                    <th className="px-4 py-3">Pengguna</th>
-                                    <th className="px-4 py-3">Role</th>
-                                    <th className="px-4 py-3">Status</th>
-                                    <th className="px-4 py-3 text-right">
-                                        Aksi
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {users.data.map((u) => (
-                                    <tr key={u.id}>
-                                        <td className="px-4 py-3">
-                                            <p className="font-medium text-slate-900">
-                                                {u.name}
-                                            </p>
-                                            <p className="text-xs text-slate-500">
-                                                {u.email}{' '}
-                                                {u.employee_id
-                                                    ? `· ${u.employee_id}`
-                                                    : ''}
-                                            </p>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <div className="flex flex-wrap gap-1">
-                                                {u.roles.map((r) => (
-                                                    <Badge
-                                                        key={r.id}
-                                                        variant="blue"
-                                                    >
-                                                        {r.name}
-                                                    </Badge>
-                                                ))}
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant={
-                                                    u.is_active
-                                                        ? 'emerald'
-                                                        : 'rose'
-                                                }
-                                            >
-                                                {u.is_active
-                                                    ? 'Aktif'
-                                                    : 'Nonaktif'}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <div className="inline-flex items-center gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => startEdit(u)}
-                                                    title="Ubah"
-                                                    aria-label="Ubah"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
-                                                >
-                                                    <Pencil className="h-4 w-4" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setDeleteTarget(u)
-                                                    }
-                                                    title="Hapus"
-                                                    aria-label="Hapus"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
-                                                >
-                                                    <Trash className="h-4 w-4" />
-                                                </button>
-                                            </div>
-                                        </td>
+                    <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-slate-200 text-sm">
+                                <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                                    <tr>
+                                        <th className="px-4 py-3">Pengguna</th>
+                                        <th className="px-4 py-3">Role</th>
+                                        <th className="px-4 py-3">Status</th>
+                                        <th className="px-4 py-3 text-right">
+                                            Aksi
+                                        </th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {users.data.map((u) => (
+                                        <tr key={u.id}>
+                                            <td className="px-4 py-3">
+                                                <p className="font-medium text-slate-900">
+                                                    {u.name}
+                                                </p>
+                                                <p className="text-xs text-slate-500">
+                                                    {u.email}{' '}
+                                                    {u.employee_id
+                                                        ? `· ${u.employee_id}`
+                                                        : ''}
+                                                </p>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <div className="flex flex-wrap gap-1">
+                                                    {u.roles.map((r) => (
+                                                        <Badge
+                                                            key={r.id}
+                                                            variant="blue"
+                                                        >
+                                                            {r.name}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant={
+                                                        u.is_active
+                                                            ? 'emerald'
+                                                            : 'rose'
+                                                    }
+                                                >
+                                                    {u.is_active
+                                                        ? 'Aktif'
+                                                        : 'Nonaktif'}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            startEdit(u)
+                                                        }
+                                                        title="Ubah"
+                                                        aria-label="Ubah"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                    >
+                                                        <Pencil
+                                                            className="h-4 w-4"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setDeleteTarget(u)
+                                                        }
+                                                        title="Hapus"
+                                                        aria-label="Hapus"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                    >
+                                                        <Trash
+                                                            className="h-4 w-4"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                         <Pagination
                             links={users.links}
                             from={users.from}
                             to={users.to}
                             total={users.total}
                         />
+                    </div>
+
+                    <div className="space-y-3 md:hidden">
+                        {users.data.map((u) => (
+                            <div
+                                key={`card-${u.id}`}
+                                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                            >
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-sm font-semibold text-slate-900">
+                                            {u.name}
+                                        </p>
+                                        <p className="truncate text-xs text-slate-500">
+                                            {u.email}{' '}
+                                            {u.employee_id
+                                                ? `· ${u.employee_id}`
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    <Badge
+                                        variant={
+                                            u.is_active ? 'emerald' : 'rose'
+                                        }
+                                    >
+                                        {u.is_active ? 'Aktif' : 'Nonaktif'}
+                                    </Badge>
+                                </div>
+                                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap gap-1">
+                                        {u.roles.map((r) => (
+                                            <Badge key={r.id} variant="blue">
+                                                {r.name}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => startEdit(u)}
+                                            aria-label={`Ubah ${u.name}`}
+                                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                        >
+                                            <Pencil
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDeleteTarget(u)}
+                                            aria-label={`Hapus ${u.name}`}
+                                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                        >
+                                            <Trash
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                            <Pagination
+                                links={users.links}
+                                from={users.from}
+                                to={users.to}
+                                total={users.total}
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -448,14 +535,15 @@ function UsersTab({
                         <p className="mb-1.5 text-xs font-medium text-slate-600">
                             Role Pengguna
                         </p>
-                        <div className="space-y-1.5 rounded-xl border border-slate-200 p-2.5">
+                        <div className="space-y-1 rounded-xl border border-slate-200 p-2">
                             {roles.map((r) => (
                                 <label
                                     key={r.id}
-                                    className="flex items-center gap-2 text-sm text-slate-700"
+                                    className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 py-1 text-sm text-slate-700 hover:bg-slate-50 sm:min-h-8"
                                 >
                                     <input
                                         type="checkbox"
+                                        className="h-4 w-4 shrink-0"
                                         checked={form.data.role_ids.includes(
                                             r.id,
                                         )}
@@ -472,9 +560,10 @@ function UsersTab({
                         )}
                     </div>
 
-                    <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
                         <input
                             type="checkbox"
+                            className="h-4 w-4"
                             checked={form.data.is_active}
                             onChange={(e) =>
                                 form.setData('is_active', e.target.checked)
@@ -487,7 +576,7 @@ function UsersTab({
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                            className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:min-h-10"
                         >
                             {editing ? 'Simpan Perubahan' : 'Buat Pengguna'}
                         </button>
@@ -495,7 +584,7 @@ function UsersTab({
                             <button
                                 type="button"
                                 onClick={cancelEdit}
-                                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                                className="min-h-11 rounded-xl border border-slate-300 px-3.5 py-2 text-sm hover:bg-slate-50 sm:min-h-10"
                             >
                                 Batal
                             </button>
@@ -607,102 +696,197 @@ function RosterTab({
                     Nomor mengikuti urutan baris di bawah.
                 </p>
 
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                    <table className="min-w-full divide-y divide-slate-200 text-sm">
-                        <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
-                            <tr>
-                                <th className="px-4 py-3">No</th>
-                                <th className="px-4 py-3">Divisi / Bidang</th>
-                                <th className="px-4 py-3">Nama Pegawai</th>
-                                <th className="px-4 py-3 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {roster.map((entry, index) => (
-                                <tr
-                                    key={entry.id}
-                                    className={cn(
-                                        !entry.is_active && 'opacity-50',
-                                    )}
-                                >
-                                    <td className="px-4 py-3 font-semibold text-slate-900">
-                                        {entry.sort_order}
-                                    </td>
-                                    <td className="px-4 py-3 text-slate-800">
-                                        {entry.division_name}
-                                        {!entry.is_active && (
-                                            <Badge variant="slate">
-                                                nonaktif
-                                            </Badge>
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-3 text-slate-600">
-                                        {entry.members
-                                            .map((m) => m.name)
-                                            .filter(Boolean)
-                                            .join(', ') || (
-                                            <span className="text-slate-400">
-                                                -
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="space-x-2 px-4 py-3 text-right whitespace-nowrap">
-                                        <button
-                                            type="button"
-                                            onClick={() => move(entry, 'up')}
-                                            disabled={index === 0}
-                                            className="text-xs font-semibold text-slate-500 hover:text-slate-900 disabled:opacity-30"
-                                            aria-label="Naikkan urutan"
-                                        >
-                                            ↑
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => move(entry, 'down')}
-                                            disabled={
-                                                index === roster.length - 1
-                                            }
-                                            className="text-xs font-semibold text-slate-500 hover:text-slate-900 disabled:opacity-30"
-                                            aria-label="Turunkan urutan"
-                                        >
-                                            ↓
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => startEdit(entry)}
-                                            title="Ubah"
-                                            aria-label="Ubah"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
-                                        >
-                                            <Pencil className="h-4 w-4" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setDeleteTarget(entry)
-                                            }
-                                            title="Hapus"
-                                            aria-label="Hapus"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
-                                        >
-                                            <Trash className="h-4 w-4" />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            {roster.length === 0 && (
+                <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-slate-200 text-sm">
+                            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                                 <tr>
-                                    <td
-                                        colSpan={4}
-                                        className="px-4 py-8 text-center text-sm text-slate-500"
-                                    >
-                                        Belum ada baris. Tambahkan di panel
-                                        sebelah.
-                                    </td>
+                                    <th className="px-4 py-3">No</th>
+                                    <th className="px-4 py-3">
+                                        Divisi / Bidang
+                                    </th>
+                                    <th className="px-4 py-3">Nama Pegawai</th>
+                                    <th className="px-4 py-3 text-right">
+                                        Aksi
+                                    </th>
                                 </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {roster.map((entry, index) => (
+                                    <tr
+                                        key={entry.id}
+                                        className={cn(
+                                            !entry.is_active && 'opacity-50',
+                                        )}
+                                    >
+                                        <td className="px-4 py-3 font-semibold text-slate-900">
+                                            {entry.sort_order}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-800">
+                                            {entry.division_name}
+                                            {!entry.is_active && (
+                                                <Badge variant="slate">
+                                                    nonaktif
+                                                </Badge>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-600">
+                                            {entry.members
+                                                .map((m) => m.name)
+                                                .filter(Boolean)
+                                                .join(', ') || (
+                                                <span className="text-slate-400">
+                                                    -
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <div className="inline-flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        move(entry, 'up')
+                                                    }
+                                                    disabled={index === 0}
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30"
+                                                    aria-label="Naikkan urutan"
+                                                >
+                                                    ↑
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        move(entry, 'down')
+                                                    }
+                                                    disabled={
+                                                        index ===
+                                                        roster.length - 1
+                                                    }
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30"
+                                                    aria-label="Turunkan urutan"
+                                                >
+                                                    ↓
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        startEdit(entry)
+                                                    }
+                                                    title="Ubah"
+                                                    aria-label="Ubah"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                >
+                                                    <Pencil
+                                                        className="h-4 w-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setDeleteTarget(entry)
+                                                    }
+                                                    title="Hapus"
+                                                    aria-label="Hapus"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                >
+                                                    <Trash
+                                                        className="h-4 w-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {roster.length === 0 && (
+                                    <tr>
+                                        <td
+                                            colSpan={4}
+                                            className="px-4 py-8 text-center text-sm text-slate-500"
+                                        >
+                                            Belum ada baris. Tambahkan di panel
+                                            sebelah.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div className="space-y-3 md:hidden">
+                    {roster.map((entry, index) => (
+                        <div
+                            key={`card-${entry.id}`}
+                            className={cn(
+                                'rounded-2xl border border-slate-200 bg-white p-4 shadow-xs',
+                                !entry.is_active && 'opacity-60',
                             )}
-                        </tbody>
-                    </table>
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-sm font-bold text-slate-900">
+                                    #{entry.sort_order} · {entry.division_name}
+                                </span>
+                                {!entry.is_active && (
+                                    <Badge variant="slate">nonaktif</Badge>
+                                )}
+                            </div>
+                            <p className="mt-1.5 text-xs text-slate-600">
+                                {entry.members
+                                    .map((m) => m.name)
+                                    .filter(Boolean)
+                                    .join(', ') || 'Belum ada anggota'}
+                            </p>
+                            <div className="mt-3 flex items-center justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => move(entry, 'up')}
+                                    disabled={index === 0}
+                                    aria-label={`Naikkan ${entry.division_name}`}
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-30"
+                                >
+                                    ↑
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => move(entry, 'down')}
+                                    disabled={index === roster.length - 1}
+                                    aria-label={`Turunkan ${entry.division_name}`}
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-30"
+                                >
+                                    ↓
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => startEdit(entry)}
+                                    aria-label={`Ubah ${entry.division_name}`}
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                >
+                                    <Pencil
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteTarget(entry)}
+                                    aria-label={`Hapus ${entry.division_name}`}
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                >
+                                    <Trash
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                    {roster.length === 0 && (
+                        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
+                            Belum ada baris. Tambahkan pada formulir di bawah.
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -776,9 +960,10 @@ function RosterTab({
                     />
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700">
                     <input
                         type="checkbox"
+                        className="h-4 w-4"
                         checked={form.data.is_active}
                         onChange={(e) =>
                             form.setData('is_active', e.target.checked)
@@ -791,7 +976,7 @@ function RosterTab({
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                        className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:min-h-10"
                     >
                         {editing ? 'Simpan Perubahan' : 'Tambah Baris'}
                     </button>
@@ -799,7 +984,7 @@ function RosterTab({
                         <button
                             type="button"
                             onClick={cancelEdit}
-                            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                            className="min-h-11 rounded-xl border border-slate-300 px-3.5 py-2 text-sm hover:bg-slate-50 sm:min-h-10"
                         >
                             Batal
                         </button>

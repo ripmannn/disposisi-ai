@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type SheetAction = { number: number; label: string };
 
@@ -311,9 +311,10 @@ export function DispositionSheetPreview({
     );
 }
 
+const SHEET_WIDTH = 820;
+
 /**
- * A PDF-reader-like frame: keeps the sheet scrollable and lets the user zoom
- * in/out. Used to host the live preview while creating/editing a disposition.
+ * PDF-like preview frame with ResizeObserver auto-fit and manual zoom controls.
  */
 export function SheetPreviewFrame({
     title = 'Pratinjau Lembar Disposisi',
@@ -324,27 +325,74 @@ export function SheetPreviewFrame({
     defaultZoom?: number;
     children: React.ReactNode;
 }) {
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const sheetRef = useRef<HTMLDivElement>(null);
+    const [fitZoom, setFitZoom] = useState(defaultZoom);
     const [zoom, setZoom] = useState(defaultZoom);
+    const [manualZoom, setManualZoom] = useState(false);
+    const [sheetHeight, setSheetHeight] = useState(960);
 
-    const change = (delta: number) =>
+    useEffect(() => {
+        const viewport = viewportRef.current;
+        const sheet = sheetRef.current;
+        if (!viewport || !sheet) {
+            return;
+        }
+
+        function measure() {
+            if (!viewport || !sheet) {
+                return;
+            }
+            const available = Math.max(240, viewport.clientWidth - 24);
+            const nextFit = Math.min(
+                defaultZoom,
+                Math.max(
+                    0.3,
+                    Math.floor((available / SHEET_WIDTH) * 100) / 100,
+                ),
+            );
+            setFitZoom(nextFit);
+            if (!manualZoom) {
+                setZoom(nextFit);
+            }
+            if (sheet.offsetHeight > 0) {
+                setSheetHeight(sheet.offsetHeight);
+            }
+        }
+
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(viewport);
+        observer.observe(sheet);
+        return () => observer.disconnect();
+    }, [defaultZoom, manualZoom]);
+
+    const change = (delta: number) => {
+        setManualZoom(true);
         setZoom((current) =>
             Math.min(
                 1.5,
                 Math.max(0.3, Math.round((current + delta) * 100) / 100),
             ),
         );
+    };
+
+    const resetZoom = () => {
+        setManualZoom(false);
+        setZoom(fitZoom);
+    };
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/70">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/70">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
                 <span className="text-xs font-semibold text-slate-600">
                     {title}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                     <button
                         type="button"
                         onClick={() => change(-0.1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 sm:h-8 sm:w-8"
                         aria-label="Perkecil"
                     >
                         −
@@ -355,23 +403,41 @@ export function SheetPreviewFrame({
                     <button
                         type="button"
                         onClick={() => change(0.1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 sm:h-8 sm:w-8"
                         aria-label="Perbesar"
                     >
                         +
                     </button>
                     <button
                         type="button"
-                        onClick={() => setZoom(defaultZoom)}
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                        onClick={resetZoom}
+                        className="min-h-10 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:min-h-8"
                     >
                         Reset
                     </button>
                 </div>
             </div>
-            <div className="max-h-[80vh] overflow-auto p-4">
-                <div className="mx-auto w-fit" style={{ zoom }}>
-                    {children}
+            <div
+                ref={viewportRef}
+                className="max-h-[60dvh] overflow-auto p-3 sm:p-4 xl:max-h-[80vh]"
+            >
+                <div
+                    className="mx-auto"
+                    style={{
+                        width: `${Math.round(SHEET_WIDTH * zoom)}px`,
+                        height: `${Math.round(sheetHeight * zoom)}px`,
+                    }}
+                >
+                    <div
+                        ref={sheetRef}
+                        style={{
+                            width: `${SHEET_WIDTH}px`,
+                            transform: `scale(${zoom})`,
+                            transformOrigin: 'top left',
+                        }}
+                    >
+                        {children}
+                    </div>
                 </div>
             </div>
         </div>

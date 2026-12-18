@@ -41,7 +41,7 @@ export default function OutgoingLettersEdit({
 
             <ConfirmForm
                 onConfirm={submit}
-                className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
             >
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
@@ -124,14 +124,14 @@ export default function OutgoingLettersEdit({
                         onChange={(e) =>
                             form.setData('file', e.target.files?.[0] ?? null)
                         }
-                        className="text-xs"
+                        className="w-full max-w-full text-xs text-slate-700"
                     />
                 </div>
                 <div className="flex justify-end">
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white"
+                        className="min-h-11 w-full rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:w-auto"
                     >
                         Simpan Perubahan
                     </button>

@@ -164,7 +164,7 @@ export default function IncomingLettersCreate({
                 onConfirm={submit}
                 className="mx-auto max-w-5xl space-y-6"
             >
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
                     <p className="mb-3 text-sm font-semibold text-slate-900">
                         Metode Pencatatan
                     </p>
@@ -172,7 +172,7 @@ export default function IncomingLettersCreate({
                         <button
                             type="button"
                             onClick={() => form.setData('mode', 'manual')}
-                            className={`rounded-xl border p-4 text-left transition ${
+                            className={`min-h-11 rounded-xl border p-4 text-left transition ${
                                 form.data.mode === 'manual'
                                     ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
                                     : 'border-slate-200 hover:bg-slate-50'
@@ -268,7 +268,7 @@ export default function IncomingLettersCreate({
                     {isOcr && !aiReadiness.tesseract_ready && (
                         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
                             <strong>Tesseract OCR</strong> belum terdeteksi di
-                            server. Mode OCR lokal memerlukannya — pasang
+                            server. Mode OCR lokal memerlukannya: pasang
                             Tesseract (dan language pack Indonesia), lalu muat
                             ulang halaman.
                         </div>
@@ -283,7 +283,7 @@ export default function IncomingLettersCreate({
                     />
                 )}
 
-                <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-slate-700">
@@ -363,7 +363,7 @@ export default function IncomingLettersCreate({
                             </p>
 
                             <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                                <label className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10">
                                     Pilih File
                                     <input
                                         type="file"
@@ -377,7 +377,7 @@ export default function IncomingLettersCreate({
                                         }
                                     />
                                 </label>
-                                <label className="cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+                                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 sm:min-h-10">
                                     Ambil dari Kamera
                                     <input
                                         type="file"
@@ -398,7 +398,7 @@ export default function IncomingLettersCreate({
                                         onClick={() =>
                                             form.setData('file', null)
                                         }
-                                        className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                                        className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 sm:min-h-10"
                                     >
                                         Hapus
                                     </button>
@@ -563,7 +563,7 @@ export default function IncomingLettersCreate({
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-800 disabled:opacity-60"
+                            className="min-h-11 w-full rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-800 disabled:opacity-60 sm:w-auto"
                         >
                             {form.processing
                                 ? 'Memproses...'

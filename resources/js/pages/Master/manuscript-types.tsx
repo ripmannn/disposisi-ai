@@ -46,84 +46,154 @@ export default function ManuscriptTypes({
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
-                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                        <table className="min-w-full divide-y divide-slate-200 text-sm">
-                            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
-                                <tr>
-                                    <th className="px-4 py-3">Kode</th>
-                                    <th className="px-4 py-3">
-                                        Nama Jenis Naskah
-                                    </th>
-                                    <th className="px-4 py-3">Status</th>
-                                    {canManage && (
-                                        <th className="px-4 py-3 text-right">
-                                            Aksi
+                    <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-slate-200 text-sm">
+                                <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                                    <tr>
+                                        <th className="px-4 py-3">Kode</th>
+                                        <th className="px-4 py-3">
+                                            Nama Jenis Naskah
                                         </th>
-                                    )}
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {manuscriptTypes.map((item) => (
-                                    <tr key={item.id}>
-                                        <td className="px-4 py-3 font-mono font-semibold text-blue-800">
-                                            {item.code}
-                                        </td>
-                                        <td className="px-4 py-3 font-medium text-slate-900">
-                                            {item.name}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant={
-                                                    item.is_active
-                                                        ? 'emerald'
-                                                        : 'slate'
-                                                }
-                                            >
-                                                {item.is_active
-                                                    ? 'Aktif'
-                                                    : 'Nonaktif'}
-                                            </Badge>
-                                        </td>
+                                        <th className="px-4 py-3">Status</th>
                                         {canManage && (
-                                            <td className="px-4 py-3 text-right">
-                                                <div className="inline-flex items-center gap-1.5">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setEditing(item);
-                                                            form.setData({
-                                                                code: item.code,
-                                                                name: item.name,
-                                                                is_active:
-                                                                    item.is_active,
-                                                            });
-                                                        }}
-                                                        title="Ubah"
-                                                        aria-label="Ubah"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
-                                                    >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setDeleteTarget(
-                                                                item,
-                                                            )
-                                                        }
-                                                        title="Hapus"
-                                                        aria-label="Hapus"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
-                                                    >
-                                                        <Trash className="h-4 w-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
+                                            <th className="px-4 py-3 text-right">
+                                                Aksi
+                                            </th>
                                         )}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {manuscriptTypes.map((item) => (
+                                        <tr key={item.id}>
+                                            <td className="px-4 py-3 font-mono font-semibold text-blue-800">
+                                                {item.code}
+                                            </td>
+                                            <td className="px-4 py-3 font-medium text-slate-900">
+                                                {item.name}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant={
+                                                        item.is_active
+                                                            ? 'emerald'
+                                                            : 'slate'
+                                                    }
+                                                >
+                                                    {item.is_active
+                                                        ? 'Aktif'
+                                                        : 'Nonaktif'}
+                                                </Badge>
+                                            </td>
+                                            {canManage && (
+                                                <td className="px-4 py-3 text-right whitespace-nowrap">
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setEditing(
+                                                                    item,
+                                                                );
+                                                                form.setData({
+                                                                    code: item.code,
+                                                                    name: item.name,
+                                                                    is_active:
+                                                                        item.is_active,
+                                                                });
+                                                            }}
+                                                            title="Ubah"
+                                                            aria-label="Ubah"
+                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                        >
+                                                            <Pencil
+                                                                className="h-4 w-4"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setDeleteTarget(
+                                                                    item,
+                                                                )
+                                                            }
+                                                            title="Hapus"
+                                                            aria-label="Hapus"
+                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                        >
+                                                            <Trash
+                                                                className="h-4 w-4"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div className="space-y-3 md:hidden">
+                        {manuscriptTypes.map((item) => (
+                            <div
+                                key={`card-${item.id}`}
+                                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-mono text-sm font-bold text-blue-800">
+                                        {item.code}
+                                    </span>
+                                    <Badge
+                                        variant={
+                                            item.is_active ? 'emerald' : 'slate'
+                                        }
+                                    >
+                                        {item.is_active ? 'Aktif' : 'Nonaktif'}
+                                    </Badge>
+                                </div>
+                                <p className="mt-1.5 text-sm font-medium text-slate-900">
+                                    {item.name}
+                                </p>
+                                {canManage && (
+                                    <div className="mt-3 flex items-center justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setEditing(item);
+                                                form.setData({
+                                                    code: item.code,
+                                                    name: item.name,
+                                                    is_active: item.is_active,
+                                                });
+                                            }}
+                                            aria-label={`Ubah ${item.code}`}
+                                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                        >
+                                            <Pencil
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setDeleteTarget(item)
+                                            }
+                                            aria-label={`Hapus ${item.code}`}
+                                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                        >
+                                            <Trash
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
                     </div>
                 </div>
 
@@ -170,9 +240,10 @@ export default function ManuscriptTypes({
                                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                             />
                         </div>
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className="flex min-h-11 items-center gap-2 text-sm">
                             <input
                                 type="checkbox"
+                                className="h-4 w-4"
                                 checked={form.data.is_active}
                                 onChange={(e) =>
                                     form.setData('is_active', e.target.checked)
@@ -184,7 +255,7 @@ export default function ManuscriptTypes({
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+                                className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:min-h-10"
                             >
                                 Simpan
                             </button>
@@ -195,7 +266,7 @@ export default function ManuscriptTypes({
                                         setEditing(null);
                                         form.reset();
                                     }}
-                                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                                    className="min-h-11 rounded-xl border border-slate-300 px-3.5 py-2 text-sm hover:bg-slate-50 sm:min-h-10"
                                 >
                                     Batal
                                 </button>
@@ -210,7 +281,7 @@ export default function ManuscriptTypes({
                 title="Hapus Jenis Naskah"
                 itemName={
                     deleteTarget
-                        ? `${deleteTarget.code} — ${deleteTarget.name}`
+                        ? `${deleteTarget.code} - ${deleteTarget.name}`
                         : null
                 }
                 description="Jenis naskah hanya dapat dihapus jika belum digunakan oleh surat keluar."

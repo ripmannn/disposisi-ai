@@ -90,19 +90,19 @@ export default function IncomingLettersIndex({
             title="Surat Masuk"
             subtitle="Pencatatan, ekstraksi dokumen AI, verifikasi draft, dan arsip surat masuk"
             actions={
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     {canImportExport && (
                         <>
                             <button
                                 type="button"
                                 onClick={() => setShowImport((v) => !v)}
-                                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9"
                             >
                                 Impor Excel/CSV
                             </button>
                             <a
                                 href="/api/incoming-letters/export"
-                                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-9"
                             >
                                 Ekspor Excel
                             </a>
@@ -111,7 +111,7 @@ export default function IncomingLettersIndex({
                     {canCreate && (
                         <Link
                             href="/incoming-letters/create"
-                            className="rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:text-sm"
+                            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:min-h-9 sm:flex-none sm:text-sm"
                         >
                             + Tambah Surat Masuk
                         </Link>
@@ -122,14 +122,14 @@ export default function IncomingLettersIndex({
             <Head title="Surat Masuk" />
 
             {filters.awaiting_disposition && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <div className="mb-4 flex flex-col items-stretch justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center">
                     <span>
                         Menampilkan{' '}
                         <strong>surat final yang menunggu disposisi</strong>.
                     </span>
                     <Link
                         href="/incoming-letters"
-                        className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-amber-400 bg-white px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 sm:min-h-9"
                     >
                         Tampilkan semua surat
                     </Link>
@@ -145,7 +145,7 @@ export default function IncomingLettersIndex({
             {showImport && (
                 <ConfirmForm
                     onConfirm={submitImport}
-                    className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4"
+                    className="mb-4 flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 sm:flex-row sm:flex-wrap sm:items-center"
                 >
                     <input
                         type="file"
@@ -157,7 +157,7 @@ export default function IncomingLettersIndex({
                                 e.target.files?.[0] ?? null,
                             )
                         }
-                        className="text-xs text-slate-700"
+                        className="w-full max-w-full text-xs text-slate-700 sm:w-auto"
                     />
                     <span className="text-xs text-slate-500">
                         Kolom: nomor_surat, tanggal_surat, tanggal_terima,
@@ -166,7 +166,7 @@ export default function IncomingLettersIndex({
                     <button
                         type="submit"
                         disabled={importHttp.processing}
-                        className="rounded-xl bg-blue-700 px-3.5 py-1.5 text-xs font-semibold text-white"
+                        className="min-h-11 w-full rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white sm:min-h-9 sm:w-auto"
                     >
                         {importHttp.processing
                             ? 'Mengimpor...'
@@ -182,7 +182,7 @@ export default function IncomingLettersIndex({
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
                     placeholder="Cari no. agenda, no. surat, pengirim, perihal..."
-                    className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 lg:col-span-6"
+                    className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 sm:min-h-10 lg:col-span-6"
                 />
                 <SelectMenu
                     value={urgency}
@@ -208,37 +208,37 @@ export default function IncomingLettersIndex({
                     ]}
                 />
                 <div className="flex min-w-0 items-center gap-2 lg:col-span-4">
-                    <span className="shrink-0 text-xs font-medium text-slate-500">
+                    <span className="w-12 shrink-0 text-xs font-medium text-slate-500 sm:w-auto">
                         Dari
                     </span>
                     <input
                         type="date"
                         value={dateFrom}
                         onChange={(e) => setDateFrom(e.target.value)}
-                        className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                        className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:min-h-10"
                         title="Dari tanggal"
                         aria-label="Dari tanggal"
                     />
                 </div>
                 <div className="flex min-w-0 items-center gap-2 lg:col-span-4">
-                    <span className="shrink-0 text-xs font-medium text-slate-500">
+                    <span className="w-12 shrink-0 text-xs font-medium text-slate-500 sm:w-auto">
                         Sampai
                     </span>
                     <input
                         type="date"
                         value={dateTo}
                         onChange={(e) => setDateTo(e.target.value)}
-                        className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                        className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:min-h-10"
                         title="Sampai tanggal"
                         aria-label="Sampai tanggal"
                     />
                 </div>
-                <div className="flex min-w-0 items-center justify-end gap-2 sm:col-span-2 lg:col-span-4">
+                <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:col-span-2 lg:col-span-4">
                     {(search || urgency || status || dateFrom || dateTo) && (
                         <button
                             type="button"
                             onClick={resetFilters}
-                            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10"
                         >
                             Reset
                         </button>
@@ -246,14 +246,14 @@ export default function IncomingLettersIndex({
                     <button
                         type="button"
                         onClick={applyFilters}
-                        className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:w-auto lg:flex-1"
+                        className="min-h-11 flex-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10 sm:flex-none lg:flex-1"
                     >
                         Terapkan Filter
                     </button>
                 </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 text-sm">
                         <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
@@ -402,12 +402,117 @@ export default function IncomingLettersIndex({
                 />
             </div>
 
+            <div className="space-y-3 md:hidden">
+                {letters.data.length === 0 ? (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
+                        Belum ada data surat masuk yang sesuai filter.
+                    </div>
+                ) : (
+                    letters.data.map((letter) => (
+                        <div
+                            key={`card-${letter.id}`}
+                            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-mono text-xs font-semibold text-blue-800">
+                                    {letter.agenda_number ?? '-'}
+                                </span>
+                                <UrgencyBadge urgency={letter.urgency} />
+                            </div>
+                            <p className="mt-2 text-sm font-semibold break-words text-slate-900">
+                                {letter.subject ?? '(Menunggu review draft)'}
+                            </p>
+                            <p className="mt-0.5 text-xs break-words text-slate-600">
+                                {letter.sender ?? '(Belum diisi)'} ·{' '}
+                                {letter.letter_number ?? '-'}
+                            </p>
+                            <p className="mt-0.5 text-xs text-slate-500">
+                                Tgl Surat: {letter.letter_date ?? '-'}
+                            </p>
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                <LetterStatusBadge status={letter.status} />
+                                <ExtractionStatusBadge
+                                    status={letter.extraction_status}
+                                />
+                                {letter.status !== 'draft' &&
+                                    ((letter.dispositions_count ?? 0) > 0 ? (
+                                        <Badge variant="emerald">
+                                            Sudah didisposisi
+                                        </Badge>
+                                    ) : (
+                                        <Badge variant="amber">
+                                            Belum didisposisi
+                                        </Badge>
+                                    ))}
+                            </div>
+                            <div className="mt-3 flex items-center justify-end gap-2">
+                                <Link
+                                    href={`/incoming-letters/${letter.id}`}
+                                    title="Detail"
+                                    aria-label="Detail"
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                                >
+                                    <Eye
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                                {canEdit && (
+                                    <Link
+                                        href={`/incoming-letters/${letter.id}/edit`}
+                                        title={
+                                            letter.status === 'draft'
+                                                ? 'Review'
+                                                : 'Ubah'
+                                        }
+                                        aria-label={
+                                            letter.status === 'draft'
+                                                ? 'Review'
+                                                : 'Ubah'
+                                        }
+                                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                    >
+                                        <Pencil
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                )}
+                                {canDelete && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setDeleteTarget(letter)}
+                                        title="Hapus"
+                                        aria-label="Hapus"
+                                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                    >
+                                        <Trash
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    ))
+                )}
+
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <Pagination
+                        links={letters.links}
+                        from={letters.from}
+                        to={letters.to}
+                        total={letters.total}
+                    />
+                </div>
+            </div>
+
             <ConfirmDeleteModal
                 open={deleteTarget !== null}
                 title="Hapus Surat Masuk"
                 itemName={
                     deleteTarget
-                        ? `${deleteTarget.agenda_number ?? `#${deleteTarget.id}`} — ${deleteTarget.subject ?? '(Tanpa Perihal)'}`
+                        ? `${deleteTarget.agenda_number ?? `#${deleteTarget.id}`} - ${deleteTarget.subject ?? '(Tanpa Perihal)'}`
                         : null
                 }
                 description="Surat masuk yang dihapus akan dipindahkan ke arsip terhapus (soft delete)."

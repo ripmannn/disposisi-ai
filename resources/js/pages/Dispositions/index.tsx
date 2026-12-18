@@ -121,7 +121,7 @@ export default function DispositionsIndex({
                 canCreate && (
                     <Link
                         href="/dispositions/create"
-                        className="rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:text-sm"
+                        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:min-h-9 sm:w-auto sm:text-sm"
                     >
                         + Buat Disposisi
                     </Link>
@@ -137,7 +137,7 @@ export default function DispositionsIndex({
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
                     placeholder="Cari nomor disposisi, perihal surat, pengirim..."
-                    className="min-w-[12rem] flex-1 basis-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:basis-auto"
+                    className="min-h-11 min-w-0 flex-1 basis-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:min-h-10 sm:basis-auto"
                 />
                 <SelectMenu
                     value={stage}
@@ -164,7 +164,7 @@ export default function DispositionsIndex({
                 <button
                     type="button"
                     onClick={applyFilters}
-                    className="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+                    className="min-h-11 w-full shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10 sm:w-auto"
                 >
                     Filter
                 </button>
@@ -172,7 +172,7 @@ export default function DispositionsIndex({
 
             {canSeeAll && team === '' && teamSummary.length > 0 && (
                 <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
                         <h3 className="text-sm font-semibold text-slate-900">
                             Jumlah Disposisi per Tim
                         </h3>
@@ -186,12 +186,10 @@ export default function DispositionsIndex({
                                 key={t.id}
                                 type="button"
                                 onClick={() => filterByTeam(t.id)}
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50"
+                                className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50"
                             >
-                                <span className="max-w-[18rem] truncate">
-                                    {t.division}
-                                </span>
-                                <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                                <span className="truncate">{t.division}</span>
+                                <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
                                     {t.total}
                                 </span>
                             </button>
@@ -208,7 +206,7 @@ export default function DispositionsIndex({
                         onClick={() => setTab(key)}
                         aria-pressed={tab === key}
                         className={cn(
-                            'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+                            'min-h-11 flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:min-h-9 sm:flex-none sm:py-1.5',
                             tab === key
                                 ? 'bg-blue-700 text-white'
                                 : 'text-slate-600 hover:bg-slate-100',
@@ -427,7 +425,7 @@ export default function DispositionsIndex({
                             key={`letter-card-${letter.id}`}
                             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
                         >
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <Badge variant="amber">Belum didisposisi</Badge>
                                 {letter.urgency && (
                                     <UrgencyBadge urgency={letter.urgency} />
@@ -444,10 +442,13 @@ export default function DispositionsIndex({
                             </p>
                             <Link
                                 href={`/dispositions/create?incoming_letter_id=${letter.id}`}
-                                className="mt-3 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                                className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                             >
                                 Beri Disposisi
-                                <ArrowUpRight className="h-3.5 w-3.5" />
+                                <ArrowUpRight
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                />
                             </Link>
                         </div>
                     ))}
@@ -457,7 +458,7 @@ export default function DispositionsIndex({
                         key={`disp-card-${disp.id}`}
                         className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
                     >
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-mono text-xs font-semibold text-blue-800">
                                 {disp.disposition_number}
                             </span>
@@ -517,23 +518,26 @@ export default function DispositionsIndex({
                                 </dd>
                             </div>
                         </dl>
-                        <div className="mt-3 flex items-center justify-end gap-1.5">
+                        <div className="mt-3 flex items-center justify-end gap-2">
                             <Link
                                 href={`/dispositions/${disp.id}`}
                                 title="Detail / DOCX"
                                 aria-label="Detail / DOCX"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
                             >
-                                <Eye className="h-4 w-4" />
+                                <Eye className="h-4 w-4" aria-hidden="true" />
                             </Link>
                             {canEdit && (
                                 <Link
                                     href={`/dispositions/${disp.id}/edit`}
                                     title="Ubah"
                                     aria-label="Ubah"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
                                 >
-                                    <Pencil className="h-4 w-4" />
+                                    <Pencil
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
                                 </Link>
                             )}
                             {canDelete && (
@@ -542,9 +546,12 @@ export default function DispositionsIndex({
                                     onClick={() => setDeleteTarget(disp)}
                                     title="Hapus"
                                     aria-label="Hapus"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
                                 >
-                                    <Trash className="h-4 w-4" />
+                                    <Trash
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
                                 </button>
                             )}
                         </div>

@@ -137,12 +137,12 @@ export default function IncomingLettersEdit({
             subtitle="Periksa hasil ekstraksi AI dan pastikan metadata akurat sebelum verifikasi final"
             backHref={`/incoming-letters/${letter.id}`}
             actions={
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <LetterStatusBadge status={letter.status} />
                     <ExtractionStatusBadge status={letter.extraction_status} />
                     <Link
                         href={`/incoming-letters/${letter.id}`}
-                        className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+                        className="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                         Detail
                     </Link>
@@ -154,10 +154,10 @@ export default function IncomingLettersEdit({
             {isProcessingAi && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
                     <div className="flex items-center gap-3">
-                        <span className="h-2.5 w-2.5 animate-ping rounded-full bg-blue-600" />
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600" />
                         <span>
-                            Sedang menjalankan OCR lokal & ekstraksi Gemini AI.
-                            Halaman akan diperbarui otomatis...
+                            Sedang menjalankan OCR lokal &amp; ekstraksi Gemini
+                            AI. Halaman akan diperbarui otomatis...
                         </span>
                     </div>
                     {letter.file_path && !isConfidential && (
@@ -165,7 +165,7 @@ export default function IncomingLettersEdit({
                             type="button"
                             disabled={extractHttp.processing}
                             onClick={triggerReExtract}
-                            className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                            className="min-h-11 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50 sm:min-h-9"
                         >
                             {extractHttp.processing
                                 ? 'Memproses...'
@@ -213,9 +213,9 @@ export default function IncomingLettersEdit({
             <div className="grid gap-6 lg:grid-cols-2">
                 <ConfirmForm
                     onConfirm={saveDraft}
-                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
                 >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-base font-semibold text-slate-900">
                             Metadata Surat Masuk
                         </h2>
@@ -226,7 +226,7 @@ export default function IncomingLettersEdit({
                                     extractHttp.processing || isProcessingAi
                                 }
                                 onClick={triggerReExtract}
-                                className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                                className="min-h-10 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50 sm:min-h-9"
                             >
                                 Ekstraksi Ulang AI
                             </button>
@@ -396,11 +396,11 @@ export default function IncomingLettersEdit({
                         )}
                     </div>
 
-                    <div className="flex flex-wrap justify-end gap-2 pt-2">
+                    <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:flex-wrap sm:justify-end">
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10 sm:w-auto"
                         >
                             Simpan Perubahan
                         </button>
@@ -409,7 +409,7 @@ export default function IncomingLettersEdit({
                                 type="button"
                                 disabled={form.processing}
                                 onClick={verifyAndSave}
-                                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
+                                className="min-h-11 w-full rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 sm:min-h-10 sm:w-auto"
                             >
                                 Verifikasi & Simpan Final
                             </button>
@@ -418,7 +418,7 @@ export default function IncomingLettersEdit({
                 </ConfirmForm>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                    <h3 className="mb-3 text-sm font-semibold text-slate-900">
+                    <h3 className="mb-3 text-sm font-semibold break-words text-slate-900">
                         Pratinjau Dokumen (
                         {letter.file_name ?? 'Tidak ada lampiran'})
                     </h3>
@@ -427,13 +427,13 @@ export default function IncomingLettersEdit({
                             <iframe
                                 src={`/incoming-letters/${letter.id}/preview`}
                                 title="Pratinjau PDF Surat Masuk"
-                                className="h-[540px] w-full rounded-xl border border-slate-200"
+                                className="h-[60dvh] min-h-[300px] w-full rounded-xl border border-slate-200 sm:h-[540px]"
                             />
                         ) : (
                             <img
                                 src={`/incoming-letters/${letter.id}/preview`}
                                 alt={letter.file_name ?? 'Lampiran'}
-                                className="max-h-[540px] w-full rounded-xl border border-slate-200 object-contain"
+                                className="max-h-[60dvh] w-full rounded-xl border border-slate-200 object-contain sm:max-h-[540px]"
                             />
                         )
                     ) : (
