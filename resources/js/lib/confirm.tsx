@@ -47,6 +47,14 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
     });
 }
 
+function resolveConfirm(ok: boolean): void {
+    const current = resolver;
+    resolver = null;
+    state = { options: null };
+    emit();
+    current?.(ok);
+}
+
 /** Wadah dialog konfirmasi global, dirender sekali di AppLayout. */
 export function ConfirmHost() {
     const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -54,14 +62,6 @@ export function ConfirmHost() {
 
     if (!options) {
         return null;
-    }
-
-    function finish(ok: boolean) {
-        const current = resolver;
-        resolver = null;
-        state = { options: null };
-        emit();
-        current?.(ok);
     }
 
     return (
@@ -72,8 +72,8 @@ export function ConfirmHost() {
             description={options.description}
             confirmLabel={options.confirmLabel ?? 'Ya, Lanjutkan'}
             icon={<CircleExclamationPoint className="h-5 w-5" />}
-            onConfirm={() => finish(true)}
-            onClose={() => finish(false)}
+            onConfirm={() => resolveConfirm(true)}
+            onClose={() => resolveConfirm(false)}
         />
     );
 }
@@ -107,7 +107,7 @@ export function UnsavedGuard({ dirty }: { dirty: boolean }) {
 
             const visit = event.detail.visit;
             const method = (visit.method ?? 'get').toLowerCase();
-            if (method !== 'get' || !dirtyRef.current) {
+            if (visit.prefetch || method !== 'get' || !dirtyRef.current) {
                 return;
             }
 
