@@ -2,7 +2,9 @@
 
 use App\Models\User;
 use App\Notifications\TestPushNotification;
+use App\Notifications\UnreadNotificationsReminder;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 function pushPayload(string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc123'): array
 {
@@ -61,4 +63,42 @@ it('mengirim notifikasi tes hanya bila sudah berlangganan', function () {
 
 it('mewajibkan login untuk berlangganan', function () {
     $this->postJson('/push-subscriptions', pushPayload())->assertUnauthorized();
+});
+
+it('mengingatkan notifikasi belum dibaca saat login', function () {
+    Notification::fake();
+    config(['webpush.vapid.public_key' => 'test-public-key']);
+
+    $user = User::factory()->create(['email' => 'pengingat@arsify.go.id']);
+    $user->updatePushSubscription(pushPayload()['endpoint'], 'key', 'auth', 'aes128gcm');
+    $user->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'test',
+        'data' => ['title' => 'Disposisi Baru', 'message' => 'Ada disposisi.'],
+    ]);
+
+    $this->post('/login', ['email' => 'pengingat@arsify.go.id', 'password' => 'password'])
+        ->assertSessionHas('success', "Selamat datang, {$user->name}! Anda punya 1 notifikasi belum dibaca.");
+
+    Notification::assertSentTo($user, UnreadNotificationsReminder::class);
+});
+
+it('mengirim pengingat harian hanya ke pengguna dengan notifikasi belum dibaca', function () {
+    Notification::fake();
+
+    $withUnread = User::factory()->create();
+    $withUnread->updatePushSubscription('https://push.example/a', 'key', 'auth', 'aes128gcm');
+    $withUnread->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'test',
+        'data' => ['title' => 'Lama', 'message' => 'Belum dibaca.'],
+    ]);
+
+    $allRead = User::factory()->create();
+    $allRead->updatePushSubscription('https://push.example/b', 'key', 'auth', 'aes128gcm');
+
+    $this->artisan('arsify:notify-unread')->assertSuccessful();
+
+    Notification::assertSentTo($withUnread, UnreadNotificationsReminder::class);
+    Notification::assertNotSentTo($allRead, UnreadNotificationsReminder::class);
 });

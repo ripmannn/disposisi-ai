@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 // Pengingat harian: tenggat disposisi dan kegiatan yang akan berlangsung.
 Schedule::command('arsify:notify-disposition-due')->dailyAt('07:00');
 Schedule::command('arsify:notify-event-reminder')->dailyAt('07:00');
+
+// Sekali sehari: ingatkan notifikasi yang belum ditandai dibaca agar tetap ditindaklanjuti.
+Schedule::command('arsify:notify-unread')->dailyAt('08:00');

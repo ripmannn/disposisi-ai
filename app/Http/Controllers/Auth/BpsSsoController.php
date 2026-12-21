@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\LoginWelcome;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -128,6 +129,6 @@ class BpsSsoController extends Controller
         );
 
         return redirect()->intended(route('dashboard'))
-            ->with('success', "Selamat datang, {$user->name}!");
+            ->with('success', LoginWelcome::handle($user));
     }
 }
