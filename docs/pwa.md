@@ -123,3 +123,26 @@ Setelah itu ikon ARSIFY muncul di layar utama dan terbuka seperti aplikasi.
   Manifest** untuk memastikan manifest & service worker terbaca.
 - Bila ingin `start_url` langsung ke halaman tertentu, ubah `start_url` (mis.
   `/dashboard`); namun `/` lebih aman karena menangani redirect login.
+
+## Status implementasi: Web Push (tahap 1 — laptop)
+
+Sudah terpasang:
+
+- `public/manifest.webmanifest`, ikon di `public/icons/`, meta iOS di `resources/views/app.blade.php`.
+- `public/sw.js`: menerima `push` dan membuka URL notifikasi saat diklik.
+- Paket `laravel-notification-channels/webpush`, tabel `push_subscriptions`, trait `HasPushSubscriptions` di `User`.
+- Trait `App\Notifications\Concerns\SendsWebPush`: semua notifikasi (disposisi baru, menunggu diteruskan, tenggat, pengingat agenda) ikut dikirim sebagai push bila pengguna sudah mengaktifkannya.
+- Endpoint `POST/DELETE /push-subscriptions` dan `POST /push-subscriptions/test`.
+- UI: sakelar **Notifikasi perangkat** + **Kirim notifikasi tes** di dropdown bel.
+
+Konfigurasi `.env` (buat kunci sekali dengan `php artisan webpush:vapid`, pakai kunci yang sama di produksi):
+
+```
+VAPID_SUBJECT=mailto:admin@domain-anda
+VAPID_PUBLIC_KEY=...
+VAPID_PRIVATE_KEY=...
+```
+
+Notifikasi disposisi dikirim lewat antrean, jadi `php artisan queue:work` (atau `composer dev`) harus berjalan. Notifikasi tes dikirim langsung tanpa antrean.
+
+Tahap berikutnya: iPhone (HTTPS via tunnel + Tambah ke Layar Utama), lalu Android.

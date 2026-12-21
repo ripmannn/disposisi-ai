@@ -6,8 +6,13 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <link rel="icon" href="/images/logo.png" type="image/png">
-        <link rel="apple-touch-icon" href="/images/logo.png">
-        
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#1d4ed8">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="ARSIFY">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
         @fonts
 

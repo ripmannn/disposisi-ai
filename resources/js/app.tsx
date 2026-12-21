@@ -1,5 +1,8 @@
 import { createInertiaApp, router } from '@inertiajs/react';
+import { registerServiceWorker } from '@/lib/push';
 import { toast } from '@/lib/toast';
+
+registerServiceWorker();
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 

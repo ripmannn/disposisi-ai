@@ -42,6 +42,7 @@ export type FlashMessages = {
 
 export type SharedPageProps = {
     name: string;
+    vapidPublicKey: string | null;
     auth: Auth;
     flash: FlashMessages;
     features: {

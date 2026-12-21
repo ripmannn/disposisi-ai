@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Disposition;
 use App\Models\User;
+use App\Notifications\Concerns\SendsWebPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,7 +15,7 @@ use Illuminate\Notifications\Notification;
  */
 class DispositionAssignedNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SendsWebPush;
 
     public function __construct(
         public readonly Disposition $disposition,
@@ -25,7 +26,7 @@ class DispositionAssignedNotification extends Notification implements ShouldQueu
      */
     public function via(User $notifiable): array
     {
-        return ['database', 'mail'];
+        return $this->withWebPush($notifiable, ['database', 'mail']);
     }
 
     /**

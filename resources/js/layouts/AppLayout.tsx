@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { PushToggle } from '@/components/PushToggle';
 import { SelectMenu } from '@/components/SelectMenu';
 import {
     IconArrowLeft,
@@ -720,6 +721,7 @@ export default function AppLayout({
                                             )}
                                         </div>
                                         <div className="border-t border-slate-100 bg-slate-50 p-2">
+                                            <PushToggle />
                                             <button
                                                 type="button"
                                                 onClick={() => {
