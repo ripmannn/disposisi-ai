@@ -18,6 +18,7 @@ import type { Disposition, Paginated, SharedPageProps } from '@/types';
 type TeamOption = {
     id: number;
     division_name: string;
+    members: string[];
 };
 
 type TeamSummary = {
@@ -96,6 +97,45 @@ export default function DispositionsIndex({
     const teamNameById = new Map(
         teamOptions.map((t) => [t.id, t.division_name] as const),
     );
+    const teamMembersById = new Map(
+        teamOptions.map((t) => [t.id, t.members] as const),
+    );
+
+    /**
+     * Penerima disposisi: bila sudah diteruskan pakai daftar penerima aktual,
+     * bila belum pakai anggota tim tujuan yang dipilih Kepala Biro.
+     */
+    function recipientNames(disp: Disposition): string[] {
+        const actual = (disp.recipients ?? [])
+            .map((r) => r.user?.name)
+            .filter((name): name is string => Boolean(name));
+
+        if (actual.length > 0) {
+            return actual;
+        }
+
+        const planned = (disp.forward_entry_ids ?? []).flatMap(
+            (id) => teamMembersById.get(id) ?? [],
+        );
+
+        return [...new Set(planned)];
+    }
+
+    function renderRecipients(disp: Disposition) {
+        const names = recipientNames(disp);
+
+        if (names.length === 0) {
+            return '-';
+        }
+
+        return (
+            <ul className="space-y-0.5">
+                {names.map((name) => (
+                    <li key={name}>{name}</li>
+                ))}
+            </ul>
+        );
+    }
 
     function applyFilters() {
         router.get(
@@ -357,10 +397,7 @@ export default function DispositionsIndex({
                                             '-'}
                                     </td>
                                     <td className="px-4 py-3 text-xs text-slate-700">
-                                        {disp.recipients
-                                            ?.map((r) => r.user?.name)
-                                            .filter(Boolean)
-                                            .join(', ') || '-'}
+                                        {renderRecipients(disp)}
                                     </td>
                                     <td className="px-4 py-3 whitespace-nowrap">
                                         <DispositionStageBadge
@@ -524,10 +561,7 @@ export default function DispositionsIndex({
                                     Penerima
                                 </dt>
                                 <dd className="text-slate-700">
-                                    {disp.recipients
-                                        ?.map((r) => r.user?.name)
-                                        .filter(Boolean)
-                                        .join(', ') || '-'}
+                                    {renderRecipients(disp)}
                                 </dd>
                             </div>
                             <div className="flex gap-2">

@@ -541,18 +541,29 @@ class DispositionController extends Controller
     }
 
     /**
-     * @return list<array{id: int, division_name: string}>
+     * Tim beserta nama anggotanya; dipakai untuk filter dan menampilkan
+     * penerima tujuan sebelum disposisi diteruskan Sekretaris.
+     *
+     * @return list<array{id: int, division_name: string, members: list<string>}>
      */
     private function teamOptions(): array
     {
         return array_values(
             ForwardRosterEntry::query()
+                ->with('members')
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get(['id', 'division_name'])
                 ->map(static fn (ForwardRosterEntry $entry): array => [
                     'id' => $entry->id,
                     'division_name' => $entry->division_name,
+                    'members' => array_values(
+                        $entry->members
+                            ->pluck('name')
+                            ->filter()
+                            ->map(static fn (mixed $name): string => (string) $name)
+                            ->all(),
+                    ),
                 ])
                 ->all(),
         );
