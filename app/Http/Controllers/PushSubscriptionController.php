@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\TestPushNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
 /**
  * Menyimpan / menghapus langganan Web Push perangkat pengguna.
@@ -57,7 +58,15 @@ class PushSubscriptionController extends Controller
             return response()->json(['message' => 'Perangkat belum mengaktifkan notifikasi.'], 422);
         }
 
-        $user->notifyNow(new TestPushNotification);
+        try {
+            $user->notifyNow(new TestPushNotification);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => 'Notifikasi tes gagal dikirim. Periksa konfigurasi VAPID di server.',
+            ], 500);
+        }
 
         return response()->json(['sent' => true]);
     }

@@ -71,7 +71,8 @@ class AuthenticatedSessionController extends Controller
             actor: $user,
         );
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('dashboard'))
+            ->with('success', "Selamat datang, {$user->name}!");
     }
 
     public function destroy(Request $request, ActivityLogger $activityLogger): RedirectResponse
@@ -93,6 +94,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('login')
+            ->with('success', 'Anda berhasil keluar. Sampai jumpa!');
     }
 }

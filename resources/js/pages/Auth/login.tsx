@@ -1,9 +1,23 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ToastHost, toast } from '@/lib/toast';
 import type { SharedPageProps } from '@/types';
 
 export default function Login({ status }: { status?: string | null }) {
-    const { features } = usePage<SharedPageProps>().props;
+    const { features, flash } = usePage<SharedPageProps>().props;
+
+    // Umpan balik setelah logout (flash dari server).
+    const handledFlash = useRef<unknown>(null);
+    useEffect(() => {
+        if (flash === handledFlash.current) {
+            return;
+        }
+        handledFlash.current = flash;
+
+        if (flash?.success) {
+            toast(flash.success, 'success');
+        }
+    }, [flash]);
     const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors } = useForm({
         email: '',
@@ -19,6 +33,7 @@ export default function Login({ status }: { status?: string | null }) {
     return (
         <>
             <Head title="Masuk - ARSIFY AI" />
+            <ToastHost />
             <div className="flex min-h-dvh flex-col justify-center bg-gradient-to-br from-slate-50 via-blue-50/60 to-slate-100 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
                 <div className="mx-auto w-full max-w-md">
                     <div className="mb-6 flex flex-col items-center text-center sm:mb-8">

@@ -127,6 +127,7 @@ class BpsSsoController extends Controller
             actor: $user,
         );
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('dashboard'))
+            ->with('success', "Selamat datang, {$user->name}!");
     }
 }

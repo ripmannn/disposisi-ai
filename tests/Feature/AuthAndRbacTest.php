@@ -17,7 +17,8 @@ test('active user can login and logout with activity logs', function () {
         'password' => 'password',
     ]);
 
-    $response->assertRedirect(route('dashboard'));
+    $response->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success', "Selamat datang, {$user->name}!");
     $this->assertAuthenticatedAs($user);
 
     $this->assertDatabaseHas('activity_logs', [
@@ -26,7 +27,9 @@ test('active user can login and logout with activity logs', function () {
         'module' => 'auth',
     ]);
 
-    $this->post('/logout')->assertRedirect(route('login'));
+    $this->post('/logout')
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('success', 'Anda berhasil keluar. Sampai jumpa!');
     $this->assertGuest();
 
     $this->assertDatabaseHas('activity_logs', [
