@@ -164,9 +164,6 @@ export default function DispositionsCreate({
                                         {lockedLetter.sender} (
                                         {lockedLetter.subject})
                                     </span>
-                                    <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200">
-                                        Terkunci
-                                    </span>
                                 </div>
                             ) : (
                                 <SelectMenu
