@@ -90,6 +90,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn (): ?string => $request->session()->get('success'),
                 'error' => fn (): ?string => $request->session()->get('error'),
+                'open_notifications' => fn (): bool => (bool) $request->session()->get('open_notifications', false),
             ],
             'notifications' => [
                 'unread_count' => fn (): int => $user ? $user->unreadNotifications()->count() : 0,

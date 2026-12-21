@@ -300,6 +300,10 @@ export default function AppLayout({
         if (flash?.error) {
             toast(flash.error, 'error');
         }
+        // Baru login & ada notifikasi belum dibaca: buka dropdown bel.
+        if (flash?.open_notifications) {
+            setShowNotifications(true);
+        }
     }, [flash]);
 
     const effectiveRoleSlug =

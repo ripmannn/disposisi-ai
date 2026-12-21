@@ -78,7 +78,8 @@ it('mengingatkan notifikasi belum dibaca saat login', function () {
     ]);
 
     $this->post('/login', ['email' => 'pengingat@arsify.go.id', 'password' => 'password'])
-        ->assertSessionHas('success', "Selamat datang, {$user->name}! Anda punya 1 notifikasi belum dibaca.");
+        ->assertSessionHas('success', "Selamat datang, {$user->name}! Anda punya 1 notifikasi belum dibaca.")
+        ->assertSessionHas('open_notifications', true);
 
     Notification::assertSentTo($user, UnreadNotificationsReminder::class);
 });

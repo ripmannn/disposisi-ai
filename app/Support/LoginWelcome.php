@@ -20,6 +20,9 @@ class LoginWelcome
             return $message;
         }
 
+        // Buka dropdown bel otomatis di halaman pertama setelah login.
+        session()->flash('open_notifications', true);
+
         if ($user->pushSubscriptions()->exists()) {
             $user->notify(new UnreadNotificationsReminder);
         }

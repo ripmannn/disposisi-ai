@@ -38,6 +38,7 @@ export type Auth = {
 export type FlashMessages = {
     success: string | null;
     error: string | null;
+    open_notifications?: boolean;
 };
 
 export type SharedPageProps = {

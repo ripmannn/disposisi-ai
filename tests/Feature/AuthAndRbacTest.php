@@ -18,7 +18,8 @@ test('active user can login and logout with activity logs', function () {
     ]);
 
     $response->assertRedirect(route('dashboard'))
-        ->assertSessionHas('success', "Selamat datang, {$user->name}!");
+        ->assertSessionHas('success', "Selamat datang, {$user->name}!")
+        ->assertSessionMissing('open_notifications');
     $this->assertAuthenticatedAs($user);
 
     $this->assertDatabaseHas('activity_logs', [
