@@ -58,7 +58,6 @@ export default function DispositionsIndex({
     disposableLetters: DisposableLetter[];
 }) {
     const { auth } = usePage<SharedPageProps>().props;
-    const canCreate = auth.permissions.includes('dispositions.create');
     const canEdit = auth.permissions.includes('dispositions.update');
     const canDelete = auth.permissions.includes('dispositions.delete');
 
@@ -137,16 +136,6 @@ export default function DispositionsIndex({
         <AppLayout
             title="Disposisi Surat"
             subtitle="Alur disposisi: Kepala Biro → Sekretaris → Ketua Tim, status tahap, dan lembar disposisi DOCX"
-            actions={
-                canCreate && (
-                    <Link
-                        href="/dispositions/create"
-                        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 sm:min-h-9 sm:w-auto sm:text-sm"
-                    >
-                        + Buat Disposisi
-                    </Link>
-                )
-            }
         >
             <Head title="Disposisi" />
 
@@ -264,7 +253,13 @@ export default function DispositionsIndex({
                                 disposableLetters.map((letter) => (
                                     <tr
                                         key={`letter-${letter.id}`}
-                                        className="hover:bg-slate-50"
+                                        onClick={() =>
+                                            router.visit(
+                                                `/dispositions/create?incoming_letter_id=${letter.id}`,
+                                            )
+                                        }
+                                        title="Klik untuk memberi disposisi"
+                                        className="cursor-pointer hover:bg-emerald-50/60"
                                     >
                                         <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap text-amber-700">
                                             Belum
@@ -455,7 +450,12 @@ export default function DispositionsIndex({
                     disposableLetters.map((letter) => (
                         <div
                             key={`letter-card-${letter.id}`}
-                            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                            onClick={() =>
+                                router.visit(
+                                    `/dispositions/create?incoming_letter_id=${letter.id}`,
+                                )
+                            }
+                            className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition active:bg-slate-50"
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <Badge variant="amber">Belum didisposisi</Badge>
@@ -474,6 +474,7 @@ export default function DispositionsIndex({
                             </p>
                             <Link
                                 href={`/dispositions/create?incoming_letter_id=${letter.id}`}
+                                onClick={(e) => e.stopPropagation()}
                                 className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                             >
                                 Beri Disposisi
