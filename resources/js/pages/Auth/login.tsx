@@ -34,10 +34,10 @@ export default function Login({ status }: { status?: string | null }) {
         <>
             <Head title="Masuk - ARSIFY AI" />
             <ToastHost />
-            <div className="flex min-h-dvh flex-col justify-center bg-gradient-to-br from-slate-50 via-blue-50/60 to-slate-100 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+            <div className="flex min-h-dvh flex-col justify-center bg-gradient-to-br from-[#0C244B] via-[#103268] to-[#153E7E] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
                 <div className="mx-auto w-full max-w-md">
                     <div className="mb-6 flex flex-col items-center text-center sm:mb-8">
-                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-white p-2.5 shadow-md ring-1 ring-slate-200">
+                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-white p-2.5 shadow-lg ring-1 ring-white/20">
                             <img
                                 src="/images/logo.png"
                                 alt="Logo ARSIFY AI"
@@ -46,16 +46,16 @@ export default function Login({ status }: { status?: string | null }) {
                                 className="h-full w-full object-contain"
                             />
                         </div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                        <h1 className="text-2xl font-bold tracking-tight text-white">
                             ARSIFY AI
                         </h1>
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="mt-1 text-sm text-blue-100/80">
                             Portal Administrasi Kesekretariatan Berbasis AI,
                             Biro Sumber Daya Manusia
                         </p>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+                    <div className="rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-black/5 sm:p-8">
                         {status && (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                                 {status}
@@ -183,7 +183,7 @@ export default function Login({ status }: { status?: string | null }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:opacity-60"
+                                className="min-h-11 w-full rounded-xl bg-[#153E7E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0C244B] disabled:opacity-60"
                             >
                                 {processing
                                     ? 'Memproses...'
