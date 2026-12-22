@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { PushToggle } from '@/components/PushToggle';
@@ -21,7 +21,7 @@ import {
 } from '@/components/Icons';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
-import { ToastHost, toast } from '@/lib/toast';
+import { ToastHost } from '@/lib/toast';
 import { ConfirmHost } from '@/lib/confirm';
 import { tanyaAiHiddenRoles } from '@/lib/menuPolicy';
 import type { SharedPageProps } from '@/types';
@@ -274,8 +274,8 @@ export default function AppLayout({
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [sidebarOpen]);
-    const { url, props } = usePage<SharedPageProps>();
-    const { auth, flash, notifications } = props;
+    const { url, props, flash } = usePage<SharedPageProps>();
+    const { auth, notifications } = props;
     const permissions = new Set(auth.permissions ?? []);
     const user = auth.user;
     const unreadCount = notifications?.unread_count ?? 0;
@@ -286,21 +286,9 @@ export default function AppLayout({
     const isImpersonating = impersonation?.active === true;
     const impersonatedRoleId = impersonation?.role?.id ?? null;
 
-    // Flash dari server ditampilkan sebagai toast (auto-tutup).
-    const handledFlash = useRef<unknown>(null);
+    // Flash dari server dipakai untuk membuka dropdown bel setelah login
+    // (pesan sukses/gagal ditangani sekali di `app.tsx` sebagai toast).
     useEffect(() => {
-        if (flash === handledFlash.current) {
-            return;
-        }
-        handledFlash.current = flash;
-
-        if (flash?.success) {
-            toast(flash.success, 'success');
-        }
-        if (flash?.error) {
-            toast(flash.error, 'error');
-        }
-        // Baru login & ada notifikasi belum dibaca: buka dropdown bel.
         if (flash?.open_notifications) {
             setShowNotifications(true);
         }

@@ -1,23 +1,11 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
-import { ToastHost, toast } from '@/lib/toast';
+import { useEffect, useState } from 'react';
+import { ToastHost } from '@/lib/toast';
 import type { SharedPageProps } from '@/types';
 
 export default function Login({ status }: { status?: string | null }) {
-    const { auth, features, flash } = usePage<SharedPageProps>().props;
+    const { auth, features } = usePage<SharedPageProps>().props;
 
-    // Umpan balik setelah logout (flash dari server).
-    const handledFlash = useRef<unknown>(null);
-    useEffect(() => {
-        if (flash === handledFlash.current) {
-            return;
-        }
-        handledFlash.current = flash;
-
-        if (flash?.success) {
-            toast(flash.success, 'success');
-        }
-    }, [flash]);
     const [showPassword, setShowPassword] = useState(false);
 
     useEffect(() => {

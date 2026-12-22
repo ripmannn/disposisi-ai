@@ -4,8 +4,11 @@ namespace App\Http\Middleware;
 
 use App\Models\Role;
 use App\Services\ImpersonationService;
+use Closure;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -26,6 +29,50 @@ class HandleInertiaRequests extends Middleware
     public function version(Request $request): ?string
     {
         return parent::version($request);
+    }
+
+    /**
+     * Handle the incoming request.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $this->bridgeSessionFlash($request);
+
+        return parent::handle($request, $next);
+    }
+
+    /**
+     * Pindahkan flash session Laravel ('success' / 'error' / 'open_notifications')
+     * ke flash bawaan Inertia (v3).
+     *
+     * Flash Inertia dikirim sekali per respons dan TIDAK ikut disimpan di
+     * history state browser. Dengan begitu toast tidak muncul lagi ketika user
+     * menekan tombol Back ke halaman yang sebelumnya sudah menampilkannya.
+     */
+    protected function bridgeSessionFlash(Request $request): void
+    {
+        if (! $request->hasSession()) {
+            return;
+        }
+
+        $session = $request->session();
+        $flash = [];
+
+        foreach (['success', 'error'] as $key) {
+            $value = $session->pull($key);
+
+            if (is_string($value) && $value !== '') {
+                $flash[$key] = $value;
+            }
+        }
+
+        if ($session->pull('open_notifications')) {
+            $flash['open_notifications'] = true;
+        }
+
+        if ($flash !== []) {
+            Inertia::flash($flash);
+        }
     }
 
     /**
@@ -86,11 +133,6 @@ class HandleInertiaRequests extends Middleware
                             ->all()
                         : [],
                 ],
-            ],
-            'flash' => [
-                'success' => fn (): ?string => $request->session()->get('success'),
-                'error' => fn (): ?string => $request->session()->get('error'),
-                'open_notifications' => fn (): bool => (bool) $request->session()->get('open_notifications', false),
             ],
             'notifications' => [
                 'unread_count' => fn (): int => $user ? $user->unreadNotifications()->count() : 0,

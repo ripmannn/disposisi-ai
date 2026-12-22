@@ -36,8 +36,8 @@ export type Auth = {
 };
 
 export type FlashMessages = {
-    success: string | null;
-    error: string | null;
+    success?: string | null;
+    error?: string | null;
     open_notifications?: boolean;
 };
 
@@ -45,7 +45,6 @@ export type SharedPageProps = {
     name: string;
     vapidPublicKey: string | null;
     auth: Auth;
-    flash: FlashMessages;
     features: {
         bps_sso_enabled: boolean;
     };

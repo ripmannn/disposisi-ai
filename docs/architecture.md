@@ -109,6 +109,12 @@ Contoh: `Inertia::render('IncomingLetters/index')` →
   dalam job — dokumen rahasia tidak pernah dikirim ke AI.
 - **Konfigurasi domain di `config/arsify.php`** (bukan `config/services.php`)
   agar label jelas dan mudah diuji.
+- **Pesan sekali-pakai (toast) memakai flash Inertia v3, bukan shared props.**
+  `HandleInertiaRequests::bridgeSessionFlash()` memindahkan flash session Laravel
+  (`success` / `error` / `open_notifications`) ke `Inertia::flash()`, dan client
+  mendengarkan event `flash` di `resources/js/app.tsx` untuk menampilkannya.
+  Flash Inertia dikirim sekali per respons dan **tidak** ikut disimpan di history
+  state browser, sehingga toast tidak muncul lagi saat user menekan tombol Back.
 - **Rute frontend ter-tipe** via Wayfinder (`resources/js/routes`, `actions`)
   yang di-generate saat build; folder ini tidak di-commit.
 

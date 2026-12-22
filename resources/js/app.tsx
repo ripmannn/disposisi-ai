@@ -60,6 +60,21 @@ router.on('httpException', (event) => {
     toast(message || `Terjadi kesalahan (${status}).`, 'error');
 });
 
+// Flash dari server (fitur bawaan Inertia v3) ditampilkan sebagai toast.
+// Flash Inertia dikirim sekali per respons dan tidak disimpan di history state
+// browser, jadi toast tidak ter-trigger ulang saat user menekan tombol Back.
+router.on('flash', (event) => {
+    const { success, error } = event.detail.flash;
+
+    if (success) {
+        toast(success, 'success');
+    }
+
+    if (error) {
+        toast(error, 'error');
+    }
+});
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     progress: {
