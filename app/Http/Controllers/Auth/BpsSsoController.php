@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class BpsSsoController extends Controller
 {
@@ -127,6 +128,8 @@ class BpsSsoController extends Controller
             description: "Pengguna {$user->name} masuk via SSO BPS.",
             actor: $user,
         );
+
+        Inertia::clearHistory();
 
         return redirect()->intended(route('dashboard'))
             ->with('success', LoginWelcome::handle($user));

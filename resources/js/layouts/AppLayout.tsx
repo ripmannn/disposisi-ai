@@ -572,7 +572,7 @@ export default function AppLayout({
                                     Kembali
                                 </span>
                             </Link>
-                        ) : (
+                        ) : url.split('?')[0] !== '/dashboard' ? (
                             <button
                                 type="button"
                                 onClick={handleBack}
@@ -588,7 +588,7 @@ export default function AppLayout({
                                     Kembali
                                 </span>
                             </button>
-                        )}
+                        ) : null}
                         <div className="min-w-0 flex-1">
                             {breadcrumbs.length > 1 && (
                                 <nav
