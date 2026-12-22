@@ -12,6 +12,9 @@ import {
     DispositionStatusBadge,
 } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
+import { myRecipient, teamProgress } from '@/lib/dispositionProgress';
+import { formatDateTime } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type {
     Disposition,
     ForwardRosterOption,
@@ -84,13 +87,13 @@ export default function DispositionsShow({
         terima: {
             title: 'Terima (ACC Ketua Tim)',
             description:
-                'Tandai disposisi ini sudah di-ACC dan selesai ditindaklanjuti?',
+                'Catat ACC Anda untuk disposisi ini? Disposisi selesai setelah semua Ketua Tim ACC.',
             confirmLabel: 'Ya, Terima',
         },
         batal: {
             title: 'Batalkan ACC',
             description:
-                'Batalkan ACC? Disposisi kembali ke status menunggu ACC Ketua Tim.',
+                'Batalkan ACC Anda? ACC Ketua Tim lain tidak berubah, dan disposisi kembali menunggu ACC Anda.',
             confirmLabel: 'Ya, Batalkan',
         },
     };
@@ -127,12 +130,15 @@ export default function DispositionsShow({
     }
 
     const letter = disposition.incoming_letter;
+    const progress = teamProgress(disposition);
+    const mine = myRecipient(disposition, auth.user?.id);
     const hasActions =
         abilities.submitToChief ||
         abilities.approveByChief ||
         abilities.forward ||
         abilities.accept ||
-        abilities.revert;
+        abilities.revert ||
+        mine?.status === 'completed';
 
     return (
         <AppLayout
@@ -246,7 +252,10 @@ export default function DispositionsShow({
                             <span className="text-xs font-medium text-slate-500">
                                 Tahap
                             </span>
-                            <DispositionStageBadge stage={disposition.stage} />
+                            <DispositionStageBadge
+                                stage={disposition.stage}
+                                progress={progress}
+                            />
                         </div>
                     </div>
 
@@ -260,26 +269,73 @@ export default function DispositionsShow({
                                     Belum diteruskan ke Ketua Tim.
                                 </p>
                             )}
-                            {disposition.recipients?.map((rec) => (
-                                <div
-                                    key={rec.id}
-                                    className="rounded-xl border border-slate-200 p-3"
-                                >
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p className="min-w-0 text-xs font-semibold break-words text-slate-900">
-                                            {rec.user?.name}
-                                        </p>
-                                        <DispositionStatusBadge
-                                            status={rec.status}
+                            {progress.total > 0 && (
+                                <div>
+                                    <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-500">
+                                        <span>Progress ACC Ketua Tim</span>
+                                        <span>
+                                            {progress.done}/{progress.total}
+                                        </span>
+                                    </div>
+                                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                                        <div
+                                            className="h-full rounded-full bg-emerald-500 transition-all"
+                                            style={{
+                                                width: `${(progress.done / progress.total) * 100}%`,
+                                            }}
                                         />
                                     </div>
-                                    {rec.response_notes && (
-                                        <p className="mt-1.5 text-xs break-words text-slate-600">
-                                            {rec.response_notes}
-                                        </p>
-                                    )}
                                 </div>
-                            ))}
+                            )}
+                            {disposition.recipients?.map((rec) => {
+                                const isMe = rec.user_id === auth.user?.id;
+                                const accepted = rec.status === 'completed';
+
+                                return (
+                                    <div
+                                        key={rec.id}
+                                        className={cn(
+                                            'rounded-xl border p-3',
+                                            isMe
+                                                ? 'border-blue-300 bg-blue-50/40'
+                                                : 'border-slate-200',
+                                        )}
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <p className="min-w-0 text-xs font-semibold break-words text-slate-900">
+                                                {rec.user?.name}
+                                                {isMe && (
+                                                    <span className="ml-1.5 font-normal text-blue-700">
+                                                        (Anda)
+                                                    </span>
+                                                )}
+                                            </p>
+                                            {accepted ? (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+                                                    <Check className="h-3 w-3" />
+                                                    Sudah ACC
+                                                </span>
+                                            ) : (
+                                                <DispositionStatusBadge
+                                                    status={rec.status}
+                                                />
+                                            )}
+                                        </div>
+                                        {accepted && rec.completed_at && (
+                                            <p className="mt-1 text-[11px] text-slate-500">
+                                                {formatDateTime(
+                                                    rec.completed_at,
+                                                )}
+                                            </p>
+                                        )}
+                                        {rec.response_notes && (
+                                            <p className="mt-1.5 text-xs break-words text-slate-600">
+                                                {rec.response_notes}
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 
@@ -344,6 +400,21 @@ export default function DispositionsShow({
                                 </>
                             )}
 
+                            {mine?.status === 'completed' && (
+                                <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                                    <Check className="mt-0.5 h-4 w-4 shrink-0" />
+                                    <p>
+                                        Anda sudah ACC
+                                        {mine.completed_at &&
+                                            ` pada ${formatDateTime(mine.completed_at)}`}
+                                        .{' '}
+                                        {progress.done < progress.total
+                                            ? `Menunggu ${progress.total - progress.done} Ketua Tim lainnya.`
+                                            : 'Semua Ketua Tim sudah ACC.'}
+                                    </p>
+                                </div>
+                            )}
+
                             {abilities.revert && (
                                 <button
                                     type="button"
@@ -351,7 +422,7 @@ export default function DispositionsShow({
                                     disabled={busy}
                                     className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                                 >
-                                    Batal (kembali menunggu ACC)
+                                    Batalkan ACC saya
                                 </button>
                             )}
 

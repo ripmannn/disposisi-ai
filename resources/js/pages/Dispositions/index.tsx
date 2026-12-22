@@ -13,6 +13,7 @@ import {
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/format';
+import { myRecipient, teamProgress } from '@/lib/dispositionProgress';
 import type { Disposition, Paginated, SharedPageProps } from '@/types';
 
 type TeamOption = {
@@ -71,12 +72,16 @@ export default function DispositionsIndex({
 
     const isAccMode = tabMode === 'acc';
     const showAwaiting = !isAccMode && tab !== 'sudah';
+    // Mode ACC (Ketua Tim): "sudah/belum" mengikuti ACC milik user sendiri,
+    // bukan tahap disposisi (yang baru "done" setelah SEMUA Ketua Tim ACC).
+    const iAccepted = (d: Disposition) =>
+        myRecipient(d, auth.user?.id)?.status === 'completed';
     const dispositionsToShow = isAccMode
         ? dispositions.data.filter((d) =>
               tab === 'belum'
-                  ? d.stage !== 'done'
+                  ? !iAccepted(d)
                   : tab === 'sudah'
-                    ? d.stage === 'done'
+                    ? iAccepted(d)
                     : true,
           )
         : tab === 'belum'
@@ -122,6 +127,29 @@ export default function DispositionsIndex({
     }
 
     function renderRecipients(disp: Disposition) {
+        const actual = disp.recipients ?? [];
+
+        // Sudah diteruskan: tampilkan status ACC tiap Ketua Tim.
+        if (actual.length > 0) {
+            return (
+                <ul className="space-y-0.5">
+                    {actual.map((r) => (
+                        <li
+                            key={r.id}
+                            className={
+                                r.status === 'completed'
+                                    ? 'text-emerald-700'
+                                    : 'text-slate-700'
+                            }
+                        >
+                            {r.status === 'completed' ? '✓ ' : '○ '}
+                            {r.user?.name ?? '-'}
+                        </li>
+                    ))}
+                </ul>
+            );
+        }
+
         const names = recipientNames(disp);
 
         if (names.length === 0) {
@@ -241,6 +269,19 @@ export default function DispositionsIndex({
                                 <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
                                     {t.total}
                                 </span>
+                                {t.done + t.awaiting_team > 0 && (
+                                    <span
+                                        title="Disposisi yang sudah diteruskan dan sudah di-ACC Ketua Tim tim ini"
+                                        className={cn(
+                                            'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ring-1',
+                                            t.awaiting_team === 0
+                                                ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                                                : 'bg-blue-50 text-blue-700 ring-blue-200',
+                                        )}
+                                    >
+                                        ACC {t.done}/{t.done + t.awaiting_team}
+                                    </span>
+                                )}
                             </button>
                         ))}
                     </div>
@@ -402,6 +443,7 @@ export default function DispositionsIndex({
                                     <td className="px-4 py-3 whitespace-nowrap">
                                         <DispositionStageBadge
                                             stage={disp.stage}
+                                            progress={teamProgress(disp)}
                                         />
                                     </td>
                                     <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
@@ -532,7 +574,10 @@ export default function DispositionsIndex({
                             <span className="font-mono text-xs font-semibold text-blue-800">
                                 {disp.disposition_number}
                             </span>
-                            <DispositionStageBadge stage={disp.stage} />
+                            <DispositionStageBadge
+                                stage={disp.stage}
+                                progress={teamProgress(disp)}
+                            />
                         </div>
                         <p className="mt-2 text-sm font-medium text-slate-900">
                             {disp.incoming_letter?.subject ?? '-'}

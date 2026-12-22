@@ -23,6 +23,7 @@ use App\Services\ForwardRosterService;
 use App\Services\NumberingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -208,17 +209,9 @@ class DispositionController extends Controller
     {
         Gate::authorize('update', $disposition);
 
-        /** @var User $user */
-        $user = $request->user();
-        $canViewConfidential = $user->hasPermission('incoming_letters.view_confidential');
-
+        // Surat terkait dikunci saat edit, jadi cukup kirim surat milik
+        // disposisi ini (tanpa daftar pilihan surat).
         $disposition->load(['incomingLetter']);
-
-        $finalLetters = IncomingLetter::query()
-            ->where('status', IncomingLetterStatus::Final->value)
-            ->when(! $canViewConfidential, fn ($q) => $q->nonConfidential())
-            ->latest('id')
-            ->get(['id', 'agenda_number', 'letter_number', 'sender', 'subject', 'urgency', 'letter_date', 'received_date', 'file_name']);
 
         $forwardEntryIds = $disposition->forward_entry_ids ?? [];
 
@@ -226,6 +219,10 @@ class DispositionController extends Controller
             'disposition' => [
                 'id' => $disposition->id,
                 'incoming_letter_id' => $disposition->incoming_letter_id,
+                'incoming_letter' => $disposition->incomingLetter?->only([
+                    'id', 'agenda_number', 'letter_number', 'sender', 'subject',
+                    'urgency', 'letter_date', 'received_date', 'file_name',
+                ]),
                 'disposition_number' => $disposition->disposition_number,
                 'instruction' => $disposition->instruction,
                 'actions' => $disposition->actions ?? [],
@@ -236,7 +233,6 @@ class DispositionController extends Controller
                 'status' => $disposition->status->value,
                 'stage' => $disposition->stage->value,
             ],
-            'incomingLetters' => $finalLetters,
             'forwardRoster' => $forwardRoster->options($forwardEntryIds),
             'statusOptions' => DispositionStatus::values(),
             'dispositionActions' => $this->actionOptions(),
@@ -254,12 +250,10 @@ class DispositionController extends Controller
 
         $validated = $request->validated();
 
-        $letter = IncomingLetter::query()->findOrFail((int) $validated['incoming_letter_id']);
-        if ($letter->status !== IncomingLetterStatus::Final) {
-            throw ValidationException::withMessages([
-                'incoming_letter_id' => 'Surat masuk berstatus draft belum diverifikasi dan tidak dapat didisposisi.',
-            ]);
-        }
+        // Surat terkait tidak bisa diganti saat edit (sama seperti membuat
+        // disposisi dari baris surat): nomor disposisi & lembarnya sudah melekat
+        // pada surat ini. Ganti surat = hapus lalu buat disposisi baru.
+        $letter = $disposition->incomingLetter()->firstOrFail();
 
         $oldValues = $disposition->only(['incoming_letter_id', 'instruction', 'actions', 'forward_entry_ids', 'notes', 'attachment_info', 'status', 'stage']);
 
@@ -286,12 +280,13 @@ class DispositionController extends Controller
             'document_path' => null,
         ]);
 
-        // Recipients only exist once the disposition has been forwarded. Before
-        // that, editing just updates the teams the Sekretaris will forward to.
-        if ($disposition->stage !== DispositionStage::AwaitingSecretary) {
+        // Recipients only exist once the Sekretaris has forwarded it (stage
+        // awaiting_team / done). Before that (awaiting_secretary dan juga
+        // awaiting_chief), editing just updates the teams to forward to.
+        if ($disposition->isForwarded()) {
             $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
 
-            $disposition->recipients()->whereNotIn('user_id', $recipientIds)->delete();
+            $removed = $disposition->recipients()->whereNotIn('user_id', $recipientIds)->delete();
             $existingIds = $disposition->recipients()->pluck('user_id')->map('intval')->all();
 
             foreach ($recipientIds as $recipientId) {
@@ -311,6 +306,12 @@ class DispositionController extends Controller
                     User::query()->whereIn('id', $newRecipientIds)->get(),
                     new DispositionAssignedNotification($disposition),
                 );
+            }
+
+            // Penerima berubah: hitung ulang tahap dari status tiap Ketua Tim
+            // (mis. tambah Ketua Tim baru pada disposisi yang sudah selesai).
+            if ($removed > 0 || $newRecipientIds !== []) {
+                $this->syncTeamProgress($disposition);
             }
         }
 
@@ -398,47 +399,71 @@ class DispositionController extends Controller
      */
     private function accept(Disposition $disposition, User $user, ?string $notes): string
     {
-        Gate::authorize('accept', $disposition);
+        return DB::transaction(function () use ($disposition, $user, $notes): string {
+            // Kunci baris disposisi: dua Ketua Tim yang ACC bersamaan tidak
+            // boleh sama-sama menyimpulkan "belum semua ACC".
+            $locked = Disposition::query()->lockForUpdate()->findOrFail($disposition->id);
+            Gate::authorize('accept', $locked);
 
-        $disposition->recipients()
-            ->where('user_id', $user->id)
-            ->update([
-                'status' => DispositionStatus::Completed,
-                'response_notes' => $notes,
-                'completed_at' => now(),
-            ]);
+            // Hanya baris milik user ini yang belum ACC: idempoten terhadap
+            // double-click / submit ganda.
+            $locked->recipients()
+                ->where('user_id', $user->id)
+                ->where('status', '!=', DispositionStatus::Completed->value)
+                ->update([
+                    'status' => DispositionStatus::Completed,
+                    'response_notes' => $notes,
+                    'completed_at' => now(),
+                ]);
 
-        $allCompleted = $disposition->recipients()
-            ->where('status', '!=', DispositionStatus::Completed->value)
-            ->doesntExist();
+            [$done, $total] = $this->syncTeamProgress($locked);
 
-        $disposition->update([
-            'status' => $allCompleted ? DispositionStatus::Completed : DispositionStatus::InProgress,
-            'stage' => $allCompleted ? DispositionStage::Done : DispositionStage::AwaitingTeam,
-            'completed_at' => $allCompleted ? now() : null,
-        ]);
-
-        return 'Disposisi sudah di-ACC Ketua Tim.';
+            return $done === $total
+                ? 'ACC tercatat. Semua Ketua Tim sudah ACC, disposisi selesai.'
+                : "ACC tercatat ({$done}/{$total} Ketua Tim). Menunggu Ketua Tim lainnya.";
+        });
     }
 
     /**
-     * Ketua Tim cancels their ACC; the disposition returns to "awaiting team".
+     * Ketua Tim cancels their own ACC; ACC Ketua Tim lain tetap utuh.
      */
     private function cancelAcceptance(Disposition $disposition, User $user): string
     {
-        Gate::authorize('revert', $disposition);
+        return DB::transaction(function () use ($disposition, $user): string {
+            $locked = Disposition::query()->lockForUpdate()->findOrFail($disposition->id);
+            Gate::authorize('revert', $locked);
 
-        $disposition->recipients()
-            ->where('user_id', $user->id)
-            ->update(['status' => DispositionStatus::Pending, 'completed_at' => null]);
+            $locked->recipients()
+                ->where('user_id', $user->id)
+                ->update(['status' => DispositionStatus::Pending, 'completed_at' => null]);
+
+            [$done, $total] = $this->syncTeamProgress($locked);
+
+            return "ACC Anda dibatalkan ({$done}/{$total} Ketua Tim sudah ACC).";
+        });
+    }
+
+    /**
+     * Tahap & status disposisi adalah agregat dari status tiap penerima:
+     * selesai hanya bila SEMUA Ketua Tim sudah ACC.
+     *
+     * @return array{0: int, 1: int} [jumlah sudah ACC, total penerima]
+     */
+    private function syncTeamProgress(Disposition $disposition): array
+    {
+        $total = $disposition->recipients()->count();
+        $done = $disposition->recipients()
+            ->where('status', DispositionStatus::Completed->value)
+            ->count();
+        $allDone = $total > 0 && $done === $total;
 
         $disposition->update([
-            'status' => DispositionStatus::InProgress,
-            'stage' => DispositionStage::AwaitingTeam,
-            'completed_at' => null,
+            'status' => $allDone ? DispositionStatus::Completed : DispositionStatus::InProgress,
+            'stage' => $allDone ? DispositionStage::Done : DispositionStage::AwaitingTeam,
+            'completed_at' => $allDone ? ($disposition->completed_at ?? now()) : null,
         ]);
 
-        return 'ACC dibatalkan; kembali menunggu ACC Ketua Tim.';
+        return [$done, $total];
     }
 
     /**
@@ -572,16 +597,28 @@ class DispositionController extends Controller
     /**
      * Progress per tim (division) for users who oversee every disposition.
      *
+     * Dihitung dari status penerima milik anggota tim itu sendiri, bukan dari
+     * tahap disposisi: bila diteruskan ke 3 tim dan baru Tim A yang ACC, Tim A
+     * dihitung "done" sementara Tim B dan C masih "awaiting_team".
+     *
      * @return list<array{id: int, division: string, total: int, awaiting_team: int, done: int}>
      */
     private function teamSummary(): array
     {
-        $divisions = ForwardRosterEntry::query()->pluck('division_name', 'id');
+        $entries = ForwardRosterEntry::query()->with('members:id,forward_roster_entry_id,user_id')->get(['id', 'division_name']);
+        $divisions = $entries->pluck('division_name', 'id');
+        /** @var array<int, list<int>> $memberIds */
+        $memberIds = $entries
+            ->mapWithKeys(static fn (ForwardRosterEntry $entry): array => [
+                $entry->id => $entry->members->pluck('user_id')->filter()->map('intval')->values()->all(),
+            ])
+            ->all();
         $summary = [];
 
         Disposition::query()
+            ->with('recipients:id,disposition_id,user_id,status')
             ->get(['id', 'stage', 'forward_entry_ids'])
-            ->each(function (Disposition $disposition) use (&$summary, $divisions): void {
+            ->each(function (Disposition $disposition) use (&$summary, $divisions, $memberIds): void {
                 foreach ($disposition->forward_entry_ids ?? [] as $entryId) {
                     $summary[$entryId] ??= [
                         'id' => $entryId,
@@ -593,11 +630,23 @@ class DispositionController extends Controller
 
                     $summary[$entryId]['total']++;
 
-                    if ($disposition->stage === DispositionStage::Done) {
-                        $summary[$entryId]['done']++;
-                    } elseif ($disposition->stage === DispositionStage::AwaitingTeam) {
-                        $summary[$entryId]['awaiting_team']++;
+                    // Belum diteruskan: belum menjadi tanggungan tim mana pun.
+                    if (! $disposition->isForwarded()) {
+                        continue;
                     }
+
+                    $teamRecipients = $disposition->recipients
+                        ->whereIn('user_id', $memberIds[$entryId] ?? []);
+
+                    // Anggota tim berubah setelah diteruskan sehingga tidak ada
+                    // penerima yang cocok: jatuh kembali ke tahap disposisi.
+                    $teamDone = $teamRecipients->isEmpty()
+                        ? $disposition->stage === DispositionStage::Done
+                        : $teamRecipients->every(
+                            static fn (DispositionRecipient $r): bool => $r->status === DispositionStatus::Completed,
+                        );
+
+                    $summary[$entryId][$teamDone ? 'done' : 'awaiting_team']++;
                 }
             });
 

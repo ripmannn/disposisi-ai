@@ -19,7 +19,9 @@ class UpdateDispositionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'incoming_letter_id' => ['required', 'exists:incoming_letters,id'],
+            // Surat terkait dikunci saat edit; nilai yang dikirim diabaikan oleh
+            // controller (tetap diterima agar klien lama tidak gagal validasi).
+            'incoming_letter_id' => ['sometimes', 'nullable', 'integer'],
             'instruction' => ['nullable', 'string', 'max:2000'],
             'actions' => ['nullable', 'array'],
             'actions.*' => ['integer', 'min:1', 'max:20'],

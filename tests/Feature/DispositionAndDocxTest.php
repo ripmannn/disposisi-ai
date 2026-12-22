@@ -227,6 +227,24 @@ test('kepala biro and super admin can edit disposition while ketua tim cannot', 
 
     expect($disposition->fresh()?->instruction)->toBe('Instruksi final oleh Super Admin')
         ->and($disposition->recipients()->pluck('user_id')->all())->toBe([$ketuaTim2->id]);
+
+    // Surat terkait dikunci: halaman edit tidak memberi pilihan surat, dan
+    // incoming_letter_id lain yang dikirim manual diabaikan.
+    $this->actingAs($kepalaBiro)->get(route('dispositions.edit', $disposition))
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('incomingLetters')
+            ->where('disposition.incoming_letter.id', $letter->id)
+        );
+
+    $otherLetter = IncomingLetter::factory()->create(['created_by' => $kepalaBiro->id]);
+    $this->actingAs($kepalaBiro)->put(route('dispositions.update', $disposition), [
+        'incoming_letter_id' => $otherLetter->id,
+        'instruction' => 'Coba ganti surat',
+        'status' => DispositionStatus::InProgress->value,
+        'forward_entry_ids' => [$entry2->id],
+    ])->assertRedirect(route('dispositions.show', $disposition));
+
+    expect($disposition->fresh()?->incoming_letter_id)->toBe($letter->id);
 });
 
 test('dispositions list can be filtered and summarised by team', function () {
@@ -272,6 +290,70 @@ test('dispositions list can be filtered and summarised by team', function () {
             ->where('dispositions.data.0.id', $dispA->id)
             ->has('teamSummary', 0)
         );
+});
+
+test('ringkasan per tim dihitung dari ACC Ketua Tim tim itu sendiri', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $ketuaTimA = User::factory()->ketuaTim()->create();
+    $ketuaTimB = User::factory()->ketuaTim()->create();
+    $ketuaTimC = User::factory()->ketuaTim()->create();
+    ['entry' => $entryA] = rosterEntryFor($ketuaTimA, 'Tim A', 1);
+    ['entry' => $entryB] = rosterEntryFor($ketuaTimB, 'Tim B', 2);
+    ['entry' => $entryC] = rosterEntryFor($ketuaTimC, 'Tim C', 3);
+
+    // Diteruskan ke A & B; baru A yang ACC.
+    $forwarded = Disposition::factory()->create([
+        'incoming_letter_id' => IncomingLetter::factory()->create(['created_by' => $kepalaBiro->id])->id,
+        'forward_entry_ids' => [$entryA->id, $entryB->id],
+        'created_by' => $kepalaBiro->id,
+        'stage' => DispositionStage::AwaitingTeam,
+    ]);
+    $forwarded->recipients()->create(['user_id' => $ketuaTimA->id, 'status' => DispositionStatus::Completed]);
+    $forwarded->recipients()->create(['user_id' => $ketuaTimB->id, 'status' => DispositionStatus::Pending]);
+
+    // Belum diteruskan ke C: tidak dihitung menunggu maupun selesai.
+    Disposition::factory()->create([
+        'incoming_letter_id' => IncomingLetter::factory()->create(['created_by' => $kepalaBiro->id])->id,
+        'forward_entry_ids' => [$entryC->id],
+        'created_by' => $kepalaBiro->id,
+        'stage' => DispositionStage::AwaitingChief,
+    ]);
+
+    $this->actingAs($kepalaBiro)
+        ->get(route('dispositions.index'))
+        ->assertInertia(function (Assert $page) use ($entryA, $entryB, $entryC): void {
+            $byId = collect($page->toArray()['props']['teamSummary'])->keyBy('id');
+
+            expect($byId[$entryA->id])->toMatchArray(['total' => 1, 'done' => 1, 'awaiting_team' => 0])
+                ->and($byId[$entryB->id])->toMatchArray(['total' => 1, 'done' => 0, 'awaiting_team' => 1])
+                ->and($byId[$entryC->id])->toMatchArray(['total' => 1, 'done' => 0, 'awaiting_team' => 0]);
+        });
+});
+
+test('edit sebelum diteruskan (termasuk menunggu ACC Kepala Biro) tidak membuat penerima', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $ketuaTim = User::factory()->ketuaTim()->create();
+    ['entry' => $entry] = rosterEntryFor($ketuaTim, 'Tim Awal', 1);
+    $letter = IncomingLetter::factory()->create(['created_by' => $kepalaBiro->id]);
+
+    foreach ([DispositionStage::AwaitingSecretary, DispositionStage::AwaitingChief] as $stage) {
+        $disposition = Disposition::factory()->create([
+            'incoming_letter_id' => $letter->id,
+            'forward_entry_ids' => [$entry->id],
+            'created_by' => $kepalaBiro->id,
+            'stage' => $stage,
+        ]);
+
+        $this->actingAs($kepalaBiro)->put(route('dispositions.update', $disposition), [
+            'instruction' => 'Ubah sebelum diteruskan',
+            'status' => DispositionStatus::Pending->value,
+            'forward_entry_ids' => [$entry->id],
+        ])->assertRedirect(route('dispositions.show', $disposition));
+
+        $fresh = $disposition->fresh();
+        expect($fresh?->recipients()->count())->toBe(0)
+            ->and($fresh?->stage)->toBe($stage);
+    }
 });
 
 test('tindak lanjut mengikuti alur peran dan menolak lompatan tahap', function () {
@@ -328,6 +410,76 @@ test('tindak lanjut mengikuti alur peran dan menolak lompatan tahap', function (
         ->post(route('dispositions.transition', $disposition), ['action' => 'batal'])
         ->assertRedirect();
     expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingTeam);
+});
+
+test('ACC per Ketua Tim: tombol terima hilang untuk yang sudah ACC, selesai setelah semua ACC', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    [$a, $b, $c] = User::factory()->ketuaTim()->count(3)->create()->all();
+    $entries = [
+        rosterEntryFor($a, 'Tim A', 1)['entry']->id,
+        rosterEntryFor($b, 'Tim B', 2)['entry']->id,
+        rosterEntryFor($c, 'Tim C', 3)['entry']->id,
+    ];
+
+    $letter = IncomingLetter::factory()->create(['created_by' => $sekretaris->id]);
+    $disposition = Disposition::factory()->create([
+        'incoming_letter_id' => $letter->id,
+        'instruction' => 'Tiga tim.',
+        'forward_entry_ids' => $entries,
+        'created_by' => $kepalaBiro->id,
+        'stage' => DispositionStage::AwaitingSecretary,
+    ]);
+
+    $this->actingAs($sekretaris)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'teruskan'])
+        ->assertRedirect();
+    expect($disposition->recipients()->count())->toBe(3);
+
+    // A ACC: tahap tetap menunggu (1/3), A tidak bisa ACC lagi tapi bisa batal.
+    $this->actingAs($a)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'terima'])
+        ->assertRedirect();
+    expect($disposition->fresh()?->stage)->toBe(DispositionStage::AwaitingTeam);
+
+    $this->actingAs($a)
+        ->get(route('dispositions.show', $disposition))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('abilities.accept', false)
+            ->where('abilities.revert', true)
+        );
+    $this->actingAs($a)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'terima'])
+        ->assertForbidden();
+
+    // B yang belum ACC tetap melihat tombol terima.
+    $this->actingAs($b)
+        ->get(route('dispositions.show', $disposition))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('abilities.accept', true)
+            ->where('abilities.revert', false)
+        );
+
+    // A batal: hanya baris A yang kembali pending.
+    $this->actingAs($b)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'terima'])
+        ->assertRedirect();
+    $this->actingAs($a)
+        ->post(route('dispositions.transition', $disposition), ['action' => 'batal'])
+        ->assertRedirect();
+    expect($disposition->recipients()->where('user_id', $a->id)->value('status'))->toBe(DispositionStatus::Pending)
+        ->and($disposition->recipients()->where('user_id', $b->id)->value('status'))->toBe(DispositionStatus::Completed);
+
+    // Semua ACC -> selesai.
+    foreach ([$a, $c] as $user) {
+        $this->actingAs($user)
+            ->post(route('dispositions.transition', $disposition), ['action' => 'terima'])
+            ->assertRedirect();
+    }
+    $fresh = $disposition->fresh();
+    expect($fresh?->stage)->toBe(DispositionStage::Done)
+        ->and($fresh?->status)->toBe(DispositionStatus::Completed)
+        ->and($fresh?->completed_at)->not->toBeNull();
 });
 
 test('kepala biro sees disposable letters on the dispositions index', function () {

@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\DispositionStage;
+use App\Enums\DispositionStatus;
 use App\Models\Disposition;
 use App\Models\User;
 
@@ -63,22 +64,34 @@ class DispositionPolicy
 
     /**
      * Ketua Tim accepts the forwarded disposition.
+     *
+     * Ditentukan oleh status penerima milik user ini sendiri, bukan tahap
+     * disposisi secara keseluruhan: bila diteruskan ke beberapa Ketua Tim,
+     * tahap tetap "menunggu ACC" sampai semuanya ACC, padahal Ketua Tim yang
+     * sudah ACC tidak boleh ACC lagi.
      */
     public function accept(User $user, Disposition $disposition): bool
     {
         return $user->hasPermission('dispositions.respond')
             && $disposition->stage === DispositionStage::AwaitingTeam
-            && $disposition->recipients()->where('user_id', $user->id)->exists();
+            && $disposition->recipients()
+                ->where('user_id', $user->id)
+                ->where('status', '!=', DispositionStatus::Completed->value)
+                ->exists();
     }
 
     /**
-     * Ketua Tim cancels their acceptance, returning it to "awaiting team".
+     * Ketua Tim cancels their own acceptance. Boleh selama tahapnya sudah di
+     * Ketua Tim (masih menunggu yang lain, atau sudah selesai semua).
      */
     public function revert(User $user, Disposition $disposition): bool
     {
         return $user->hasPermission('dispositions.respond')
-            && $disposition->stage === DispositionStage::Done
-            && $disposition->recipients()->where('user_id', $user->id)->exists();
+            && in_array($disposition->stage, [DispositionStage::AwaitingTeam, DispositionStage::Done], true)
+            && $disposition->recipients()
+                ->where('user_id', $user->id)
+                ->where('status', DispositionStatus::Completed->value)
+                ->exists();
     }
 
     public function respond(User $user, Disposition $disposition): bool

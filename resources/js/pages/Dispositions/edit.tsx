@@ -21,6 +21,7 @@ type DispositionActionOption = {
 type EditableDisposition = {
     id: number;
     incoming_letter_id: number;
+    incoming_letter: IncomingLetter | null;
     disposition_number: string;
     instruction: string;
     actions: number[];
@@ -39,14 +40,12 @@ type TemplateHeader = {
 
 export default function DispositionsEdit({
     disposition,
-    incomingLetters,
     forwardRoster,
     statusOptions,
     dispositionActions,
     templateHeader,
 }: {
     disposition: EditableDisposition;
-    incomingLetters: IncomingLetter[];
     forwardRoster: ForwardRosterOption[];
     statusOptions: string[];
     dispositionActions: DispositionActionOption[];
@@ -98,10 +97,8 @@ export default function DispositionsEdit({
                 : undefined,
     }));
 
-    const selectedLetter =
-        incomingLetters.find(
-            (l) => String(l.id) === String(form.data.incoming_letter_id),
-        ) ?? null;
+    // Surat terkait dikunci: edit selalu dibuka dari satu disposisi tertentu.
+    const selectedLetter = disposition.incoming_letter;
 
     const previewRoster = forwardRoster.map((entry) => ({
         ...entry,
@@ -111,7 +108,7 @@ export default function DispositionsEdit({
     return (
         <AppLayout
             title={`Ubah Disposisi ${disposition.disposition_number}`}
-            subtitle="Perbarui surat terkait, pilihan disposisi, penerima, atau catatan/arahan"
+            subtitle="Perbarui pilihan disposisi, penerima, atau catatan/arahan"
             backHref={`/dispositions/${disposition.id}`}
         >
             <Head title={`Ubah ${disposition.disposition_number}`} />
@@ -163,24 +160,16 @@ export default function DispositionsEdit({
                                     Surat Masuk (Final){' '}
                                     <span className="text-rose-500">*</span>
                                 </label>
-                                <SelectMenu
-                                    value={String(
-                                        form.data.incoming_letter_id ?? '',
-                                    )}
-                                    onChange={(value) =>
-                                        form.setData(
-                                            'incoming_letter_id',
-                                            value,
-                                        )
-                                    }
-                                    placeholder="Pilih surat masuk final"
-                                    className="w-full"
-                                    wrapSelected
-                                    options={incomingLetters.map((l) => ({
-                                        value: String(l.id),
-                                        label: `[${l.agenda_number}] ${l.letter_number} - ${l.sender} (${l.subject})`,
-                                    }))}
-                                />
+                                <div
+                                    aria-readonly="true"
+                                    className="flex min-h-11 w-full cursor-not-allowed items-start gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                                >
+                                    <span className="min-w-0 flex-1 break-words">
+                                        {selectedLetter
+                                            ? `[${selectedLetter.agenda_number}] ${selectedLetter.letter_number} - ${selectedLetter.sender} (${selectedLetter.subject})`
+                                            : '-'}
+                                    </span>
+                                </div>
                                 {form.errors.incoming_letter_id && (
                                     <p className="mt-1 text-xs text-rose-600">
                                         {form.errors.incoming_letter_id}

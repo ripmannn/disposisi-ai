@@ -120,6 +120,14 @@ class Disposition extends Model
     }
 
     /**
+     * Sudah diteruskan Sekretaris ke Ketua Tim (baris penerima sudah ada).
+     */
+    public function isForwarded(): bool
+    {
+        return in_array($this->stage, [DispositionStage::AwaitingTeam, DispositionStage::Done], true);
+    }
+
+    /**
      * @return HasMany<DispositionRecipient, $this>
      */
     public function recipients(): HasMany

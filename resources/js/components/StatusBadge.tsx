@@ -92,7 +92,14 @@ export function DispositionStatusBadge({ status }: { status: string }) {
     return <Badge variant={item.variant}>{item.label}</Badge>;
 }
 
-export function DispositionStageBadge({ stage }: { stage: string }) {
+export function DispositionStageBadge({
+    stage,
+    progress,
+}: {
+    stage: string;
+    /** Jumlah Ketua Tim yang sudah ACC; ditampilkan saat menunggu ACC. */
+    progress?: { done: number; total: number };
+}) {
     const map: Record<string, { label: string; variant: BadgeVariant }> = {
         awaiting_chief: { label: 'Menunggu ACC Kepala Biro', variant: 'rose' },
         awaiting_secretary: {
@@ -104,5 +111,15 @@ export function DispositionStageBadge({ stage }: { stage: string }) {
     };
 
     const item = map[stage] ?? { label: stage, variant: 'default' };
-    return <Badge variant={item.variant}>{item.label}</Badge>;
+    const showProgress =
+        stage === 'awaiting_team' &&
+        progress !== undefined &&
+        progress.total > 1;
+
+    return (
+        <Badge variant={item.variant}>
+            {item.label}
+            {showProgress && ` · ${progress.done}/${progress.total}`}
+        </Badge>
+    );
 }
