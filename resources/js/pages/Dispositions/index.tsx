@@ -1,8 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { perPageQuery } from '@/lib/pagination';
-import { Eye, Pencil, Trash, ArrowUpRight } from 'lucide-react';
+import { Eye, Pencil, Trash, ArrowUpRight, BellRing } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
+import { EmptyState } from '@/components/EmptyState';
+import { LoadingIndicator } from '@/components/Skeleton';
 import { Pagination } from '@/components/Pagination';
 import { SelectMenu } from '@/components/SelectMenu';
 import {
@@ -14,6 +16,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/format';
 import { myRecipient, teamProgress } from '@/lib/dispositionProgress';
+import { useListLoading } from '@/lib/useListLoading';
 import type { Disposition, Paginated, SharedPageProps } from '@/types';
 
 type TeamOption = {
@@ -43,6 +46,7 @@ type DisposableLetter = {
 export default function DispositionsIndex({
     dispositions,
     filters,
+    actionCount,
     stageOptions,
     teamOptions,
     canSeeAll,
@@ -51,7 +55,8 @@ export default function DispositionsIndex({
     disposableLetters,
 }: {
     dispositions: Paginated<Disposition>;
-    filters: { search: string; stage: string; team: string };
+    filters: { search: string; stage: string; team: string; action: boolean };
+    actionCount: number;
     stageOptions: { value: string; label: string }[];
     teamOptions: TeamOption[];
     canSeeAll: boolean;
@@ -66,6 +71,7 @@ export default function DispositionsIndex({
     const [search, setSearch] = useState(filters.search);
     const [stage, setStage] = useState(filters.stage);
     const [team, setTeam] = useState(filters.team);
+    const loading = useListLoading('/dispositions');
     const [tab, setTab] = useState<'all' | 'belum' | 'sudah'>('all');
     const [deleteTarget, setDeleteTarget] = useState<Disposition | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -165,12 +171,37 @@ export default function DispositionsIndex({
         );
     }
 
-    function applyFilters() {
+    type Query = {
+        search: string;
+        stage: string;
+        team: string;
+        action: boolean;
+    };
+
+    function visit(overrides: Partial<Query> = {}) {
+        const q: Query = {
+            search,
+            stage,
+            team,
+            action: filters.action,
+            ...overrides,
+        };
+
         router.get(
             '/dispositions',
-            { search, stage, team, ...perPageQuery() },
+            {
+                search: q.search,
+                stage: q.stage,
+                team: q.team,
+                ...(q.action ? { action: 1 } : {}),
+                ...perPageQuery(),
+            },
             { preserveState: true },
         );
+    }
+
+    function applyFilters() {
+        visit();
     }
 
     const searchTimer = useRef<number | null>(null);
@@ -183,22 +214,54 @@ export default function DispositionsIndex({
         }
 
         searchTimer.current = window.setTimeout(() => {
-            router.get(
-                '/dispositions',
-                { search: value, stage, team, ...perPageQuery() },
-                { preserveState: true },
-            );
+            visit({ search: value });
         }, 400);
     }
 
     function filterByTeam(id: number) {
         setTeam(String(id));
-        router.get(
-            '/dispositions',
-            { search, stage, team: String(id), ...perPageQuery() },
-            { preserveState: true },
-        );
+        visit({ team: String(id) });
     }
+
+    function resetFilters() {
+        setSearch('');
+        setStage('');
+        setTeam('');
+        setTab('all');
+        visit({ search: '', stage: '', team: '', action: false });
+    }
+
+    const hasActiveFilters =
+        filters.search !== '' ||
+        filters.stage !== '' ||
+        filters.team !== '' ||
+        filters.action ||
+        tab !== 'all';
+
+    // Kepala Biro: surat yang belum didisposisi juga termasuk tugasnya.
+    const pendingForMe = actionCount + disposableLetters.length;
+
+    const emptyState = filters.action ? (
+        <EmptyState
+            title="Tidak ada yang menunggu tindakan Anda"
+            description="Semua disposisi untuk Anda sudah ditindaklanjuti."
+            action={{
+                label: 'Tampilkan semua disposisi',
+                onClick: () => visit({ action: false }),
+            }}
+        />
+    ) : hasActiveFilters ? (
+        <EmptyState filtered onResetFilters={resetFilters} />
+    ) : (
+        <EmptyState
+            title="Belum ada disposisi"
+            description={
+                isAccMode
+                    ? 'Disposisi yang diteruskan Sekretaris kepada Anda akan muncul di sini.'
+                    : 'Disposisi dibuat Kepala Biro dari surat masuk yang sudah final.'
+            }
+        />
+    );
 
     return (
         <AppLayout
@@ -245,7 +308,50 @@ export default function DispositionsIndex({
                 >
                     Filter
                 </button>
+                {hasActiveFilters && (
+                    <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="min-h-11 w-full shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10 sm:w-auto"
+                    >
+                        Reset
+                    </button>
+                )}
             </div>
+
+            {(pendingForMe > 0 || filters.action) && (
+                <button
+                    type="button"
+                    onClick={() => visit({ action: !filters.action })}
+                    aria-pressed={filters.action}
+                    className={cn(
+                        'mb-4 flex min-h-11 w-full items-center gap-3 rounded-2xl border px-4 py-2.5 text-left text-sm transition',
+                        filters.action
+                            ? 'border-amber-400 bg-amber-100 text-amber-900'
+                            : 'border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-300 hover:bg-amber-100',
+                    )}
+                >
+                    <BellRing
+                        className="h-4 w-4 shrink-0 text-amber-700"
+                        aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">
+                        <span className="font-semibold">
+                            {pendingForMe} menunggu tindakan Anda
+                        </span>
+                        <span className="hidden text-xs text-amber-800 sm:inline">
+                            {' '}
+                            ·{' '}
+                            {filters.action
+                                ? 'Hanya menampilkan yang perlu Anda tindak lanjuti'
+                                : 'Klik untuk menampilkan hanya yang ini'}
+                        </span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-amber-800 underline-offset-2 hover:underline">
+                        {filters.action ? 'Tampilkan semua' : 'Tampilkan'}
+                    </span>
+                </button>
+            )}
 
             {canSeeAll && team === '' && teamSummary.length > 0 && (
                 <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -288,7 +394,7 @@ export default function DispositionsIndex({
                 </div>
             )}
 
-            <div className="mb-3 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <div className="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
                 {tabs.map(([key, label]) => (
                     <button
                         key={key}
@@ -305,18 +411,27 @@ export default function DispositionsIndex({
                         {label}
                     </button>
                 ))}
+                <span className="ml-auto px-2">
+                    <LoadingIndicator show={loading} />
+                </span>
             </div>
 
-            <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+            <div
+                aria-busy={loading}
+                className={cn(
+                    'hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity lg:block',
+                    loading && 'opacity-60',
+                )}
+            >
                 <div className="max-h-[70vh] overflow-auto">
-                    <table className="min-w-full divide-y divide-slate-200 text-sm">
+                    <table className="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
                         <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                             <tr>
                                 <th className="px-4 py-3">No. Disposisi</th>
-                                <th className="px-4 py-3">
+                                <th className="min-w-56 px-4 py-3">
                                     Surat Masuk Terkait
                                 </th>
-                                <th className="px-4 py-3">Dari</th>
+                                <th className="min-w-44 px-4 py-3">Dari</th>
                                 <th className="px-4 py-3 whitespace-nowrap">
                                     Tgl Terima
                                 </th>
@@ -340,7 +455,7 @@ export default function DispositionsIndex({
                                             )
                                         }
                                         title="Klik untuk memberi disposisi"
-                                        className="cursor-pointer hover:bg-emerald-50/60"
+                                        className="cursor-pointer hover:bg-emerald-50"
                                     >
                                         <td className="px-4 py-3 text-xs font-semibold whitespace-nowrap text-amber-700">
                                             Belum
@@ -400,10 +515,19 @@ export default function DispositionsIndex({
                                     onClick={() =>
                                         router.visit(`/dispositions/${disp.id}`)
                                     }
-                                    className="cursor-pointer hover:bg-slate-50"
+                                    className={cn(
+                                        'cursor-pointer hover:bg-slate-50',
+                                        disp.needs_my_action &&
+                                            'bg-amber-50 hover:bg-amber-100',
+                                    )}
                                 >
                                     <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-blue-800">
                                         {disp.disposition_number}
+                                        {disp.needs_my_action && (
+                                            <span className="mt-1 block">
+                                                <NeedsActionBadge />
+                                            </span>
+                                        )}
                                     </td>
                                     <td className="px-4 py-3">
                                         <p className="font-medium text-slate-900">
@@ -467,9 +591,10 @@ export default function DispositionsIndex({
                                         <div className="inline-flex items-center gap-1.5">
                                             <Link
                                                 href={`/dispositions/${disp.id}`}
+                                                prefetch
                                                 title="Detail / DOCX"
                                                 aria-label="Detail / DOCX"
-                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                             >
                                                 <Eye className="h-4 w-4" />
                                             </Link>
@@ -478,7 +603,7 @@ export default function DispositionsIndex({
                                                     href={`/dispositions/${disp.id}/edit`}
                                                     title="Ubah"
                                                     aria-label="Ubah"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                 >
                                                     <Pencil className="h-4 w-4" />
                                                 </Link>
@@ -491,7 +616,7 @@ export default function DispositionsIndex({
                                                     }
                                                     title="Hapus"
                                                     aria-label="Hapus"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                 >
                                                     <Trash className="h-4 w-4" />
                                                 </button>
@@ -504,12 +629,7 @@ export default function DispositionsIndex({
                                 0 &&
                                 dispositionsToShow.length === 0 && (
                                     <tr>
-                                        <td
-                                            colSpan={9}
-                                            className="px-4 py-8 text-center text-sm text-slate-500"
-                                        >
-                                            Belum ada data disposisi.
-                                        </td>
+                                        <td colSpan={9}>{emptyState}</td>
                                     </tr>
                                 )}
                         </tbody>
@@ -524,7 +644,13 @@ export default function DispositionsIndex({
             </div>
 
             {/* Tampilan kartu untuk layar kecil (hp) */}
-            <div className="space-y-3 md:hidden">
+            <div
+                aria-busy={loading}
+                className={cn(
+                    'space-y-3 transition-opacity lg:hidden',
+                    loading && 'opacity-60',
+                )}
+            >
                 {showAwaiting &&
                     disposableLetters.map((letter) => (
                         <div
@@ -570,6 +696,11 @@ export default function DispositionsIndex({
                         key={`disp-card-${disp.id}`}
                         className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
                     >
+                        {disp.needs_my_action && (
+                            <div className="mb-2">
+                                <NeedsActionBadge />
+                            </div>
+                        )}
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-mono text-xs font-semibold text-blue-800">
                                 {disp.disposition_number}
@@ -635,6 +766,7 @@ export default function DispositionsIndex({
                         <div className="mt-3 flex items-center justify-end gap-2">
                             <Link
                                 href={`/dispositions/${disp.id}`}
+                                prefetch
                                 title="Detail / DOCX"
                                 aria-label="Detail / DOCX"
                                 className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
@@ -674,8 +806,8 @@ export default function DispositionsIndex({
 
                 {(showAwaiting ? disposableLetters.length : 0) === 0 &&
                     dispositionsToShow.length === 0 && (
-                        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
-                            Belum ada data disposisi.
+                        <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                            {emptyState}
                         </div>
                     )}
 
@@ -710,5 +842,14 @@ export default function DispositionsIndex({
                 }}
             />
         </AppLayout>
+    );
+}
+
+function NeedsActionBadge() {
+    return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-sans text-[11px] font-semibold text-amber-800 ring-1 ring-amber-300 ring-inset">
+            <BellRing className="h-3 w-3" aria-hidden="true" />
+            Perlu aksi Anda
+        </span>
     );
 }

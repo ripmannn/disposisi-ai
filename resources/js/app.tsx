@@ -75,8 +75,22 @@ router.on('flash', (event) => {
     }
 });
 
+// Data hasil prefetch (hover link) bisa basi setelah ada perubahan data:
+// buang semua cache prefetch setiap kali request non-GET (simpan, ACC,
+// hapus, dll.) selesai, supaya halaman berikutnya selalu memakai data baru.
+router.on('finish', (event) => {
+    if (event.detail.visit.method !== 'get') {
+        router.flushAll();
+    }
+});
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    defaults: {
+        // Cache prefetch singkat: cukup untuk hover -> klik, tapi tidak
+        // menampilkan data lama (mis. status ACC dari pengguna lain).
+        prefetch: { cacheFor: '10s' },
+    },
     progress: {
         color: '#4B5563',
     },

@@ -13,7 +13,11 @@ import {
     LetterStatusBadge,
     UrgencyBadge,
 } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
+import { LoadingIndicator } from '@/components/Skeleton';
 import AppLayout from '@/layouts/AppLayout';
+import { cn } from '@/lib/utils';
+import { useListLoading } from '@/lib/useListLoading';
 import type { IncomingLetter, Paginated, SharedPageProps } from '@/types';
 
 export default function IncomingLettersIndex({
@@ -44,6 +48,7 @@ export default function IncomingLettersIndex({
     const canDelete = auth.permissions.includes('incoming_letters.delete');
 
     const [search, setSearch] = useState(filters.search);
+    const loading = useListLoading('/incoming-letters');
     const [urgency, setUrgency] = useState(filters.urgency);
     const [status, setStatus] = useState(filters.status);
     const [dateFrom, setDateFrom] = useState(filters.date_from);
@@ -122,6 +127,33 @@ export default function IncomingLettersIndex({
             },
         });
     }
+
+    const hasActiveFilters = Boolean(
+        filters.search ||
+        filters.urgency ||
+        filters.status ||
+        filters.date_from ||
+        filters.date_to ||
+        filters.sender ||
+        filters.awaiting_disposition,
+    );
+
+    const emptyState = hasActiveFilters ? (
+        <EmptyState filtered onResetFilters={resetFilters} />
+    ) : (
+        <EmptyState
+            title="Belum ada surat masuk"
+            description="Catat surat masuk baru, atau impor dari Excel. Gunakan unggah dokumen agar data diisi otomatis oleh AI."
+            action={
+                canCreate
+                    ? {
+                          label: '+ Tambah Surat Masuk',
+                          href: '/incoming-letters/create',
+                      }
+                    : undefined
+            }
+        />
+    );
 
     return (
         <AppLayout
@@ -291,9 +323,19 @@ export default function IncomingLettersIndex({
                 </div>
             </div>
 
-            <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+            <div className="mb-2 flex min-h-5 justify-end px-1">
+                <LoadingIndicator show={loading} />
+            </div>
+
+            <div
+                aria-busy={loading}
+                className={cn(
+                    'hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity lg:block',
+                    loading && 'opacity-60',
+                )}
+            >
                 <div className="max-h-[70vh] overflow-auto">
-                    <table className="min-w-full divide-y divide-slate-200 text-sm">
+                    <table className="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
                         <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                             <tr>
                                 <th className="px-4 py-3">No. Agenda</th>
@@ -311,13 +353,7 @@ export default function IncomingLettersIndex({
                         <tbody className="divide-y divide-slate-100">
                             {letters.data.length === 0 ? (
                                 <tr>
-                                    <td
-                                        colSpan={8}
-                                        className="px-4 py-8 text-center text-sm text-slate-500"
-                                    >
-                                        Belum ada data surat masuk yang sesuai
-                                        filter.
-                                    </td>
+                                    <td colSpan={8}>{emptyState}</td>
                                 </tr>
                             ) : (
                                 letters.data.map((letter) => (
@@ -372,8 +408,8 @@ export default function IncomingLettersIndex({
                                                 </Badge>
                                             )}
                                         </td>
-                                        <td className="px-4 py-3">
-                                            <div className="flex flex-wrap gap-1">
+                                        <td className="px-4 py-3 whitespace-nowrap">
+                                            <div className="flex flex-col items-start gap-1">
                                                 <LetterStatusBadge
                                                     status={letter.status}
                                                 />
@@ -393,7 +429,7 @@ export default function IncomingLettersIndex({
                                                     href={`/incoming-letters/${letter.id}`}
                                                     title="Detail"
                                                     aria-label="Detail"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                 >
                                                     <Eye className="h-4 w-4" />
                                                 </Link>
@@ -412,7 +448,7 @@ export default function IncomingLettersIndex({
                                                                 ? 'Review'
                                                                 : 'Ubah'
                                                         }
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     >
                                                         <Pencil className="h-4 w-4" />
                                                     </Link>
@@ -427,7 +463,7 @@ export default function IncomingLettersIndex({
                                                         }
                                                         title="Hapus"
                                                         aria-label="Hapus"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     >
                                                         <Trash className="h-4 w-4" />
                                                     </button>
@@ -448,10 +484,16 @@ export default function IncomingLettersIndex({
                 />
             </div>
 
-            <div className="space-y-3 md:hidden">
+            <div
+                aria-busy={loading}
+                className={cn(
+                    'space-y-3 transition-opacity lg:hidden',
+                    loading && 'opacity-60',
+                )}
+            >
                 {letters.data.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
-                        Belum ada data surat masuk yang sesuai filter.
+                    <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        {emptyState}
                     </div>
                 ) : (
                     letters.data.map((letter) => (

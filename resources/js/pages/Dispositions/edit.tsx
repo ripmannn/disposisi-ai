@@ -1,7 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { UnsavedGuard } from '@/lib/confirm';
 import { useState } from 'react';
-import { SelectMenu } from '@/components/SelectMenu';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import {
     DispositionSheetPreview,
@@ -30,6 +29,7 @@ type EditableDisposition = {
     attachment_info: string | null;
     due_date: string | null;
     status: string;
+    stage: string;
 };
 
 type TemplateHeader = {
@@ -41,13 +41,13 @@ type TemplateHeader = {
 export default function DispositionsEdit({
     disposition,
     forwardRoster,
-    statusOptions,
+    stageLabel,
     dispositionActions,
     templateHeader,
 }: {
     disposition: EditableDisposition;
     forwardRoster: ForwardRosterOption[];
-    statusOptions: string[];
+    stageLabel: string;
     dispositionActions: DispositionActionOption[];
     templateHeader: TemplateHeader;
 }) {
@@ -60,7 +60,6 @@ export default function DispositionsEdit({
         notes: string;
         attachment_info: string;
         due_date: string;
-        status: string;
         forward_entry_ids: number[];
     }>({
         incoming_letter_id: disposition.incoming_letter_id,
@@ -69,7 +68,6 @@ export default function DispositionsEdit({
         notes: disposition.notes ?? '',
         attachment_info: disposition.attachment_info ?? '',
         due_date: disposition.due_date ?? '',
-        status: disposition.status,
         forward_entry_ids: disposition.forward_entry_ids ?? [],
     });
 
@@ -177,20 +175,19 @@ export default function DispositionsEdit({
                                 )}
                             </div>
                             <div className="min-w-0">
-                                <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Status Disposisi
-                                </label>
-                                <SelectMenu
-                                    value={form.data.status}
-                                    onChange={(value) =>
-                                        form.setData('status', value)
-                                    }
-                                    className="w-full"
-                                    options={statusOptions.map((s) => ({
-                                        value: s,
-                                        label: s,
-                                    }))}
-                                />
+                                <span className="mb-1 block text-xs font-medium text-slate-700">
+                                    Tahap Disposisi
+                                </span>
+                                <div
+                                    aria-readonly="true"
+                                    className="flex min-h-11 w-full items-center rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700"
+                                >
+                                    {stageLabel}
+                                </div>
+                                <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                                    Diperbarui otomatis dari alur & ACC Ketua
+                                    Tim.
+                                </p>
                             </div>
                         </div>
 

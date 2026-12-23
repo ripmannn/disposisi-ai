@@ -21,6 +21,7 @@ use App\Notifications\DispositionAwaitingForwardNotification;
 use App\Services\ActivityLogger;
 use App\Services\ForwardRosterService;
 use App\Services\NumberingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,7 @@ class DispositionController extends Controller
         $search = trim($request->string('search')->toString());
         $stage = $request->string('stage')->toString();
         $team = $request->string('team')->toString();
+        $actionOnly = $request->boolean('action');
         $seesEvery = $this->seesEveryDisposition($user);
 
         $dispositions = Disposition::query()
@@ -57,6 +59,7 @@ class DispositionController extends Controller
                 fn ($q) => $q->whereHas('recipients', fn ($rq) => $rq->where('user_id', $user->id)),
             )
             ->when($stage !== '', fn ($q) => $q->where('stage', $stage))
+            ->when($actionOnly, fn ($q) => $this->scopeAwaitingAction($q, $user))
             ->when(
                 $seesEvery && $team !== '',
                 fn ($q) => $q->whereJsonContains('forward_entry_ids', (int) $team),
@@ -74,7 +77,12 @@ class DispositionController extends Controller
             })
             ->latest('id')
             ->paginate($this->resolvePerPage($request))
-            ->withQueryString();
+            ->withQueryString()
+            ->through(function (Disposition $disposition) use ($user): Disposition {
+                $disposition->setAttribute('needs_my_action', $this->needsActionFrom($disposition, $user));
+
+                return $disposition;
+            });
 
         return Inertia::render('Dispositions/index', [
             'dispositions' => $dispositions,
@@ -82,7 +90,9 @@ class DispositionController extends Controller
                 'search' => $search,
                 'stage' => $stage,
                 'team' => $team,
+                'action' => $actionOnly,
             ],
+            'actionCount' => $this->scopeAwaitingAction(Disposition::query(), $user)->count(),
             'stageOptions' => $this->stageOptions(),
             'teamOptions' => $this->teamOptions(),
             'canSeeAll' => $seesEvery,
@@ -195,6 +205,10 @@ class DispositionController extends Controller
             'dispositionActions' => $this->actionOptions(),
             'forwardRoster' => $forwardRoster->options($disposition->forward_entry_ids ?? []),
             'templateHeader' => $this->templateHeader(),
+            'nextActionId' => $this->scopeAwaitingAction(Disposition::query(), $user)
+                ->whereKeyNot($disposition->id)
+                ->latest('id')
+                ->value('id'),
             'abilities' => [
                 'submitToChief' => $user->can('submitToChief', $disposition),
                 'approveByChief' => $user->can('approveByChief', $disposition),
@@ -234,7 +248,7 @@ class DispositionController extends Controller
                 'stage' => $disposition->stage->value,
             ],
             'forwardRoster' => $forwardRoster->options($forwardEntryIds),
-            'statusOptions' => DispositionStatus::values(),
+            'stageLabel' => $disposition->stage->label(),
             'dispositionActions' => $this->actionOptions(),
             'templateHeader' => $this->templateHeader(),
         ]);
@@ -276,7 +290,8 @@ class DispositionController extends Controller
             'notes' => $validated['notes'] ?? null,
             'attachment_info' => $validated['attachment_info'] ?? null,
             'due_date' => $validated['due_date'] ?? null,
-            'status' => $validated['status'],
+            // Status tidak diambil dari form: status adalah turunan tahap &
+            // ACC tiap Ketua Tim (lihat syncTeamProgress()).
             'document_path' => null,
         ]);
 
@@ -533,6 +548,60 @@ class DispositionController extends Controller
 
         return redirect()->route('dispositions.index')
             ->with('success', 'Disposisi berhasil dihapus.');
+    }
+
+    /**
+     * Disposisi yang sedang menunggu tindakan user ini, mengikuti aturan
+     * DispositionPolicy (approveByChief / forward / accept).
+     *
+     * @param  Builder<Disposition>  $query
+     * @return Builder<Disposition>
+     */
+    private function scopeAwaitingAction(Builder $query, User $user): Builder
+    {
+        $canApprove = $user->hasPermission('dispositions.update');
+        $canForward = $user->hasPermission('dispositions.forward');
+        $canRespond = $user->hasPermission('dispositions.respond');
+
+        if (! $canApprove && ! $canForward && ! $canRespond) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $q) use ($user, $canApprove, $canForward, $canRespond): void {
+            if ($canApprove) {
+                $q->orWhere('stage', DispositionStage::AwaitingChief->value);
+            }
+
+            if ($canForward) {
+                $q->orWhere('stage', DispositionStage::AwaitingSecretary->value);
+            }
+
+            if ($canRespond) {
+                $q->orWhere(fn (Builder $sub) => $sub
+                    ->where('stage', DispositionStage::AwaitingTeam->value)
+                    ->whereHas('recipients', fn ($rq) => $rq
+                        ->where('user_id', $user->id)
+                        ->where('status', '!=', DispositionStatus::Completed->value)));
+            }
+        });
+    }
+
+    /**
+     * Versi per baris dari scopeAwaitingAction(), memakai relasi recipients
+     * yang sudah dimuat (tanpa query tambahan).
+     */
+    private function needsActionFrom(Disposition $disposition, User $user): bool
+    {
+        return match ($disposition->stage) {
+            DispositionStage::AwaitingChief => $user->hasPermission('dispositions.update'),
+            DispositionStage::AwaitingSecretary => $user->hasPermission('dispositions.forward'),
+            DispositionStage::AwaitingTeam => $user->hasPermission('dispositions.respond')
+                && $disposition->recipients->contains(
+                    static fn (DispositionRecipient $r): bool => $r->user_id === $user->id
+                        && $r->status !== DispositionStatus::Completed,
+                ),
+            DispositionStage::Done => false,
+        };
     }
 
     private function notifySecretaries(Disposition $disposition): void

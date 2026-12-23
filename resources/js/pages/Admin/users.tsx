@@ -238,9 +238,9 @@ function UsersTab({
                     </div>
 
                     <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-slate-200 text-sm">
-                                <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                        <div className="max-h-[70vh] overflow-auto">
+                            <table className="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
+                                <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                                     <tr>
                                         <th className="px-4 py-3">Pengguna</th>
                                         <th className="px-4 py-3">Role</th>
@@ -298,7 +298,7 @@ function UsersTab({
                                                         }
                                                         title="Ubah"
                                                         aria-label="Ubah"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     >
                                                         <Pencil
                                                             className="h-4 w-4"
@@ -312,7 +312,7 @@ function UsersTab({
                                                         }
                                                         title="Hapus"
                                                         aria-label="Hapus"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     >
                                                         <Trash
                                                             className="h-4 w-4"
@@ -722,9 +722,9 @@ function RosterTab({
                 </p>
 
                 <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-slate-200 text-sm">
-                            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                    <div className="max-h-[70vh] overflow-auto">
+                        <table className="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
+                            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                                 <tr>
                                     <th className="px-4 py-3">No</th>
                                     <th className="px-4 py-3">
@@ -773,7 +773,7 @@ function RosterTab({
                                                         move(entry, 'up')
                                                     }
                                                     disabled={index === 0}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     aria-label="Naikkan urutan"
                                                 >
                                                     ↑
@@ -787,7 +787,7 @@ function RosterTab({
                                                         index ===
                                                         roster.length - 1
                                                     }
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     aria-label="Turunkan urutan"
                                                 >
                                                     ↓
@@ -799,7 +799,7 @@ function RosterTab({
                                                     }
                                                     title="Ubah"
                                                     aria-label="Ubah"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                 >
                                                     <Pencil
                                                         className="h-4 w-4"
@@ -813,7 +813,7 @@ function RosterTab({
                                                     }
                                                     title="Hapus"
                                                     aria-label="Hapus"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                 >
                                                     <Trash
                                                         className="h-4 w-4"

@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Deferred, Head, Link, usePage } from '@inertiajs/react';
 import { formatNumber } from '@/lib/format';
 import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
@@ -13,6 +13,8 @@ import {
     DispositionStageBadge,
     UrgencyBadge,
 } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
+import { SkeletonChart, SkeletonListCard } from '@/components/Skeleton';
 import AppLayout from '@/layouts/AppLayout';
 import { isTanyaAiHidden } from '@/lib/menuPolicy';
 import { cn } from '@/lib/utils';
@@ -78,15 +80,16 @@ type DashboardProps = {
     };
     sees_every_disposition: boolean;
     disposition_scope: 'all' | 'team' | 'own';
-    my_tasks: MyTask[];
-    team_progress: TeamProgress[];
-    recent_dispositions: RecentDisposition[];
+    // Deferred props: undefined sampai permintaan lanjutan selesai.
+    my_tasks?: MyTask[];
+    team_progress?: TeamProgress[];
+    recent_dispositions?: RecentDisposition[];
     visibility: {
         letter_stats: boolean;
         disposition_overview: boolean;
     };
-    monthly_trend: TrendPoint[];
-    recent_incoming: RecentLetter[];
+    monthly_trend?: TrendPoint[];
+    recent_incoming?: RecentLetter[];
 };
 
 export default function DashboardIndex({
@@ -100,11 +103,6 @@ export default function DashboardIndex({
     recent_incoming,
 }: DashboardProps) {
     const { auth } = usePage<SharedPageProps>().props;
-    const [hoveredTrend, setHoveredTrend] = useState<number | null>(null);
-    const maxTrend = Math.max(
-        1,
-        ...monthly_trend.flatMap((t) => [t.incoming, t.outgoing]),
-    );
     const effectiveRoleSlug =
         auth.impersonation?.role?.slug ?? auth.user?.roles?.[0]?.slug ?? '';
     const showTanyaAi = !isTanyaAiHidden(effectiveRoleSlug);
@@ -228,344 +226,392 @@ export default function DashboardIndex({
                     />
                 </section>
 
-                {disposition_scope === 'all' ? (
-                    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-base font-semibold text-slate-900">
-                                Semua Disposisi
-                            </h3>
-                            <Link
-                                href="/dispositions"
-                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
-                            >
-                                Lihat Semua
-                            </Link>
-                        </div>
-                        {recent_dispositions.length === 0 ? (
-                            <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                                Belum ada disposisi.
-                            </p>
-                        ) : (
-                            <div className="divide-y divide-slate-100">
-                                {recent_dispositions.map((disp) => (
-                                    <Link
-                                        key={disp.id}
-                                        href={`/dispositions/${disp.id}`}
-                                        className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
-                                    >
-                                        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-                                            <p className="truncate text-sm font-medium text-slate-900">
-                                                {disp.subject ??
-                                                    disp.disposition_number}
-                                            </p>
-                                            <p className="truncate text-xs text-slate-500">
-                                                {disp.disposition_number} ·{' '}
-                                                {disp.sender ?? '-'} ·{' '}
-                                                {disp.recipients.length > 0
-                                                    ? disp.recipients.join(', ')
-                                                    : 'belum diteruskan'}
-                                            </p>
-                                        </div>
-                                        <div className="shrink-0">
-                                            <DispositionStageBadge
-                                                stage={disp.stage}
-                                            />
-                                        </div>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-                ) : disposition_scope === 'team' ? (
-                    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-base font-semibold text-slate-900">
-                                Progres Disposisi per Tim
-                            </h3>
-                            <Link
-                                href="/dispositions"
-                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
-                            >
-                                Lihat Semua
-                            </Link>
-                        </div>
-                        {team_progress.length === 0 ? (
-                            <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                                Belum ada disposisi yang diteruskan ke tim.
-                            </p>
-                        ) : (
-                            <div className="divide-y divide-slate-100">
-                                {team_progress.map((team) => (
-                                    <div
-                                        key={team.division}
-                                        className="flex flex-col items-start justify-between gap-2 py-3 sm:flex-row sm:items-center sm:gap-3"
-                                    >
-                                        <p className="w-full min-w-0 truncate text-sm font-medium text-slate-800 sm:w-auto sm:flex-1">
-                                            {team.division}
-                                        </p>
-                                        <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-                                            <Badge variant="blue">
-                                                {team.awaiting_team} menunggu
-                                                ACC
-                                            </Badge>
-                                            <Badge variant="emerald">
-                                                {team.done} selesai
-                                            </Badge>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-                ) : (
-                    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-base font-semibold text-slate-900">
-                                Tugas Saya (Disposisi)
-                            </h3>
-                            <Link
-                                href="/dispositions"
-                                className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
-                            >
-                                Lihat Semua
-                            </Link>
-                        </div>
-                        {my_tasks.length === 0 ? (
-                            <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                                Tidak ada tugas disposisi aktif.
-                            </p>
-                        ) : (
-                            <div className="divide-y divide-slate-100">
-                                {my_tasks.map((task) => (
-                                    <Link
-                                        key={task.id}
-                                        href={`/dispositions/${task.id}`}
-                                        className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
-                                    >
-                                        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-                                            <p className="truncate text-sm font-medium text-slate-900">
-                                                {task.subject ??
-                                                    task.disposition_number}
-                                            </p>
-                                            <p className="truncate text-xs text-slate-500">
-                                                {task.disposition_number} ·{' '}
-                                                {task.sender ?? '-'} · dari{' '}
-                                                {task.creator ?? '-'}
-                                            </p>
-                                        </div>
-                                        <div className="shrink-0">
-                                            <DispositionStageBadge
-                                                stage={task.stage}
-                                            />
-                                        </div>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-                )}
-
-                {visibility.letter_stats && (
-                    <section>
-                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                <Deferred
+                    data={
+                        disposition_scope === 'all'
+                            ? 'recent_dispositions'
+                            : disposition_scope === 'team'
+                              ? 'team_progress'
+                              : 'my_tasks'
+                    }
+                    fallback={<SkeletonListCard />}
+                >
+                    {disposition_scope === 'all' ? (
+                        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <h3 className="text-base font-semibold text-slate-900">
-                                    Surat Masuk Terbaru
+                                    Semua Disposisi
                                 </h3>
                                 <Link
-                                    href="/incoming-letters"
+                                    href="/dispositions"
                                     className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
                                 >
                                     Lihat Semua
                                 </Link>
                             </div>
-                            {recent_incoming.length === 0 ? (
-                                <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                                    Belum ada surat masuk terverifikasi.
-                                </p>
+                            {(recent_dispositions ?? []).length === 0 ? (
+                                <EmptyState
+                                    compact
+                                    title="Belum ada disposisi"
+                                    description="Disposisi yang Anda buat dari surat masuk akan muncul di sini."
+                                    action={{
+                                        label: 'Beri Disposisi',
+                                        href: '/dispositions',
+                                    }}
+                                    className="rounded-xl bg-slate-50"
+                                />
                             ) : (
                                 <div className="divide-y divide-slate-100">
-                                    {recent_incoming.map((letter) => (
+                                    {(recent_dispositions ?? []).map((disp) => (
                                         <Link
-                                            key={letter.id}
-                                            href={`/incoming-letters/${letter.id}`}
+                                            key={disp.id}
+                                            href={`/dispositions/${disp.id}`}
                                             className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
                                         >
                                             <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                                                 <p className="truncate text-sm font-medium text-slate-900">
-                                                    {letter.subject ??
-                                                        '(Tanpa Perihal)'}
+                                                    {disp.subject ??
+                                                        disp.disposition_number}
                                                 </p>
                                                 <p className="truncate text-xs text-slate-500">
-                                                    {letter.agenda_number} ·{' '}
-                                                    {letter.sender}
+                                                    {disp.disposition_number} ·{' '}
+                                                    {disp.sender ?? '-'} ·{' '}
+                                                    {disp.recipients.length > 0
+                                                        ? disp.recipients.join(
+                                                              ', ',
+                                                          )
+                                                        : 'belum diteruskan'}
                                                 </p>
                                             </div>
                                             <div className="shrink-0">
-                                                <UrgencyBadge
-                                                    urgency={letter.urgency}
+                                                <DispositionStageBadge
+                                                    stage={disp.stage}
                                                 />
                                             </div>
                                         </Link>
                                     ))}
                                 </div>
                             )}
-                        </div>
-                    </section>
+                        </section>
+                    ) : disposition_scope === 'team' ? (
+                        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-base font-semibold text-slate-900">
+                                    Progres Disposisi per Tim
+                                </h3>
+                                <Link
+                                    href="/dispositions"
+                                    className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
+                                >
+                                    Lihat Semua
+                                </Link>
+                            </div>
+                            {(team_progress ?? []).length === 0 ? (
+                                <EmptyState
+                                    compact
+                                    title="Belum ada disposisi yang diteruskan ke tim"
+                                    description="Disposisi yang menunggu diteruskan bisa dilihat di daftar disposisi."
+                                    action={{
+                                        label: 'Lihat yang perlu diteruskan',
+                                        href: '/dispositions?stage=awaiting_secretary',
+                                    }}
+                                    className="rounded-xl bg-slate-50"
+                                />
+                            ) : (
+                                <div className="divide-y divide-slate-100">
+                                    {(team_progress ?? []).map((team) => (
+                                        <div
+                                            key={team.division}
+                                            className="flex flex-col items-start justify-between gap-2 py-3 sm:flex-row sm:items-center sm:gap-3"
+                                        >
+                                            <p className="w-full min-w-0 truncate text-sm font-medium text-slate-800 sm:w-auto sm:flex-1">
+                                                {team.division}
+                                            </p>
+                                            <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
+                                                <Badge variant="blue">
+                                                    {team.awaiting_team}{' '}
+                                                    menunggu ACC
+                                                </Badge>
+                                                <Badge variant="emerald">
+                                                    {team.done} selesai
+                                                </Badge>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    ) : (
+                        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-base font-semibold text-slate-900">
+                                    Tugas Saya (Disposisi)
+                                </h3>
+                                <Link
+                                    href="/dispositions"
+                                    className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
+                                >
+                                    Lihat Semua
+                                </Link>
+                            </div>
+                            {(my_tasks ?? []).length === 0 ? (
+                                <EmptyState
+                                    compact
+                                    title="Tidak ada tugas disposisi aktif"
+                                    description="Semua disposisi untuk Anda sudah selesai. Disposisi baru akan muncul di sini dan di notifikasi."
+                                    className="rounded-xl bg-slate-50"
+                                />
+                            ) : (
+                                <div className="divide-y divide-slate-100">
+                                    {(my_tasks ?? []).map((task) => (
+                                        <Link
+                                            key={task.id}
+                                            href={`/dispositions/${task.id}`}
+                                            className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
+                                        >
+                                            <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                                                <p className="truncate text-sm font-medium text-slate-900">
+                                                    {task.subject ??
+                                                        task.disposition_number}
+                                                </p>
+                                                <p className="truncate text-xs text-slate-500">
+                                                    {task.disposition_number} ·{' '}
+                                                    {task.sender ?? '-'} · dari{' '}
+                                                    {task.creator ?? '-'}
+                                                </p>
+                                            </div>
+                                            <div className="shrink-0">
+                                                <DispositionStageBadge
+                                                    stage={task.stage}
+                                                />
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    )}
+                </Deferred>
+
+                {visibility.letter_stats && (
+                    <Deferred
+                        data="recent_incoming"
+                        fallback={<SkeletonListCard rows={5} />}
+                    >
+                        <section>
+                            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="text-base font-semibold text-slate-900">
+                                        Surat Masuk Terbaru
+                                    </h3>
+                                    <Link
+                                        href="/incoming-letters"
+                                        className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-700 hover:underline"
+                                    >
+                                        Lihat Semua
+                                    </Link>
+                                </div>
+                                {(recent_incoming ?? []).length === 0 ? (
+                                    <EmptyState
+                                        compact
+                                        title="Belum ada surat masuk terverifikasi"
+                                        description="Surat masuk berstatus final akan tampil di sini."
+                                        action={{
+                                            label: 'Catat Surat Masuk',
+                                            href: '/incoming-letters/create',
+                                        }}
+                                        className="rounded-xl bg-slate-50"
+                                    />
+                                ) : (
+                                    <div className="divide-y divide-slate-100">
+                                        {(recent_incoming ?? []).map(
+                                            (letter) => (
+                                                <Link
+                                                    key={letter.id}
+                                                    href={`/incoming-letters/${letter.id}`}
+                                                    className="flex flex-col items-start justify-between gap-2 py-3 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-3"
+                                                >
+                                                    <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                                                        <p className="truncate text-sm font-medium text-slate-900">
+                                                            {letter.subject ??
+                                                                '(Tanpa Perihal)'}
+                                                        </p>
+                                                        <p className="truncate text-xs text-slate-500">
+                                                            {
+                                                                letter.agenda_number
+                                                            }{' '}
+                                                            · {letter.sender}
+                                                        </p>
+                                                    </div>
+                                                    <div className="shrink-0">
+                                                        <UrgencyBadge
+                                                            urgency={
+                                                                letter.urgency
+                                                            }
+                                                        />
+                                                    </div>
+                                                </Link>
+                                            ),
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+                    </Deferred>
                 )}
 
                 {visibility.letter_stats && (
-                    <section>
-                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-                            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <h3 className="text-base font-semibold text-slate-900">
-                                        Tren Surat Masuk vs Surat Keluar (6
-                                        Bulan)
-                                    </h3>
-                                    <p className="text-xs text-slate-500">
-                                        Hanya menghitung surat masuk berstatus
-                                        final
-                                    </p>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-4 text-xs">
-                                    <span className="flex items-center gap-1.5 text-slate-600">
-                                        <span className="h-2.5 w-2.5 rounded-xs bg-blue-600" />
-                                        Surat Masuk
-                                    </span>
-                                    <span className="flex items-center gap-1.5 text-slate-600">
-                                        <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
-                                        Surat Keluar
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div
-                                className="grid grid-cols-6 items-end gap-3 pt-4"
-                                style={{ height: '210px' }}
-                            >
-                                {monthly_trend.map((point, i) => {
-                                    const inHeight = Math.round(
-                                        (point.incoming / maxTrend) * 140,
-                                    );
-                                    const outHeight = Math.round(
-                                        (point.outgoing / maxTrend) * 140,
-                                    );
-                                    const prev = monthly_trend[i - 1];
-                                    const deltaIn = prev
-                                        ? point.incoming - prev.incoming
-                                        : 0;
-                                    const deltaOut = prev
-                                        ? point.outgoing - prev.outgoing
-                                        : 0;
-                                    const ratio =
-                                        point.incoming + point.outgoing === 0
-                                            ? 0
-                                            : Math.round(
-                                                  (point.incoming /
-                                                      (point.incoming +
-                                                          point.outgoing)) *
-                                                      100,
-                                              );
-
-                                    return (
-                                        <div
-                                            key={point.label}
-                                            className="relative flex flex-col items-center gap-2"
-                                            onMouseEnter={() =>
-                                                setHoveredTrend(i)
-                                            }
-                                            onMouseLeave={() =>
-                                                setHoveredTrend(null)
-                                            }
-                                        >
-                                            {hoveredTrend === i && (
-                                                <div
-                                                    className={cn(
-                                                        'pointer-events-none absolute bottom-full z-20 mb-2 w-48 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-lg',
-                                                        i === 0
-                                                            ? 'left-0'
-                                                            : i ===
-                                                                monthly_trend.length -
-                                                                    1
-                                                              ? 'right-0'
-                                                              : 'left-1/2 -translate-x-1/2',
-                                                    )}
-                                                >
-                                                    <p className="text-xs font-semibold text-slate-900">
-                                                        {point.label}
-                                                    </p>
-                                                    <div className="mt-1.5 space-y-1 text-[11px] text-slate-600">
-                                                        <p className="flex justify-between gap-3">
-                                                            <span>
-                                                                Surat Masuk
-                                                            </span>
-                                                            <span className="font-semibold text-blue-700">
-                                                                {point.incoming}
-                                                            </span>
-                                                        </p>
-                                                        <p className="flex justify-between gap-3">
-                                                            <span>
-                                                                Surat Keluar
-                                                            </span>
-                                                            <span className="font-semibold text-emerald-600">
-                                                                {point.outgoing}
-                                                            </span>
-                                                        </p>
-                                                        <p className="flex justify-between gap-3 border-t border-slate-100 pt-1 text-slate-500">
-                                                            <span>
-                                                                {ratio}% masuk
-                                                            </span>
-                                                            <span className="font-semibold text-slate-900">
-                                                                {point.incoming +
-                                                                    point.outgoing}{' '}
-                                                                total
-                                                            </span>
-                                                        </p>
-                                                    </div>
-                                                    <p className="mt-1.5 rounded-lg bg-slate-50 px-2 py-1 text-[10px] leading-snug text-slate-500">
-                                                        {prev
-                                                            ? `Insight: masuk ${formatDelta(deltaIn)}, keluar ${formatDelta(deltaOut)} vs bulan lalu`
-                                                            : 'Insight: bulan pertama pada periode ini'}
-                                                    </p>
-                                                </div>
-                                            )}
-                                            <div className="flex h-40 items-end gap-1.5">
-                                                <div className="flex flex-col items-center gap-1">
-                                                    <span className="text-[10px] font-medium text-slate-500">
-                                                        {point.incoming}
-                                                    </span>
-                                                    <div
-                                                        className="w-5 rounded-t-md bg-blue-600 transition-all sm:w-7"
-                                                        style={{
-                                                            height: `${Math.max(4, inHeight)}px`,
-                                                        }}
-                                                    />
-                                                </div>
-                                                <div className="flex flex-col items-center gap-1">
-                                                    <span className="text-[10px] font-medium text-slate-500">
-                                                        {point.outgoing}
-                                                    </span>
-                                                    <div
-                                                        className="w-5 rounded-t-md bg-emerald-500 transition-all sm:w-7"
-                                                        style={{
-                                                            height: `${Math.max(4, outHeight)}px`,
-                                                        }}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <span className="text-center text-[11px] font-medium text-slate-600">
-                                                {point.label}
-                                            </span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </section>
+                    <Deferred data="monthly_trend" fallback={<SkeletonChart />}>
+                        <TrendChart points={monthly_trend ?? []} />
+                    </Deferred>
                 )}
             </div>
         </AppLayout>
+    );
+}
+
+function TrendChart({ points }: { points: TrendPoint[] }) {
+    const [hoveredTrend, setHoveredTrend] = useState<number | null>(null);
+    const monthly_trend = points;
+    const maxTrend = Math.max(
+        1,
+        ...monthly_trend.flatMap((t) => [t.incoming, t.outgoing]),
+    );
+
+    return (
+        <section>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h3 className="text-base font-semibold text-slate-900">
+                            Tren Surat Masuk vs Surat Keluar (6 Bulan)
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                            Hanya menghitung surat masuk berstatus final
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 text-xs">
+                        <span className="flex items-center gap-1.5 text-slate-600">
+                            <span className="h-2.5 w-2.5 rounded-xs bg-blue-600" />
+                            Surat Masuk
+                        </span>
+                        <span className="flex items-center gap-1.5 text-slate-600">
+                            <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
+                            Surat Keluar
+                        </span>
+                    </div>
+                </div>
+
+                <div
+                    className="grid grid-cols-6 items-end gap-3 pt-4"
+                    style={{ height: '210px' }}
+                >
+                    {monthly_trend.map((point, i) => {
+                        const inHeight = Math.round(
+                            (point.incoming / maxTrend) * 140,
+                        );
+                        const outHeight = Math.round(
+                            (point.outgoing / maxTrend) * 140,
+                        );
+                        const prev = monthly_trend[i - 1];
+                        const deltaIn = prev
+                            ? point.incoming - prev.incoming
+                            : 0;
+                        const deltaOut = prev
+                            ? point.outgoing - prev.outgoing
+                            : 0;
+                        const ratio =
+                            point.incoming + point.outgoing === 0
+                                ? 0
+                                : Math.round(
+                                      (point.incoming /
+                                          (point.incoming + point.outgoing)) *
+                                          100,
+                                  );
+
+                        return (
+                            <div
+                                key={point.label}
+                                className="relative flex flex-col items-center gap-2"
+                                onMouseEnter={() => setHoveredTrend(i)}
+                                onMouseLeave={() => setHoveredTrend(null)}
+                            >
+                                {hoveredTrend === i && (
+                                    <div
+                                        className={cn(
+                                            'pointer-events-none absolute bottom-full z-20 mb-2 w-48 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-lg',
+                                            i === 0
+                                                ? 'left-0'
+                                                : i === monthly_trend.length - 1
+                                                  ? 'right-0'
+                                                  : 'left-1/2 -translate-x-1/2',
+                                        )}
+                                    >
+                                        <p className="text-xs font-semibold text-slate-900">
+                                            {point.label}
+                                        </p>
+                                        <div className="mt-1.5 space-y-1 text-[11px] text-slate-600">
+                                            <p className="flex justify-between gap-3">
+                                                <span>Surat Masuk</span>
+                                                <span className="font-semibold text-blue-700">
+                                                    {point.incoming}
+                                                </span>
+                                            </p>
+                                            <p className="flex justify-between gap-3">
+                                                <span>Surat Keluar</span>
+                                                <span className="font-semibold text-emerald-600">
+                                                    {point.outgoing}
+                                                </span>
+                                            </p>
+                                            <p className="flex justify-between gap-3 border-t border-slate-100 pt-1 text-slate-500">
+                                                <span>{ratio}% masuk</span>
+                                                <span className="font-semibold text-slate-900">
+                                                    {point.incoming +
+                                                        point.outgoing}{' '}
+                                                    total
+                                                </span>
+                                            </p>
+                                        </div>
+                                        <p className="mt-1.5 rounded-lg bg-slate-50 px-2 py-1 text-[10px] leading-snug text-slate-500">
+                                            {prev
+                                                ? `Insight: masuk ${formatDelta(deltaIn)}, keluar ${formatDelta(deltaOut)} vs bulan lalu`
+                                                : 'Insight: bulan pertama pada periode ini'}
+                                        </p>
+                                    </div>
+                                )}
+                                <div className="flex h-40 items-end gap-1.5">
+                                    <div className="flex flex-col items-center gap-1">
+                                        <span className="text-[10px] font-medium text-slate-500">
+                                            {point.incoming}
+                                        </span>
+                                        <div
+                                            className="w-5 rounded-t-md bg-blue-600 transition-all sm:w-7"
+                                            style={{
+                                                height: `${Math.max(4, inHeight)}px`,
+                                            }}
+                                        />
+                                    </div>
+                                    <div className="flex flex-col items-center gap-1">
+                                        <span className="text-[10px] font-medium text-slate-500">
+                                            {point.outgoing}
+                                        </span>
+                                        <div
+                                            className="w-5 rounded-t-md bg-emerald-500 transition-all sm:w-7"
+                                            style={{
+                                                height: `${Math.max(4, outHeight)}px`,
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                                <span className="text-center text-[11px] font-medium text-slate-600">
+                                    {point.label}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </section>
     );
 }
 

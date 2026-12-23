@@ -144,6 +144,8 @@ export type Disposition = {
     incoming_letter?: IncomingLetter;
     recipients?: DispositionRecipient[];
     creator?: { id: number; name: string; position?: string | null };
+    /** Hanya di daftar disposisi: disposisi ini menunggu tindakan user login. */
+    needs_my_action?: boolean;
 };
 
 export type ForwardRosterMember = {

@@ -111,9 +111,9 @@ export default function Employees({
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={editing ? 'lg:col-span-2' : 'lg:col-span-3'}>
                     <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-slate-200 text-sm">
-                                <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
+                        <div className="max-h-[70vh] overflow-auto">
+                            <table className="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
+                                <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                                     <tr>
                                         <th className="px-4 py-3">NIP</th>
                                         <th className="px-4 py-3">
@@ -212,7 +212,7 @@ export default function Employees({
                                                                 }
                                                                 title="Ubah"
                                                                 aria-label="Ubah"
-                                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                             >
                                                                 <Pencil className="h-4 w-4" />
                                                             </button>

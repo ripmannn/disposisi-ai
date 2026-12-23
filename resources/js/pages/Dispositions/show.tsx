@@ -1,16 +1,14 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { toast } from '@/lib/toast';
 import {
     DispositionSheetPreview,
     SheetPreviewFrame,
 } from '@/components/DispositionSheetPreview';
-import {
-    DispositionStageBadge,
-    DispositionStatusBadge,
-} from '@/components/StatusBadge';
+import { DispositionTimeline } from '@/components/DispositionTimeline';
+import { DispositionStatusBadge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
 import { myRecipient, teamProgress } from '@/lib/dispositionProgress';
 import { formatDateTime } from '@/lib/format';
@@ -46,12 +44,14 @@ export default function DispositionsShow({
     forwardRoster,
     templateHeader,
     abilities,
+    nextActionId,
 }: {
     disposition: Disposition;
     dispositionActions: DispositionActionOption[];
     forwardRoster: ForwardRosterOption[];
     templateHeader: TemplateHeader;
     abilities: DispositionAbilities;
+    nextActionId: number | null;
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canEdit = auth.permissions.includes('dispositions.update');
@@ -132,6 +132,11 @@ export default function DispositionsShow({
     const letter = disposition.incoming_letter;
     const progress = teamProgress(disposition);
     const mine = myRecipient(disposition, auth.user?.id);
+    const myTurn =
+        abilities.submitToChief ||
+        abilities.approveByChief ||
+        abilities.forward ||
+        abilities.accept;
     const hasActions =
         abilities.submitToChief ||
         abilities.approveByChief ||
@@ -248,16 +253,35 @@ export default function DispositionsShow({
                         <p className="font-mono text-xs break-all text-slate-500">
                             {disposition.disposition_number}
                         </p>
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                            <span className="text-xs font-medium text-slate-500">
-                                Tahap
-                            </span>
-                            <DispositionStageBadge
-                                stage={disposition.stage}
-                                progress={progress}
+                        <div className="mt-3 border-t border-slate-100 pt-3">
+                            <DispositionTimeline
+                                disposition={disposition}
+                                myTurn={myTurn}
                             />
                         </div>
                     </div>
+
+                    {!myTurn && nextActionId !== null && (
+                        <Link
+                            href={`/dispositions/${nextActionId}`}
+                            prefetch
+                            className="group flex min-h-11 items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 transition hover:border-amber-300 hover:bg-amber-100"
+                        >
+                            <span className="min-w-0 flex-1">
+                                <span className="block font-semibold">
+                                    Disposisi berikutnya menunggu Anda
+                                </span>
+                                <span className="text-amber-800">
+                                    Lanjutkan tindak lanjut tanpa kembali ke
+                                    daftar.
+                                </span>
+                            </span>
+                            <ArrowRight
+                                className="h-4 w-4 shrink-0 transition group-hover:translate-x-0.5"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    )}
 
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
                         <h3 className="mb-3 text-sm font-semibold text-slate-900">
@@ -340,7 +364,14 @@ export default function DispositionsShow({
                     </div>
 
                     {hasActions && (
-                        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                        <div
+                            className={cn(
+                                'space-y-3 rounded-2xl border bg-white p-4 shadow-xs sm:p-5',
+                                myTurn
+                                    ? 'border-amber-300 ring-2 ring-amber-100'
+                                    : 'border-slate-200',
+                            )}
+                        >
                             <h3 className="text-sm font-semibold text-slate-900">
                                 Tindak Lanjut
                             </h3>

@@ -489,6 +489,13 @@ export default function AppLayout({
                                             <Link
                                                 key={item.href}
                                                 href={item.href}
+                                                // Muat halaman saat kursor
+                                                // diarahkan, agar pindah menu
+                                                // terasa instan.
+                                                prefetch={
+                                                    item.href !==
+                                                    '/notifications'
+                                                }
                                                 aria-current={
                                                     active ? 'page' : undefined
                                                 }

@@ -7,7 +7,11 @@ import { useState, useRef } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
+import { LoadingIndicator } from '@/components/Skeleton';
 import AppLayout from '@/layouts/AppLayout';
+import { cn } from '@/lib/utils';
+import { useListLoading } from '@/lib/useListLoading';
 import type {
     Classification,
     ManuscriptType,
@@ -42,6 +46,7 @@ export default function OutgoingLettersIndex({
     const canDelete = auth.permissions.includes('outgoing_letters.delete');
 
     const [search, setSearch] = useState(filters.search);
+    const loading = useListLoading('/outgoing-letters');
     const [classificationId, setClassificationId] = useState(
         String(filters.classification_id),
     );
@@ -62,6 +67,17 @@ export default function OutgoingLettersIndex({
                 manuscript_type_id: manuscriptTypeId,
                 ...perPageQuery(),
             },
+            { preserveState: true },
+        );
+    }
+
+    function resetFilters() {
+        setSearch('');
+        setClassificationId('');
+        setManuscriptTypeId('');
+        router.get(
+            '/outgoing-letters',
+            { ...perPageQuery() },
             { preserveState: true },
         );
     }
@@ -88,6 +104,31 @@ export default function OutgoingLettersIndex({
             );
         }, 400);
     }
+
+    const hasActiveFilters = Boolean(
+        filters.search ||
+        filters.classification_id ||
+        filters.manuscript_type_id ||
+        filters.date_from ||
+        filters.date_to,
+    );
+
+    const emptyState = hasActiveFilters ? (
+        <EmptyState filtered onResetFilters={resetFilters} />
+    ) : (
+        <EmptyState
+            title="Belum ada surat keluar"
+            description="Buat surat keluar untuk mendapatkan nomor surat otomatis sesuai klasifikasi arsip."
+            action={
+                canCreate
+                    ? {
+                          label: '+ Buat Surat Keluar',
+                          href: '/outgoing-letters/create',
+                      }
+                    : undefined
+            }
+        />
+    );
 
     return (
         <AppLayout
@@ -158,11 +199,30 @@ export default function OutgoingLettersIndex({
                 >
                     Filter
                 </button>
+                {(search || classificationId || manuscriptTypeId) && (
+                    <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10"
+                    >
+                        Reset
+                    </button>
+                )}
             </div>
 
-            <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+            <div className="mb-2 flex min-h-5 justify-end px-1">
+                <LoadingIndicator show={loading} />
+            </div>
+
+            <div
+                aria-busy={loading}
+                className={cn(
+                    'hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity md:block',
+                    loading && 'opacity-60',
+                )}
+            >
                 <div className="max-h-[70vh] overflow-auto">
-                    <table className="min-w-full divide-y divide-slate-200 text-sm">
+                    <table className="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
                         <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                             <tr>
                                 <th className="px-4 py-3">Nomor Surat</th>
@@ -177,12 +237,7 @@ export default function OutgoingLettersIndex({
                         <tbody className="divide-y divide-slate-100">
                             {letters.data.length === 0 ? (
                                 <tr>
-                                    <td
-                                        colSpan={5}
-                                        className="px-4 py-8 text-center text-sm text-slate-500"
-                                    >
-                                        Belum ada data surat keluar.
-                                    </td>
+                                    <td colSpan={5}>{emptyState}</td>
                                 </tr>
                             ) : (
                                 letters.data.map((letter) => (
@@ -234,7 +289,7 @@ export default function OutgoingLettersIndex({
                                                     href={`/outgoing-letters/${letter.id}`}
                                                     title="Detail"
                                                     aria-label="Detail"
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                 >
                                                     <Eye className="h-4 w-4" />
                                                 </Link>
@@ -243,7 +298,7 @@ export default function OutgoingLettersIndex({
                                                         href={`/outgoing-letters/${letter.id}/edit`}
                                                         title="Ubah"
                                                         aria-label="Ubah"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 transition hover:bg-amber-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     >
                                                         <Pencil className="h-4 w-4" />
                                                     </Link>
@@ -258,7 +313,7 @@ export default function OutgoingLettersIndex({
                                                         }
                                                         title="Hapus"
                                                         aria-label="Hapus"
-                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 pointer-coarse:h-11 pointer-coarse:w-11"
                                                     >
                                                         <Trash className="h-4 w-4" />
                                                     </button>
@@ -279,10 +334,16 @@ export default function OutgoingLettersIndex({
                 />
             </div>
 
-            <div className="space-y-3 md:hidden">
+            <div
+                aria-busy={loading}
+                className={cn(
+                    'space-y-3 transition-opacity md:hidden',
+                    loading && 'opacity-60',
+                )}
+            >
                 {letters.data.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
-                        Belum ada data surat keluar.
+                    <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        {emptyState}
                     </div>
                 ) : (
                     letters.data.map((letter) => (

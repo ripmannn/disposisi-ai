@@ -29,6 +29,12 @@ test('dashboard scope and recent panels adapt to the role', function () {
             ->where('disposition_scope', 'team')
             ->where('visibility.letter_stats', true)
             ->where('visibility.disposition_overview', true)
+            ->missing('monthly_trend')
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('monthly_trend', 6)
+                ->has('recent_incoming')
+                ->has('team_progress')
+            )
         );
 
     // Kepala Biro: semua disposisi + ikhtisar tahap; tanpa statistik surat.
@@ -38,7 +44,12 @@ test('dashboard scope and recent panels adapt to the role', function () {
             ->where('disposition_scope', 'all')
             ->where('visibility.letter_stats', false)
             ->where('visibility.disposition_overview', true)
-            ->has('recent_dispositions', 1)
+            // Daftar panel dimuat sebagai deferred prop setelah halaman tampil.
+            ->missing('recent_dispositions')
+            ->has('kpis')
+            ->loadDeferredProps('panels', fn (Assert $reload) => $reload
+                ->has('recent_dispositions', 1)
+            )
         );
 
     // Ketua Tim / Pegawai: hanya tugas sendiri; tanpa statistik surat & ikhtisar tahap.

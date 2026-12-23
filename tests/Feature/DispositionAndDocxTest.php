@@ -595,3 +595,99 @@ test('disposition forwarded roster reflects the managed roster', function () {
         ->not->toContain('Sekretaris Non-Team')
         ->not->toContain('Super Admin Non-Team');
 });
+
+test('dispositions awaiting the user action are flagged, counted and filterable', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    $ketuaTimA = User::factory()->ketuaTim()->create();
+    $ketuaTimB = User::factory()->ketuaTim()->create();
+    ['entry' => $entryA] = rosterEntryFor($ketuaTimA, 'Tim A', 1);
+    ['entry' => $entryB] = rosterEntryFor($ketuaTimB, 'Tim B', 2);
+
+    $make = fn (DispositionStage $stage, array $entries) => Disposition::factory()->create([
+        'incoming_letter_id' => IncomingLetter::factory()->create(['created_by' => $sekretaris->id])->id,
+        'forward_entry_ids' => $entries,
+        'created_by' => $kepalaBiro->id,
+        'stage' => $stage,
+    ]);
+
+    $awaitingSecretary = $make(DispositionStage::AwaitingSecretary, [$entryA->id]);
+    $awaitingChief = $make(DispositionStage::AwaitingChief, [$entryA->id]);
+    $awaitingTeam = $make(DispositionStage::AwaitingTeam, [$entryA->id, $entryB->id]);
+    $awaitingTeam->recipients()->create(['user_id' => $ketuaTimA->id, 'status' => DispositionStatus::Completed]);
+    $awaitingTeam->recipients()->create(['user_id' => $ketuaTimB->id, 'status' => DispositionStatus::Pending]);
+    $awaitingTeam2 = $make(DispositionStage::AwaitingTeam, [$entryB->id]);
+    $awaitingTeam2->recipients()->create(['user_id' => $ketuaTimB->id, 'status' => DispositionStatus::Pending]);
+
+    // Sekretaris: hanya yang menunggu diteruskan.
+    $this->actingAs($sekretaris)->get('/dispositions')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('actionCount', 1)
+            ->where('dispositions.data', fn ($rows) => collect($rows)
+                ->filter(fn ($row) => $row['needs_my_action'])
+                ->pluck('id')->all() === [$awaitingSecretary->id])
+        );
+
+    $this->actingAs($sekretaris)->get('/dispositions?action=1')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.action', true)
+            ->has('dispositions.data', 1)
+            ->where('dispositions.data.0.id', $awaitingSecretary->id)
+        );
+
+    // Kepala Biro: yang menunggu ACC Kepala Biro.
+    $this->actingAs($kepalaBiro)->get('/dispositions?action=1')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('actionCount', 1)
+            ->where('dispositions.data.0.id', $awaitingChief->id)
+        );
+
+    // Ketua Tim A sudah ACC: tidak ada yang menunggu dia.
+    $this->actingAs($ketuaTimA)->get('/dispositions?action=1')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('actionCount', 0)
+            ->has('dispositions.data', 0)
+        );
+
+    // Ketua Tim B: dua disposisi belum ACC; dari salah satunya ada tautan ke yang lain.
+    $this->actingAs($ketuaTimB)->get('/dispositions?action=1')
+        ->assertInertia(fn (Assert $page) => $page->where('actionCount', 2));
+
+    $this->actingAs($ketuaTimB)->get(route('dispositions.show', $awaitingTeam))
+        ->assertInertia(fn (Assert $page) => $page->where('nextActionId', $awaitingTeam2->id));
+});
+
+test('editing a disposition ignores a manually submitted status', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $ketuaTim = User::factory()->ketuaTim()->create();
+    ['entry' => $entry] = rosterEntryFor($ketuaTim, 'Tim A', 1);
+
+    $disposition = Disposition::factory()->create([
+        'incoming_letter_id' => IncomingLetter::factory()->create(['created_by' => $kepalaBiro->id])->id,
+        'forward_entry_ids' => [$entry->id],
+        'created_by' => $kepalaBiro->id,
+        'stage' => DispositionStage::AwaitingSecretary,
+        'status' => DispositionStatus::Pending,
+    ]);
+
+    $this->actingAs($kepalaBiro)->get(route('dispositions.edit', $disposition))
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('statusOptions')
+            ->where('stageLabel', DispositionStage::AwaitingSecretary->label())
+        );
+
+    $this->actingAs($kepalaBiro)->put(route('dispositions.update', $disposition), [
+        'instruction' => 'Diperbarui',
+        'status' => DispositionStatus::Completed->value,
+        'forward_entry_ids' => [$entry->id],
+    ])->assertRedirect(route('dispositions.show', $disposition));
+
+    // Tanpa field status sama sekali juga valid.
+    $this->actingAs($kepalaBiro)->put(route('dispositions.update', $disposition), [
+        'instruction' => 'Diperbarui lagi',
+        'forward_entry_ids' => [$entry->id],
+    ])->assertRedirect(route('dispositions.show', $disposition));
+
+    expect($disposition->fresh()?->status)->toBe(DispositionStatus::Pending)
+        ->and($disposition->fresh()?->instruction)->toBe('Diperbarui lagi');
+});

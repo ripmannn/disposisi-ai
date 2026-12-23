@@ -28,7 +28,9 @@ class UpdateDispositionRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:2000'],
             'attachment_info' => ['nullable', 'string', 'max:255'],
             'due_date' => ['nullable', 'date'],
-            'status' => ['required', Rule::in(DispositionStatus::values())],
+            // Status dihitung otomatis dari tahap & ACC Ketua Tim; nilai yang
+            // dikirim klien lama diterima tetapi diabaikan controller.
+            'status' => ['sometimes', 'nullable', Rule::in(DispositionStatus::values())],
             'forward_entry_ids' => ['required', 'array', 'min:1'],
             'forward_entry_ids.*' => ['integer', 'exists:forward_roster_entries,id'],
         ];

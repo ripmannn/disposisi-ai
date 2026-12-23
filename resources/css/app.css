@@ -52,6 +52,30 @@
     }
 }
 
+@layer components {
+    /*
+     * Kolom terakhir (Aksi) tetap terlihat saat tabel lebar digeser ke
+     * samping. Latar sel mewarisi latar baris (termasuk hover), jadi baris
+     * wajib berlatar solid: tbody tr diberi putih sebagai default.
+     */
+    .table-sticky-actions tbody tr {
+        background-color: var(--color-white);
+    }
+
+    .table-sticky-actions thead th:last-child {
+        position: sticky;
+        right: 0;
+        background-color: var(--color-slate-50);
+    }
+
+    .table-sticky-actions tbody td:last-child:not([colspan]) {
+        position: sticky;
+        right: 0;
+        background-color: inherit;
+        box-shadow: inset 1px 0 0 var(--color-slate-100);
+    }
+}
+
 @media print {
     @page {
         size: A4 portrait;
