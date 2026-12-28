@@ -61,6 +61,25 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | History Encryption
+    |--------------------------------------------------------------------------
+    |
+    | Riwayat halaman di browser dienkripsi; kuncinya dihapus saat login/logout
+    | (Inertia::clearHistory()). Tombol Back ke halaman dari sesi sebelumnya
+    | tidak bisa didekripsi sehingga Inertia memuat ulang dari server, dan
+    | middleware auth/guest yang memutuskan halaman tujuannya. Tanpa HTTPS
+    | browser tidak mendukung enkripsi; Inertia otomatis menyimpan tanpa enkripsi.
+    |
+    */
+
+    'history' => [
+
+        'encrypt' => (bool) env('INERTIA_ENCRYPT_HISTORY', true),
+
+    ],
+
     'testing' => [
 
         'ensure_pages_exist' => true,

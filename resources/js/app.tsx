@@ -5,41 +5,10 @@ import { toast } from '@/lib/toast';
 registerServiceWorker();
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
-const guestAuthPaths = new Set(['/login', '/forgot-password']);
-let isAuthenticated = false;
-
-function isGuestAuthPath(url: string): boolean {
-    const pathname = url.split('?')[0];
-
-    return (
-        guestAuthPaths.has(pathname) || pathname.startsWith('/reset-password')
-    );
-}
-
-// Cegah tombol Back browser:
-// - saat login: tidak mundur ke halaman login/auth tamu (tetap di dalam aplikasi)
-// - saat logout: tidak mundur kembali ke halaman terautentikasi dari cache riwayat
-router.on('navigate', (event) => {
-    const page = event.detail.page;
-    const auth = page.props.auth as { user?: unknown } | undefined;
-    const hasUser = Boolean(auth?.user);
-
-    if (event.detail.type === 'history') {
-        if (isAuthenticated && isGuestAuthPath(page.url)) {
-            window.history.forward();
-
-            return;
-        }
-
-        if (!isAuthenticated && !isGuestAuthPath(page.url)) {
-            window.history.forward();
-
-            return;
-        }
-    }
-
-    isAuthenticated = hasUser;
-});
+// Tombol Back setelah login/logout ditangani oleh history encryption Inertia
+// (config/inertia.php + Inertia::clearHistory() di controller auth): halaman
+// dari sesi sebelumnya dimuat ulang dari server, lalu middleware auth/guest
+// mengarahkan ke halaman yang sesuai. Tidak perlu "menendang" maju di sini.
 
 // Umpan balik error global (jaringan / HTTP) sebagai toast.
 router.on('networkError', () => {
