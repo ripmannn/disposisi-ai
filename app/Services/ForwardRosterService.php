@@ -57,6 +57,31 @@ class ForwardRosterService
     }
 
     /**
+     * Per user: tim (di antara $entryIds) yang beranggotakan user tersebut.
+     *
+     * @param  list<int>  $entryIds
+     * @return array<int, list<int>> user_id => list of entry ids
+     */
+    public function memberTeams(array $entryIds): array
+    {
+        if ($entryIds === []) {
+            return [];
+        }
+
+        $teams = [];
+        ForwardRosterMember::query()
+            ->whereIn('forward_roster_entry_id', $entryIds)
+            ->whereNotNull('user_id')
+            ->orderBy('forward_roster_entry_id')
+            ->get(['forward_roster_entry_id', 'user_id'])
+            ->each(function (ForwardRosterMember $member) use (&$teams): void {
+                $teams[(int) $member->user_id][] = (int) $member->forward_roster_entry_id;
+            });
+
+        return array_map(static fn (array $ids): array => array_values(array_unique($ids)), $teams);
+    }
+
+    /**
      * Resolve the distinct users behind the given roster entry ids.
      *
      * @param  list<int>  $entryIds

@@ -6,10 +6,12 @@ use App\Models\Disposition;
 use App\Models\ForwardRosterEntry;
 use App\Models\IncomingLetter;
 use App\Models\User;
+use App\Notifications\DispositionCompletedNotification;
 use Database\Seeders\ForwardRosterSeeder;
 use Database\Seeders\KetuaTeamSeeder;
 use Database\Seeders\RbacSeeder;
 use Database\Seeders\SystemSettingSeeder;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -690,4 +692,65 @@ test('editing a disposition ignores a manually submitted status', function () {
 
     expect($disposition->fresh()?->status)->toBe(DispositionStatus::Pending)
         ->and($disposition->fresh()?->instruction)->toBe('Diperbarui lagi');
+});
+
+test('kepala biro dan sekretaris diberi tahu setelah semua Ketua Tim ACC', function () {
+    Notification::fake();
+
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    [$a, $b] = User::factory()->ketuaTim()->count(2)->create()->all();
+    $entries = [
+        rosterEntryFor($a, 'Tim A', 1)['entry']->id,
+        rosterEntryFor($b, 'Tim B', 2)['entry']->id,
+    ];
+    $disposition = Disposition::factory()->create([
+        'incoming_letter_id' => IncomingLetter::factory()->create(['created_by' => $sekretaris->id])->id,
+        'forward_entry_ids' => $entries,
+        'created_by' => $kepalaBiro->id,
+        'stage' => DispositionStage::AwaitingSecretary,
+    ]);
+
+    $this->actingAs($sekretaris)->post(route('dispositions.transition', $disposition), ['action' => 'teruskan']);
+    $this->actingAs($a)->post(route('dispositions.transition', $disposition), ['action' => 'terima']);
+
+    Notification::assertNotSentTo(
+        [$kepalaBiro, $sekretaris],
+        DispositionCompletedNotification::class,
+    );
+
+    $this->actingAs($b)->post(route('dispositions.transition', $disposition), ['action' => 'terima']);
+
+    Notification::assertSentToTimes($kepalaBiro, DispositionCompletedNotification::class, 1);
+    Notification::assertSentToTimes($sekretaris, DispositionCompletedNotification::class, 1);
+    Notification::assertNotSentTo([$a, $b], DispositionCompletedNotification::class);
+});
+
+test('tim penerima dicatat saat diteruskan sehingga ringkasan tahan terhadap pergantian anggota', function () {
+    $kepalaBiro = User::factory()->kepalaBiro()->create();
+    $sekretaris = User::factory()->sekretaris()->create();
+    $a = User::factory()->ketuaTim()->create();
+    $pengganti = User::factory()->ketuaTim()->create();
+    ['entry' => $entry] = rosterEntryFor($a, 'Tim A', 1);
+    $disposition = Disposition::factory()->create([
+        'incoming_letter_id' => IncomingLetter::factory()->create(['created_by' => $sekretaris->id])->id,
+        'forward_entry_ids' => [$entry->id],
+        'created_by' => $kepalaBiro->id,
+        'stage' => DispositionStage::AwaitingSecretary,
+    ]);
+
+    $this->actingAs($sekretaris)->post(route('dispositions.transition', $disposition), ['action' => 'teruskan']);
+    expect($disposition->recipients()->where('user_id', $a->id)->first()?->team_entry_ids)->toBe([$entry->id]);
+
+    // Ketua Tim A diganti setelah disposisi diteruskan; ACC A tetap dihitung untuk Tim A.
+    $entry->members()->update(['user_id' => $pengganti->id, 'name' => $pengganti->name]);
+    $disposition->recipients()->update(['status' => DispositionStatus::Completed]);
+
+    $this->actingAs($kepalaBiro)
+        ->get(route('dispositions.index'))
+        ->assertInertia(function (Assert $page) use ($entry): void {
+            $byId = collect($page->toArray()['props']['teamSummary'])->keyBy('id');
+
+            expect($byId[$entry->id])->toMatchArray(['total' => 1, 'done' => 1, 'awaiting_team' => 0]);
+        });
 });

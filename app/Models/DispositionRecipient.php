@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $disposition_id
  * @property int $user_id
+ * @property list<int>|null $team_entry_ids
  * @property DispositionStatus $status
  * @property string|null $response_notes
  * @property Carbon|null $completed_at
@@ -21,6 +22,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'disposition_id',
     'user_id',
+    'team_entry_ids',
     'status',
     'response_notes',
     'completed_at',
@@ -41,6 +43,7 @@ class DispositionRecipient extends Model
     {
         return [
             'status' => DispositionStatus::class,
+            'team_entry_ids' => 'array',
             'completed_at' => 'datetime',
         ];
     }

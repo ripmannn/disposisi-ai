@@ -18,6 +18,7 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\DispositionAssignedNotification;
 use App\Notifications\DispositionAwaitingForwardNotification;
+use App\Notifications\DispositionCompletedNotification;
 use App\Services\ActivityLogger;
 use App\Services\ForwardRosterService;
 use App\Services\NumberingService;
@@ -300,18 +301,19 @@ class DispositionController extends Controller
         // awaiting_chief), editing just updates the teams to forward to.
         if ($disposition->isForwarded()) {
             $recipientIds = $forwardRoster->memberUserIds($forwardEntryIds);
+            $memberTeams = $forwardRoster->memberTeams($forwardEntryIds);
 
             $removed = $disposition->recipients()->whereNotIn('user_id', $recipientIds)->delete();
             $existingIds = $disposition->recipients()->pluck('user_id')->map('intval')->all();
 
             foreach ($recipientIds as $recipientId) {
-                if (! in_array($recipientId, $existingIds, true)) {
-                    DispositionRecipient::query()->create([
-                        'disposition_id' => $disposition->id,
-                        'user_id' => $recipientId,
-                        'status' => DispositionStatus::Pending,
-                    ]);
-                }
+                // Tim tujuan bisa berubah saat edit: perbarui juga milik penerima lama.
+                $recipient = DispositionRecipient::query()->firstOrNew(
+                    ['disposition_id' => $disposition->id, 'user_id' => $recipientId],
+                    ['status' => DispositionStatus::Pending],
+                );
+                $recipient->team_entry_ids = $memberTeams[$recipientId] ?? null;
+                $recipient->save();
             }
 
             // Only notify recipients that were added by this update.
@@ -471,12 +473,17 @@ class DispositionController extends Controller
             ->where('status', DispositionStatus::Completed->value)
             ->count();
         $allDone = $total > 0 && $done === $total;
+        $justCompleted = $allDone && $disposition->stage !== DispositionStage::Done;
 
         $disposition->update([
             'status' => $allDone ? DispositionStatus::Completed : DispositionStatus::InProgress,
             'stage' => $allDone ? DispositionStage::Done : DispositionStage::AwaitingTeam,
             'completed_at' => $allDone ? ($disposition->completed_at ?? now()) : null,
         ]);
+
+        if ($justCompleted) {
+            $this->notifyCompletion($disposition);
+        }
 
         return [$done, $total];
     }
@@ -500,10 +507,12 @@ class DispositionController extends Controller
             ]);
         }
 
+        $memberTeams = $forwardRoster->memberTeams($forwardEntryIds);
+
         foreach ($recipientIds as $recipientId) {
             DispositionRecipient::query()->firstOrCreate(
                 ['disposition_id' => $disposition->id, 'user_id' => $recipientId],
-                ['status' => DispositionStatus::Pending],
+                ['status' => DispositionStatus::Pending, 'team_entry_ids' => $memberTeams[$recipientId] ?? null],
             );
         }
 
@@ -616,6 +625,21 @@ class DispositionController extends Controller
         }
     }
 
+    /**
+     * Semua Ketua Tim sudah ACC: kabari Kepala Biro & Sekretaris.
+     */
+    private function notifyCompletion(Disposition $disposition): void
+    {
+        $users = User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', static fn ($q) => $q->whereIn('slug', ['kepala_biro', 'sekretaris']))
+            ->get();
+
+        if ($users->isNotEmpty()) {
+            Notification::send($users, new DispositionCompletedNotification($disposition));
+        }
+    }
+
     private function seesEveryDisposition(User $user): bool
     {
         return $user->hasPermission('dispositions.create')
@@ -685,7 +709,7 @@ class DispositionController extends Controller
         $summary = [];
 
         Disposition::query()
-            ->with('recipients:id,disposition_id,user_id,status')
+            ->with('recipients:id,disposition_id,user_id,team_entry_ids,status')
             ->get(['id', 'stage', 'forward_entry_ids'])
             ->each(function (Disposition $disposition) use (&$summary, $divisions, $memberIds): void {
                 foreach ($disposition->forward_entry_ids ?? [] as $entryId) {
@@ -704,11 +728,16 @@ class DispositionController extends Controller
                         continue;
                     }
 
-                    $teamRecipients = $disposition->recipients
-                        ->whereIn('user_id', $memberIds[$entryId] ?? []);
+                    // Tim penerima dicatat saat diteruskan (team_entry_ids);
+                    // data lama tanpa catatan memakai anggota tim saat ini.
+                    $teamRecipients = $disposition->recipients->filter(
+                        static fn (DispositionRecipient $r): bool => $r->team_entry_ids !== null
+                            ? in_array((int) $entryId, $r->team_entry_ids, true)
+                            : in_array($r->user_id, $memberIds[$entryId] ?? [], true),
+                    );
 
-                    // Anggota tim berubah setelah diteruskan sehingga tidak ada
-                    // penerima yang cocok: jatuh kembali ke tahap disposisi.
+                    // Tidak ada penerima yang cocok (mis. data lama dan anggota
+                    // tim sudah berganti): jatuh kembali ke tahap disposisi.
                     $teamDone = $teamRecipients->isEmpty()
                         ? $disposition->stage === DispositionStage::Done
                         : $teamRecipients->every(
