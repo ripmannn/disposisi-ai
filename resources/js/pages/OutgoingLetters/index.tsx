@@ -9,6 +9,7 @@ import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingIndicator } from '@/components/Skeleton';
+import { SearchInput } from '@/components/SearchInput';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { useListLoading } from '@/lib/useListLoading';
@@ -158,13 +159,13 @@ export default function OutgoingLettersIndex({
             <Head title="Surat Keluar" />
 
             <div className="mb-4 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
-                <input
-                    type="text"
+                <SearchInput
                     value={search}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+                    onChange={onSearchChange}
+                    onSubmit={applyFilters}
+                    onClear={() => onSearchChange('')}
                     placeholder="Cari nomor surat, tujuan, perihal..."
-                    className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:min-h-10"
+                    className="w-full"
                 />
                 <SelectMenu
                     value={manuscriptTypeId}
@@ -417,7 +418,7 @@ export default function OutgoingLettersIndex({
                     ))
                 )}
 
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs empty:hidden">
                     <Pagination
                         links={letters.links}
                         from={letters.from}

@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { Bell } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
 import { Pagination } from '@/components/Pagination';
+import { EmptyState } from '@/components/EmptyState';
 import AppLayout from '@/layouts/AppLayout';
 import type { Paginated } from '@/types';
 
@@ -51,9 +53,11 @@ export default function Notifications({
 
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                 {notifications.data.length === 0 ? (
-                    <p className="px-4 py-10 text-center text-sm text-slate-500">
-                        Belum ada notifikasi.
-                    </p>
+                    <EmptyState
+                        icon={<Bell className="h-5 w-5" aria-hidden="true" />}
+                        title="Belum ada notifikasi"
+                        description="Pemberitahuan disposisi, tenggat, dan jadwal kegiatan akan muncul di sini."
+                    />
                 ) : (
                     <ul className="divide-y divide-slate-100">
                         {notifications.data.map((item) => (

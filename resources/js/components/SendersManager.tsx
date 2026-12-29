@@ -3,6 +3,8 @@ import { UnsavedGuard } from '@/lib/confirm';
 import { Pencil, Trash } from 'lucide-react';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Badge } from '@/components/StatusBadge';
 import type { Sender } from '@/types';
@@ -14,10 +16,23 @@ import type { Sender } from '@/types';
 export function SendersManager({
     senders,
     canManage,
+    emptyState,
 }: {
     senders: Sender[];
     canManage: boolean;
+    /** Tampilan saat daftar kosong (mis. versi "hasil filter kosong"). */
+    emptyState?: ReactNode;
 }) {
+    const empty = emptyState ?? (
+        <EmptyState
+            title="Belum ada divisi pengirim"
+            description={
+                canManage
+                    ? 'Tambahkan singkatan & nama divisi lewat formulir yang tersedia.'
+                    : undefined
+            }
+        />
+    );
     const [editing, setEditing] = useState<Sender | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Sender | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -130,12 +145,8 @@ export function SendersManager({
                                     ))}
                                     {senders.length === 0 && (
                                         <tr>
-                                            <td
-                                                colSpan={canManage ? 4 : 3}
-                                                className="px-4 py-8 text-center text-sm text-slate-500"
-                                            >
-                                                Belum ada divisi. Tambahkan di
-                                                panel sebelah.
+                                            <td colSpan={canManage ? 4 : 3}>
+                                                {empty}
                                             </td>
                                         </tr>
                                     )}
@@ -203,9 +214,8 @@ export function SendersManager({
                             </div>
                         ))}
                         {senders.length === 0 && (
-                            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
-                                Belum ada divisi. Tambahkan pada formulir di
-                                bawah.
+                            <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                                {empty}
                             </div>
                         )}
                     </div>

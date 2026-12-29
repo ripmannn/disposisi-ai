@@ -12,6 +12,7 @@ import {
     DispositionStageBadge,
     UrgencyBadge,
 } from '@/components/StatusBadge';
+import { SearchInput } from '@/components/SearchInput';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/format';
@@ -271,13 +272,13 @@ export default function DispositionsIndex({
             <Head title="Disposisi" />
 
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                <input
-                    type="text"
+                <SearchInput
                     value={search}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+                    onChange={onSearchChange}
+                    onSubmit={applyFilters}
+                    onClear={() => onSearchChange('')}
                     placeholder="Cari nomor disposisi, perihal surat, pengirim..."
-                    className="min-h-11 min-w-0 flex-1 basis-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:min-h-10 sm:basis-auto"
+                    className="flex-1 basis-full sm:basis-auto"
                 />
                 <SelectMenu
                     value={stage}
@@ -811,7 +812,7 @@ export default function DispositionsIndex({
                         </div>
                     )}
 
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs empty:hidden">
                     <Pagination
                         links={dispositions.links}
                         from={dispositions.from}

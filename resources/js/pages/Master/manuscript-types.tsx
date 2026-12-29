@@ -6,16 +6,31 @@ import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
+import { SearchInput } from '@/components/SearchInput';
 import AppLayout from '@/layouts/AppLayout';
+import { useDebouncedSearch } from '@/lib/useDebouncedSearch';
 import type { ManuscriptType, Paginated, SharedPageProps } from '@/types';
 
 export default function ManuscriptTypes({
     manuscriptTypes,
+    filters,
 }: {
     manuscriptTypes: Paginated<ManuscriptType>;
+    filters: { search: string };
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canManage = auth.permissions.includes('master.manage');
+    const { search, onSearchChange, submitSearch, clearSearch } =
+        useDebouncedSearch('/master/manuscript-types', filters.search);
+    const emptyState = filters.search ? (
+        <EmptyState filtered onResetFilters={clearSearch} />
+    ) : (
+        <EmptyState
+            title="Belum ada jenis naskah"
+            description="Tambahkan jenis naskah dinas lewat formulir di samping."
+        />
+    );
     const [editing, setEditing] = useState<ManuscriptType | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<ManuscriptType | null>(
         null,
@@ -49,6 +64,15 @@ export default function ManuscriptTypes({
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
+                    <SearchInput
+                        value={search}
+                        onChange={onSearchChange}
+                        onSubmit={submitSearch}
+                        onClear={clearSearch}
+                        placeholder="Cari kode atau nama jenis naskah..."
+                        className="mb-4 sm:max-w-md"
+                    />
+
                     <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
                         <div className="max-h-[70vh] overflow-auto">
                             <table className="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
@@ -67,6 +91,13 @@ export default function ManuscriptTypes({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
+                                    {manuscriptTypes.data.length === 0 && (
+                                        <tr>
+                                            <td colSpan={canManage ? 4 : 3}>
+                                                {emptyState}
+                                            </td>
+                                        </tr>
+                                    )}
                                     {manuscriptTypes.data.map((item) => (
                                         <tr key={item.id}>
                                             <td className="px-4 py-3 font-mono font-semibold text-blue-800">
@@ -140,6 +171,11 @@ export default function ManuscriptTypes({
                     </div>
 
                     <div className="space-y-3 md:hidden">
+                        {manuscriptTypes.data.length === 0 && (
+                            <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                                {emptyState}
+                            </div>
+                        )}
                         {manuscriptTypes.data.map((item) => (
                             <div
                                 key={`card-${item.id}`}
@@ -199,7 +235,7 @@ export default function ManuscriptTypes({
                         ))}
                     </div>
 
-                    <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs empty:hidden">
                         <Pagination
                             links={manuscriptTypes.links}
                             from={manuscriptTypes.from}

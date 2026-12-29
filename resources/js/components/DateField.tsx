@@ -105,13 +105,18 @@ export function DateField({
     onChange,
     required,
     className,
+    containerClassName,
     placeholder = 'dd/mm/yy',
+    ariaLabel,
 }: {
     value: string;
     onChange: (iso: string) => void;
     required?: boolean;
     className?: string;
+    /** Class untuk pembungkus (mis. `w-full min-w-0` di dalam flex). */
+    containerClassName?: string;
     placeholder?: string;
+    ariaLabel?: string;
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const lastValue = useRef(value);
@@ -220,9 +225,10 @@ export function DateField({
     ];
 
     return (
-        <div ref={containerRef} className="relative">
+        <div ref={containerRef} className={cn('relative', containerClassName)}>
             <input
                 type="text"
+                aria-label={ariaLabel}
                 inputMode="numeric"
                 autoComplete="off"
                 required={required}

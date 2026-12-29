@@ -3,9 +3,12 @@ import { perPageQuery } from '@/lib/pagination';
 import { formatDateTime } from '@/lib/format';
 import { SelectMenu } from '@/components/SelectMenu';
 import { useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { Pagination } from '@/components/Pagination';
+import { SearchInput } from '@/components/SearchInput';
 import { Badge } from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
+import { useDebouncedSearch } from '@/lib/useDebouncedSearch';
 import type { Paginated } from '@/types';
 
 type ActivityItem = {
@@ -30,22 +33,36 @@ export default function ActivityLogs({
     actions: string[];
     filters: { module: string; action: string; search: string };
 }) {
-    const [search, setSearch] = useState(filters.search);
     const [moduleFilter, setModuleFilter] = useState(filters.module);
     const [actionFilter, setActionFilter] = useState(filters.action);
+    const { search, setSearch, onSearchChange, submitSearch } =
+        useDebouncedSearch('/admin/activity-logs', filters.search, () => ({
+            module: moduleFilter,
+            action: actionFilter,
+        }));
+    const hasActiveFilters = Boolean(
+        filters.search || filters.module || filters.action,
+    );
 
-    function applyFilter() {
+    function resetFilters() {
+        setModuleFilter('');
+        setActionFilter('');
+        setSearch('');
         router.get(
             '/admin/activity-logs',
-            {
-                search,
-                module: moduleFilter,
-                action: actionFilter,
-                ...perPageQuery(),
-            },
-            { preserveState: true },
+            { ...perPageQuery() },
+            { preserveState: true, replace: true },
         );
     }
+
+    const emptyState = hasActiveFilters ? (
+        <EmptyState filtered onResetFilters={resetFilters} />
+    ) : (
+        <EmptyState
+            title="Belum ada log aktivitas"
+            description="Aktivitas login, persuratan, dan AI akan tercatat di sini."
+        />
+    );
 
     return (
         <AppLayout
@@ -55,13 +72,13 @@ export default function ActivityLogs({
             <Head title="Activity Log" />
 
             <div className="mb-4 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                <input
-                    type="text"
+                <SearchInput
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && applyFilter()}
+                    onChange={onSearchChange}
+                    onSubmit={submitSearch}
+                    onClear={() => onSearchChange('')}
                     placeholder="Cari deskripsi atau nama pengguna..."
-                    className="min-h-11 min-w-0 flex-1 basis-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:min-h-10 sm:basis-auto"
+                    className="flex-1 basis-full sm:basis-auto"
                 />
                 <SelectMenu
                     value={moduleFilter}
@@ -83,12 +100,21 @@ export default function ActivityLogs({
                         ...actions.map((a) => ({ value: a, label: a })),
                     ]}
                 />
+                {hasActiveFilters && (
+                    <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="min-h-11 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-10"
+                    >
+                        Reset
+                    </button>
+                )}
                 <button
                     type="button"
-                    onClick={applyFilter}
-                    className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 sm:min-h-10 sm:w-auto"
+                    onClick={submitSearch}
+                    className="min-h-11 w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10 sm:w-auto"
                 >
-                    Filter
+                    Terapkan Filter
                 </button>
             </div>
 
@@ -105,6 +131,11 @@ export default function ActivityLogs({
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
+                            {logs.data.length === 0 && (
+                                <tr>
+                                    <td colSpan={5}>{emptyState}</td>
+                                </tr>
+                            )}
                             {logs.data.map((log) => (
                                 <tr key={log.id}>
                                     <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
@@ -192,11 +223,11 @@ export default function ActivityLogs({
                     </div>
                 ))}
                 {logs.data.length === 0 && (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
-                        Belum ada log aktivitas.
+                    <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        {emptyState}
                     </div>
                 )}
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs empty:hidden">
                     <Pagination
                         links={logs.links}
                         from={logs.from}

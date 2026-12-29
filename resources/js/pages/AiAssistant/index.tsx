@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { IconSparkles } from '@/components/Icons';
 import { Badge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
 import AppLayout from '@/layouts/AppLayout';
 import type { AiConversationItem, AiMessageItem } from '@/types';
 
@@ -148,9 +149,11 @@ export default function AiAssistantIndex({
                         </p>
                         <div className="max-h-60 flex-1 space-y-1.5 overflow-y-auto lg:max-h-none">
                             {conversations.length === 0 ? (
-                                <p className="px-2 py-4 text-center text-xs text-slate-400">
-                                    Belum ada riwayat.
-                                </p>
+                                <EmptyState
+                                    compact
+                                    title="Belum ada riwayat"
+                                    description="Pertanyaan Anda akan tersimpan di sini."
+                                />
                             ) : (
                                 conversations.map((conv) => (
                                     <div

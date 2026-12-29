@@ -13,8 +13,10 @@ import {
     LetterStatusBadge,
     UrgencyBadge,
 } from '@/components/StatusBadge';
+import { DateField } from '@/components/DateField';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingIndicator } from '@/components/Skeleton';
+import { SearchInput } from '@/components/SearchInput';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { useListLoading } from '@/lib/useListLoading';
@@ -246,13 +248,13 @@ export default function IncomingLettersIndex({
             )}
 
             <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-12">
-                <input
-                    type="text"
+                <SearchInput
                     value={search}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+                    onChange={onSearchChange}
+                    onSubmit={applyFilters}
+                    onClear={() => onSearchChange('')}
                     placeholder="Cari no. agenda, no. surat, pengirim, perihal..."
-                    className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 sm:min-h-10 lg:col-span-6"
+                    className="w-full sm:col-span-2 lg:col-span-6"
                 />
                 <SelectMenu
                     value={urgency}
@@ -281,26 +283,24 @@ export default function IncomingLettersIndex({
                     <span className="w-12 shrink-0 text-xs font-medium text-slate-500 sm:w-auto">
                         Dari
                     </span>
-                    <input
-                        type="date"
+                    <DateField
                         value={dateFrom}
-                        onChange={(e) => setDateFrom(e.target.value)}
-                        className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:min-h-10"
-                        title="Dari tanggal"
-                        aria-label="Dari tanggal"
+                        onChange={setDateFrom}
+                        ariaLabel="Dari tanggal"
+                        containerClassName="w-full min-w-0"
+                        className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                 </div>
                 <div className="flex min-w-0 items-center gap-2 lg:col-span-4">
                     <span className="w-12 shrink-0 text-xs font-medium text-slate-500 sm:w-auto">
                         Sampai
                     </span>
-                    <input
-                        type="date"
+                    <DateField
                         value={dateTo}
-                        onChange={(e) => setDateTo(e.target.value)}
-                        className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:min-h-10"
-                        title="Sampai tanggal"
-                        aria-label="Sampai tanggal"
+                        onChange={setDateTo}
+                        ariaLabel="Sampai tanggal"
+                        containerClassName="w-full min-w-0"
+                        className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:col-span-2 lg:col-span-4">
@@ -585,7 +585,7 @@ export default function IncomingLettersIndex({
                     ))
                 )}
 
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs empty:hidden">
                     <Pagination
                         links={letters.links}
                         from={letters.from}

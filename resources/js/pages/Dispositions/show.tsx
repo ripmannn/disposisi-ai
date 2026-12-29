@@ -417,7 +417,7 @@ export default function DispositionsShow({
                                         onChange={(e) =>
                                             setNotes(e.target.value)
                                         }
-                                        placeholder="Catatan tindak lanjut (opsional)..."
+                                        placeholder="Catatan tindak lanjut (Opsional)..."
                                         className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                                     />
                                     <button

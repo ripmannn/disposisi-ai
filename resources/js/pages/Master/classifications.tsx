@@ -1,5 +1,4 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { perPageQuery } from '@/lib/pagination';
 import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil, Trash } from 'lucide-react';
@@ -7,7 +6,10 @@ import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
+import { SearchInput } from '@/components/SearchInput';
 import AppLayout from '@/layouts/AppLayout';
+import { useDebouncedSearch } from '@/lib/useDebouncedSearch';
 import type { Classification, Paginated, SharedPageProps } from '@/types';
 
 export default function Classifications({
@@ -19,7 +21,16 @@ export default function Classifications({
 }) {
     const { auth } = usePage<SharedPageProps>().props;
     const canManage = auth.permissions.includes('master.manage');
-    const [search, setSearch] = useState(filters.search);
+    const { search, onSearchChange, submitSearch, clearSearch } =
+        useDebouncedSearch('/master/classifications', filters.search);
+    const emptyState = filters.search ? (
+        <EmptyState filtered onResetFilters={clearSearch} />
+    ) : (
+        <EmptyState
+            title="Belum ada klasifikasi"
+            description="Tambahkan kode klasifikasi arsip lewat formulir di samping."
+        />
+    );
     const [editing, setEditing] = useState<Classification | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Classification | null>(
         null,
@@ -72,37 +83,14 @@ export default function Classifications({
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
-                    <div className="mb-4 flex gap-2">
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                    router.get(
-                                        '/master/classifications',
-                                        { search, ...perPageQuery() },
-                                        { preserveState: true },
-                                    );
-                                }
-                            }}
-                            placeholder="Cari kode atau nama klasifikasi..."
-                            className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm sm:min-h-10"
-                        />
-                        <button
-                            type="button"
-                            onClick={() =>
-                                router.get(
-                                    '/master/classifications',
-                                    { search, ...perPageQuery() },
-                                    { preserveState: true },
-                                )
-                            }
-                            className="min-h-11 shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 sm:min-h-10"
-                        >
-                            Cari
-                        </button>
-                    </div>
+                    <SearchInput
+                        value={search}
+                        onChange={onSearchChange}
+                        onSubmit={submitSearch}
+                        onClear={clearSearch}
+                        placeholder="Cari kode atau nama klasifikasi..."
+                        className="mb-4 sm:max-w-md"
+                    />
 
                     <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
                         <div className="max-h-[70vh] overflow-auto">
@@ -122,6 +110,13 @@ export default function Classifications({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
+                                    {classifications.data.length === 0 && (
+                                        <tr>
+                                            <td colSpan={canManage ? 4 : 3}>
+                                                {emptyState}
+                                            </td>
+                                        </tr>
+                                    )}
                                     {classifications.data.map((item) => (
                                         <tr
                                             key={item.id}
@@ -203,6 +198,11 @@ export default function Classifications({
                     </div>
 
                     <div className="space-y-3 md:hidden">
+                        {classifications.data.length === 0 && (
+                            <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                                {emptyState}
+                            </div>
+                        )}
                         {classifications.data.map((item) => (
                             <div
                                 key={`card-${item.id}`}
@@ -258,12 +258,7 @@ export default function Classifications({
                                 )}
                             </div>
                         ))}
-                        {classifications.data.length === 0 && (
-                            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-xs">
-                                Tidak ada data klasifikasi.
-                            </div>
-                        )}
-                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs empty:hidden">
                             <Pagination
                                 links={classifications.links}
                                 from={classifications.from}

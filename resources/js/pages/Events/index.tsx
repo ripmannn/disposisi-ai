@@ -6,6 +6,7 @@ import { ConfirmForm } from '@/components/ConfirmForm';
 import { useMemo, useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { Badge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
 import AppLayout from '@/layouts/AppLayout';
 import type { EventItem, SharedPageProps } from '@/types';
 
@@ -327,9 +328,10 @@ export default function EventsIndex({
                             Daftar Kegiatan ({events.length})
                         </p>
                         {events.length === 0 ? (
-                            <p className="text-xs text-slate-500">
-                                Belum ada kegiatan terjadwal.
-                            </p>
+                            <EmptyState
+                                compact
+                                title="Belum ada kegiatan terjadwal"
+                            />
                         ) : (
                             <div className="space-y-2">
                                 {events.map((ev) => (

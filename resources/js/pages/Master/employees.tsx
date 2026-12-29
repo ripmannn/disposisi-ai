@@ -1,12 +1,14 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { perPageQuery } from '@/lib/pagination';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { UnsavedGuard } from '@/lib/confirm';
 import { ConfirmForm } from '@/components/ConfirmForm';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/Pagination';
 import { Badge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/EmptyState';
+import { SearchInput } from '@/components/SearchInput';
 import AppLayout from '@/layouts/AppLayout';
+import { useDebouncedSearch } from '@/lib/useDebouncedSearch';
 import type { Paginated, SharedPageProps, User } from '@/types';
 
 export default function Employees({
@@ -24,7 +26,16 @@ export default function Employees({
     const canManage =
         (isSuperAdmin || isAdmin) && auth.permissions.includes('master.manage');
 
-    const [search, setSearch] = useState(filters.search);
+    const { search, onSearchChange, submitSearch, clearSearch } =
+        useDebouncedSearch('/master/employees', filters.search);
+    const emptyState = filters.search ? (
+        <EmptyState filtered onResetFilters={clearSearch} />
+    ) : (
+        <EmptyState
+            title="Belum ada data pegawai"
+            description="Data pegawai akan tampil di sini setelah ditambahkan."
+        />
+    );
     const [editing, setEditing] = useState<User | null>(null);
 
     const form = useForm({
@@ -76,37 +87,14 @@ export default function Employees({
             <Head title="Data Pegawai" />
             <UnsavedGuard dirty={form.isDirty} />
 
-            <div className="mb-4 flex gap-2">
-                <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                            router.get(
-                                '/master/employees',
-                                { search, ...perPageQuery() },
-                                { preserveState: true },
-                            );
-                        }
-                    }}
-                    placeholder="Cari nama, email, NIP, jabatan, atau unit..."
-                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm sm:min-h-10 sm:max-w-md"
-                />
-                <button
-                    type="button"
-                    onClick={() =>
-                        router.get(
-                            '/master/employees',
-                            { search, ...perPageQuery() },
-                            { preserveState: true },
-                        )
-                    }
-                    className="min-h-11 shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 sm:min-h-10"
-                >
-                    Cari
-                </button>
-            </div>
+            <SearchInput
+                value={search}
+                onChange={onSearchChange}
+                onSubmit={submitSearch}
+                onClear={clearSearch}
+                placeholder="Cari nama, email, NIP, jabatan, atau unit..."
+                className="mb-4 sm:max-w-md"
+            />
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className={editing ? 'lg:col-span-2' : 'lg:col-span-3'}>
@@ -132,6 +120,13 @@ export default function Employees({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
+                                    {employees.data.length === 0 && (
+                                        <tr>
+                                            <td colSpan={canManage ? 6 : 5}>
+                                                {emptyState}
+                                            </td>
+                                        </tr>
+                                    )}
                                     {employees.data.map((emp) => {
                                         const targetIsSuperAdmin =
                                             emp.roles.some(
@@ -238,6 +233,11 @@ export default function Employees({
                     </div>
 
                     <div className="space-y-3 md:hidden">
+                        {employees.data.length === 0 && (
+                            <div className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+                                {emptyState}
+                            </div>
+                        )}
                         {employees.data.map((emp) => {
                             const targetIsSuperAdmin = emp.roles.some(
                                 (r) => r.slug === 'super_admin',
@@ -325,7 +325,7 @@ export default function Employees({
                                 </div>
                             );
                         })}
-                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs empty:hidden">
                             <Pagination
                                 links={employees.links}
                                 from={employees.from}
