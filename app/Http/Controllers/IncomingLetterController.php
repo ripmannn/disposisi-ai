@@ -169,13 +169,13 @@ class IncomingLetterController extends Controller
             $fileSize = (int) $uploaded->getSize();
         }
 
-        $agendaNumber = ! empty($validated['agenda_number'])
-            ? (string) $validated['agenda_number']
-            : $numberingService->generateIncomingAgendaNumber();
+        // Kosong = nomor otomatis, dihitung saat menyimpan (aman bila bentrok).
+        $manualAgenda = ! empty($validated['agenda_number']) ? (string) $validated['agenda_number'] : null;
+        $agendaNumber = static fn (): string => $manualAgenda ?? $numberingService->generateIncomingAgendaNumber();
 
         if ($mode === 'ai') {
-            $letter = IncomingLetter::query()->create([
-                'agenda_number' => $agendaNumber,
+            $letter = $numberingService->withUniqueNumber(fn (): IncomingLetter => IncomingLetter::query()->create([
+                'agenda_number' => $agendaNumber(),
                 'letter_number' => $validated['letter_number'] ?? null,
                 'letter_date' => $validated['letter_date'] ?? null,
                 'received_date' => $validated['received_date'] ?? now()->toDateString(),
@@ -190,7 +190,7 @@ class IncomingLetterController extends Controller
                 'status' => IncomingLetterStatus::Draft,
                 'extraction_status' => ExtractionStatus::Pending,
                 'created_by' => $user->id,
-            ]);
+            ]), 'agenda_number', $manualAgenda === null);
 
             ProcessDocumentJob::dispatch($letter->id);
 
@@ -198,7 +198,7 @@ class IncomingLetterController extends Controller
                 action: 'create',
                 module: 'incoming_letters',
                 recordId: $letter->id,
-                description: "Membuat draft surat masuk {$agendaNumber} untuk ekstraksi AI.",
+                description: "Membuat draft surat masuk {$letter->agenda_number} untuk ekstraksi AI.",
                 newValues: ['mode' => 'ai', 'urgency' => $validated['urgency']],
             );
 
@@ -206,8 +206,8 @@ class IncomingLetterController extends Controller
                 ->with('success', 'Dokumen diunggah sebagai draft dan sedang diproses OCR + AI.');
         }
 
-        $letter = IncomingLetter::query()->create([
-            'agenda_number' => $agendaNumber,
+        $letter = $numberingService->withUniqueNumber(fn (): IncomingLetter => IncomingLetter::query()->create([
+            'agenda_number' => $agendaNumber(),
             'letter_number' => $validated['letter_number'],
             'letter_date' => $validated['letter_date'],
             'received_date' => $validated['received_date'],
@@ -224,7 +224,7 @@ class IncomingLetterController extends Controller
             'verified_by' => $user->id,
             'verified_at' => now(),
             'created_by' => $user->id,
-        ]);
+        ]), 'agenda_number', $manualAgenda === null);
 
         if (in_array($validated['urgency'], [LetterUrgency::Rahasia->value, LetterUrgency::SangatRahasia->value], true)) {
             $activityLogger->log(
@@ -354,12 +354,12 @@ class IncomingLetterController extends Controller
 
         $validated = $request->validated();
 
-        $agendaNumber = ! empty($validated['agenda_number'])
+        $manualAgenda = ! empty($validated['agenda_number'])
             ? (string) $validated['agenda_number']
-            : ($incomingLetter->agenda_number ?? $numberingService->generateIncomingAgendaNumber());
+            : $incomingLetter->agenda_number;
 
-        $incomingLetter->update([
-            'agenda_number' => $agendaNumber,
+        $numberingService->withUniqueNumber(fn (): bool => $incomingLetter->update([
+            'agenda_number' => $manualAgenda ?? $numberingService->generateIncomingAgendaNumber(),
             'letter_number' => $validated['letter_number'],
             'letter_date' => $validated['letter_date'],
             'received_date' => $validated['received_date'],
@@ -370,7 +370,7 @@ class IncomingLetterController extends Controller
             'status' => IncomingLetterStatus::Final,
             'verified_by' => $user->id,
             'verified_at' => now(),
-        ]);
+        ]), 'agenda_number', $manualAgenda === null);
 
         IndexDocumentJob::dispatch('incoming_letter', $incomingLetter->id);
 

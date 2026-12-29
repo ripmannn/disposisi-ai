@@ -158,7 +158,7 @@ class DispositionController extends Controller
 
         // Kepala Biro records the disposal here; the Sekretaris forwards it to the
         // selected teams later, so recipients are created in forward(), not now.
-        $disposition = Disposition::query()->create([
+        $disposition = $numberingService->withUniqueNumber(fn (): Disposition => Disposition::query()->create([
             'incoming_letter_id' => $letter->id,
             'disposition_number' => $numberingService->generateDispositionNumber(),
             'instruction' => $validated['instruction'] ?? '',
@@ -170,7 +170,7 @@ class DispositionController extends Controller
             'status' => DispositionStatus::Pending,
             'stage' => DispositionStage::AwaitingSecretary,
             'created_by' => $user->id,
-        ]);
+        ]), 'disposition_number');
 
         $this->notifySecretaries($disposition);
 

@@ -10,7 +10,10 @@ use App\Models\LetterNumberSequence;
 use App\Models\ManuscriptType;
 use App\Models\SystemSetting;
 use Carbon\CarbonInterface;
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class NumberingService
 {
@@ -85,6 +88,41 @@ class NumberingService
             $letterDate,
             $current + 1,
         );
+    }
+
+    /**
+     * Jalankan penyimpanan yang memakai nomor urut (nomor agenda / disposisi).
+     *
+     * Nomor dihitung dari nomor terakhir + 1, jadi dua penyimpanan bersamaan
+     * bisa mendapat nomor yang sama dan salah satunya ditolak indeks unique.
+     * Bila $retry, callback dijalankan ulang (callback wajib menghitung nomor
+     * baru di dalamnya). Bila nomor diketik manual ($retry = false) atau
+     * percobaan habis, jadi error validasi pada $field, bukan error 500.
+     * Tiap percobaan memakai transaksi (savepoint bila sudah di dalam
+     * transaksi) agar kegagalan tidak merusak transaksi luar.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function withUniqueNumber(Closure $callback, string $field, bool $retry = true, int $attempts = 5): mixed
+    {
+        $attempts = $retry ? max(1, $attempts) : 1;
+
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return DB::transaction($callback);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= $attempts) {
+                    throw ValidationException::withMessages([
+                        $field => $retry
+                            ? 'Nomor otomatis bentrok dengan penyimpanan lain. Silakan simpan ulang.'
+                            : 'Nomor ini baru saja dipakai. Gunakan nomor lain atau kosongkan agar dibuat otomatis.',
+                    ]);
+                }
+            }
+        }
     }
 
     /**

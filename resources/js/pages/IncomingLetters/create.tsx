@@ -148,6 +148,15 @@ export default function IncomingLettersCreate({
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
+        // Nomor saran tidak diubah: kirim kosong agar server menomori saat
+        // menyimpan (aman bila dua orang menyimpan bersamaan).
+        form.transform((data) => ({
+            ...data,
+            agenda_number:
+                data.agenda_number === suggestedAgendaNumber
+                    ? ''
+                    : data.agenda_number,
+        }));
         form.post('/incoming-letters', {
             forceFormData: true,
         });
