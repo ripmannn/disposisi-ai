@@ -115,6 +115,15 @@ Contoh: `Inertia::render('IncomingLetters/index')` →
   mendengarkan event `flash` di `resources/js/app.tsx` untuk menampilkannya.
   Flash Inertia dikirim sekali per respons dan **tidak** ikut disimpan di history
   state browser, sehingga toast tidak muncul lagi saat user menekan tombol Back.
+- **Tombol Back setelah login/logout memakai history encryption Inertia.**
+  `config/inertia.php` (`history.encrypt`, env `INERTIA_ENCRYPT_HISTORY`, default
+  `true`) mengenkripsi riwayat halaman di browser, dan `Inertia::clearHistory()`
+  di `AuthenticatedSessionController` menghapus kuncinya saat login/logout.
+  Halaman dari sesi sebelumnya tidak bisa didekripsi, jadi Inertia memuat ulang
+  dari server dan middleware `auth`/`guest` mengarahkan ke halaman yang sesuai
+  (login → Back tetap di aplikasi; logout → Back ke `/login`). Enkripsi butuh
+  **HTTPS** (atau `localhost`); tanpa itu browser menyimpan riwayat tanpa enkripsi
+  dan Back bisa menampilkan halaman lama dari cache.
 - **Rute frontend ter-tipe** via Wayfinder (`resources/js/routes`, `actions`)
   yang di-generate saat build; folder ini tidak di-commit.
 

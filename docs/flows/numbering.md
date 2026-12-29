@@ -10,13 +10,32 @@ Format: `{prefix}-{tahun}-{urut}` → contoh `AGD-2026-0001`.
 
 - `prefix` dapat diubah via pengaturan sistem `agenda_prefix` (default `AGD`).
 - Diambil dari nomor terakhir pada tahun berjalan (`generateIncomingAgendaNumber`).
-- **Catatan:** pembuatan nomor ini belum atomik (hanya membaca nomor terakhir).
-  Pada konkurensi tinggi berpotensi tabrakan; lihat [roadmap](../roadmap.md).
+- Form Tambah Surat Masuk mengisi nomor saran. Bila tidak diubah, form
+  mengirimkannya kosong dan server menomori saat menyimpan. Nomor yang diketik
+  manual dipakai apa adanya.
+- Aman terhadap penyimpanan bersamaan, lihat [Nomor bentrok](#nomor-bentrok).
 
 ## Nomor disposisi
 
 Format: `DSP-{tahun}-{urut}` → contoh `DSP-2026-0001`
-(`generateDispositionNumber`). Sama seperti agenda, belum atomik.
+(`generateDispositionNumber`). Selalu otomatis dan aman terhadap penyimpanan
+bersamaan, lihat [Nomor bentrok](#nomor-bentrok).
+
+## Nomor bentrok
+
+Nomor agenda dan nomor disposisi dihitung dari nomor terakhir + 1, jadi dua
+penyimpanan bersamaan bisa mendapat nomor yang sama. Kolomnya `unique`, dan
+penyimpanan dibungkus `NumberingService::withUniqueNumber()`:
+
+- **Nomor otomatis:** bila indeks unique menolak, nomor dihitung ulang dan
+  penyimpanan diulang (maks. 5 kali). Tiap percobaan berjalan dalam transaksi
+  (savepoint bila sudah di dalam transaksi).
+- **Nomor manual:** tidak diulang; pengguna mendapat pesan validasi pada field
+  nomor, bukan error 500.
+- Dipakai di `IncomingLetterController::store` / `verify` dan
+  `DispositionController::store`.
+
+Cara ini tidak bergantung pada `lockForUpdate`, jadi berlaku juga di SQLite.
 
 ## Nomor surat keluar
 

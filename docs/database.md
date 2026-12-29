@@ -28,6 +28,10 @@ Catatan penting:
 
 - `incoming_letters`, `outgoing_letters`, `dispositions` memakai **soft delete**
   (`deleted_at`).
+- `disposition_recipients.team_entry_ids` (JSON) mencatat tim tujuan tiap
+  penerima saat disposisi diteruskan; dipakai ringkasan per tim.
+- `incoming_letters.agenda_number` dan `dispositions.disposition_number` unik;
+  nomor otomatis dihitung ulang bila bentrok (`NumberingService::withUniqueNumber`).
 - `letter_number_sequences` menyimpan urutan nomor surat keluar per
   klasifikasi + tahun; diakses dengan `lockForUpdate` agar bebas duplikat.
 - `senders` adalah master **pengirim** (singkatan divisi + nama divisi);

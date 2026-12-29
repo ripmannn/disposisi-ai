@@ -156,7 +156,7 @@ serta `upload_max_filesize`/`post_max_size` ≥ `ARSIFY_MAX_FILE_SIZE_MB`.
 ## 8. Checklist sebelum go-live
 
 - [ ] `APP_DEBUG=false`, `APP_ENV=production`
-- [ ] HTTPS aktif
+- [ ] HTTPS aktif (wajib juga untuk tombol Back aman & PWA)
 - [ ] `APP_URL` sesuai domain
 - [ ] Queue worker aktif & dipantau
 - [ ] Cron `schedule:run` terpasang

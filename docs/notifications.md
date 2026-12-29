@@ -1,7 +1,8 @@
 # Notifikasi & Pengingat
 
-Sistem menyediakan notifikasi **in-app** (tabel `notifications`) dan **email**,
-serta pengingat terjadwal.
+Sistem menyediakan notifikasi **in-app** (tabel `notifications`), **email**, dan
+**web push** (bila pengguna mengaktifkannya, lihat [pwa.md](pwa.md)), serta
+pengingat terjadwal.
 
 ## Kanal
 
@@ -11,10 +12,13 @@ Kelas notifikasi ada di `app/Notifications/`:
 | ---------------------------------------- | ---------------------------------- | --------------- |
 | `DispositionAwaitingForwardNotification` | Kepala Biro membuat disposisi      | database + mail |
 | `DispositionAssignedNotification`        | Sekretaris meneruskan ke Ketua Tim | database + mail |
+| `DispositionCompletedNotification`       | Semua Ketua Tim tujuan sudah ACC   | database + mail |
 | `DispositionDueSoonNotification`         | Perintah pengingat harian          | database + mail |
 | `EventReminderNotification`              | Perintah pengingat harian          | database + mail |
 
-Semua notifikasi `ShouldQueue`, jadi **butuh queue worker aktif**.
+Semua notifikasi `ShouldQueue`, jadi **butuh queue worker aktif**. Bila worker
+mati, notifikasi tidak terkirim tanpa pesan error. Notifikasi disposisi juga
+dikirim lewat web push (`SendsWebPush`) ke perangkat yang sudah berlangganan.
 
 ## Kapan dikirim
 
@@ -24,6 +28,12 @@ Semua notifikasi `ShouldQueue`, jadi **butuh queue worker aktif**.
   mendapat `DispositionAssignedNotification`.
 - **Penerima tambahan** — saat `DispositionController::update` menambahkan
   penerima baru (yang lama tidak dikirimi ulang).
+- **Disposisi selesai** — saat ACC terakhir membuat tahap berubah menjadi `done`
+  (`DispositionController::syncTeamProgress`), Kepala Biro dan Sekretaris aktif
+  mendapat `DispositionCompletedNotification` (kategori `disposition_completed`).
+  Dikirim hanya saat tahap **berubah** menjadi `done`, bukan setiap ACC, dan
+  menunggu transaksi ACC tersimpan (`afterCommit`). Bila seorang Ketua Tim
+  membatalkan ACC lalu ACC lagi, notifikasi terkirim sekali lagi.
 - **Pengingat tenggat** — perintah `arsify:notify-disposition-due` mengirim ke
   penerima disposisi yang `due_date` ≤ besok dan statusnya belum selesai.
 - **Pengingat kegiatan** — perintah `arsify:notify-event-reminder` mengirim ke

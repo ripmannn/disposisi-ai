@@ -52,6 +52,14 @@ Untuk SQLite biarkan `DB_DATABASE` **kosong/terkomentar** agar memakai
 Karena ketiganya memakai `database`, jalankan `php artisan migrate` sebelum
 login, dan pastikan queue worker aktif.
 
+## Inertia
+
+| Variabel                  | Default | Fungsi                                                                                                          |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `INERTIA_ENCRYPT_HISTORY` | `true`  | Enkripsi riwayat halaman di browser agar tombol Back setelah logout tidak menampilkan halaman lama. Butuh HTTPS |
+
+Lihat [architecture.md](architecture.md) untuk cara kerjanya.
+
 ## AI & OCR
 
 | Variabel                      | Default                 | Fungsi                                                                                                 |

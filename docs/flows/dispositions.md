@@ -25,8 +25,11 @@ Disposisi bergerak lewat **aksi** (bukan pilih status bebas); tiap langkah dijag
       terpilih) dibuat + dinotifikasi (`DispositionAssignedNotification`).
 3. **Kepala Biro** (tahap `awaiting_chief`) menekan **ACC** → kembali
    `awaiting_secretary`, sehingga Sekretaris dapat meneruskan.
-4. **Ketua Tim** (tahap `awaiting_team`): **Terima** → `done`; dan **Batal** (saat
-   `done`) → kembali `awaiting_team`.
+4. **Ketua Tim** (tahap `awaiting_team`): tiap Ketua Tim **Terima** (ACC) sendiri-
+   sendiri. Tahap baru menjadi `done` setelah **semua** Ketua Tim tujuan ACC; Kepala
+   Biro & Sekretaris lalu dinotifikasi (`DispositionCompletedNotification`).
+   Ketua Tim yang sudah ACC tidak lagi melihat tombol Terima dan dapat **Batal**
+   untuk membatalkan ACC miliknya sendiri (ACC Ketua Tim lain tetap utuh).
 
 Surat masuk final yang **belum** punya disposisi = _belum didisposisi_ (KPI
 dashboard).
@@ -41,7 +44,8 @@ dashboard).
   baris roster terkelola; lihat [Roster Diteruskan kepada](#daftar-diteruskan-kepada-roster).
 - **Info lampiran** & **tenggat** (`due_date`).
 
-Saat disimpan: nomor disposisi dibuat (`DSP-YYYY-NNNN`), `forward_entry_ids`
+Saat disimpan: nomor disposisi dibuat (`DSP-YYYY-NNNN`, dihitung ulang otomatis
+bila bentrok; lihat [numbering.md](numbering.md)), `forward_entry_ids`
 disimpan (menentukan nomor yang dilingkari di DOCX), dan disposisi diindeks
 untuk pencarian AI (lewat queue).
 
@@ -95,15 +99,37 @@ langsung dilingkari), mengisi arahan, atau mengganti surat. Ada kontrol zoom
 
 Semua aksi lewat `POST /dispositions/{id}/transition` dengan field `action`:
 
-| Aksi        | Peran       | Dari tahap           | Ke tahap             | Izin                   |
-| ----------- | ----------- | -------------------- | -------------------- | ---------------------- |
-| `ajukan`    | Sekretaris  | `awaiting_secretary` | `awaiting_chief`     | `dispositions.forward` |
-| `acc_chief` | Kepala Biro | `awaiting_chief`     | `awaiting_secretary` | `dispositions.update`  |
-| `teruskan`  | Sekretaris  | `awaiting_secretary` | `awaiting_team`      | `dispositions.forward` |
-| `terima`    | Ketua Tim   | `awaiting_team`      | `done`\*             | `dispositions.respond` |
-| `batal`     | Ketua Tim   | `done`               | `awaiting_team`      | `dispositions.respond` |
+| Aksi        | Peran       | Dari tahap             | Ke tahap             | Izin                   |
+| ----------- | ----------- | ---------------------- | -------------------- | ---------------------- |
+| `ajukan`    | Sekretaris  | `awaiting_secretary`   | `awaiting_chief`     | `dispositions.forward` |
+| `acc_chief` | Kepala Biro | `awaiting_chief`       | `awaiting_secretary` | `dispositions.update`  |
+| `teruskan`  | Sekretaris  | `awaiting_secretary`   | `awaiting_team`      | `dispositions.forward` |
+| `terima`    | Ketua Tim   | `awaiting_team`        | `done`\*             | `dispositions.respond` |
+| `batal`     | Ketua Tim   | `awaiting_team`/`done` | `awaiting_team`      | `dispositions.respond` |
 
 \* `done` bila **semua** penerima sudah ACC; jika belum, tetap `awaiting_team`.
+
+### ACC per Ketua Tim
+
+- Status tiap penerima (`disposition_recipients.status`) adalah sumber kebenaran;
+  `stage`, `status`, dan `completed_at` disposisi dihitung ulang dari situ oleh
+  `DispositionController::syncTeamProgress()` di dalam transaksi dengan
+  `lockForUpdate`, sehingga dua ACC bersamaan tidak saling menimpa.
+- `terima` hanya mengubah baris milik user itu dan idempoten terhadap klik ganda;
+  `batal` hanya mengembalikan baris milik user itu ke `pending`.
+- Halaman disposisi menampilkan progres ACC (mis. "1/3") dan daftar Ketua Tim
+  yang sudah/belum ACC.
+
+### Tim penerima (`team_entry_ids`)
+
+Saat Sekretaris meneruskan (dan saat disposisi yang sudah diteruskan diedit),
+setiap baris `disposition_recipients` mencatat tim tujuan yang beranggotakan
+penerima itu di kolom JSON `team_entry_ids` (satu pegawai bisa anggota beberapa
+tim; `ForwardRosterService::memberTeams()`). Ringkasan per tim di daftar
+disposisi memakai catatan ini, jadi tetap benar walau anggota tim diganti
+setelah disposisi diteruskan. Baris lama tanpa catatan memakai anggota tim saat
+ini; migrasi `add_team_entry_ids_to_disposition_recipients_table` mengisi data
+lama dengan cara itu.
 
 Panel **Tindak Lanjut** di halaman disposisi hanya menampilkan tombol yang sah
 untuk peran & tahap saat itu (tanpa dropdown status bebas). Aksi `terima`
@@ -115,9 +141,14 @@ menyimpan `response_notes` pada `disposition_recipients`.
 
 - `dispositions.view` untuk melihat; Ketua Tim hanya melihat disposisi yang
   ditugaskan kepadanya.
-- `dispositions.update` (Super Admin, Kepala Biro) untuk mengubah isi, penerima,
-  dan tindakan selama belum diteruskan. Penerima yang **baru ditambahkan** akan
-  dinotifikasi ulang; yang lama tidak.
+- `dispositions.update` (Super Admin, Kepala Biro) untuk mengubah isi, tim
+  tujuan, dan tindakan. **Surat terkait dikunci** saat edit (ditampilkan read-only;
+  `incoming_letter_id` dari form diabaikan). Untuk mengganti surat, hapus
+  disposisi lalu buat baru. Status tidak diisi dari form; status mengikuti tahap
+  & ACC Ketua Tim.
+- Penerima hanya dibuat/diselaraskan bila disposisi sudah diteruskan
+  (`Disposition::isForwarded()`). Penerima yang **baru ditambahkan** dinotifikasi;
+  yang lama tidak.
 - Setiap perubahan memicu indeks ulang pencarian.
 
 ## Lembar disposisi DOCX
@@ -132,7 +163,8 @@ menyimpan `response_notes` pada `disposition_recipients`.
 
 - Notifikasi Sekretaris saat Kepala Biro membuat disposisi
   (`DispositionAwaitingForwardNotification`); notifikasi Ketua Tim saat
-  Sekretaris meneruskan (`DispositionAssignedNotification`).
+  Sekretaris meneruskan (`DispositionAssignedNotification`); notifikasi Kepala
+  Biro & Sekretaris saat semua Ketua Tim ACC (`DispositionCompletedNotification`).
 - Pengingat tenggat: perintah `arsify:notify-disposition-due` (harian).
   Selengkapnya di [notifications.md](notifications.md).
 

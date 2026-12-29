@@ -24,8 +24,9 @@ status: ✅ selesai · 🚧 berjalan · ⏳ direncanakan.
 
 ## Berikutnya
 
-- ⏳ **Transaksi** pada operasi multi-tulis (disposisi, impor) & atomisitas
-  penomoran agenda masuk/disposisi.
+- ⏳ **Transaksi** pada operasi multi-tulis (impor, surat keluar). Penomoran
+  agenda masuk/disposisi sudah aman terhadap bentrok (`withUniqueNumber`) dan
+  ACC disposisi sudah memakai transaksi.
 - ⏳ **Rate limiting** untuk endpoint API (terutama `/api/ai/chat`).
 - ⏳ **Paginate** endpoint yang saat ini memuat semua baris (agenda, percakapan AI).
 - ⏳ Cache `SystemSetting` agar tidak query berulang.
