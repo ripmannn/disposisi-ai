@@ -21,6 +21,7 @@ import { DateField } from '@/components/DateField';
 import { SenderCombobox, type SenderOption } from '@/components/SenderCombobox';
 import AppLayout from '@/layouts/AppLayout';
 import type { ExtractedField, IncomingLetter, SharedPageProps } from '@/types';
+import { notifyHttpError } from '@/lib/httpError';
 
 function ConfidenceBadge({ field }: { field?: ExtractedField }) {
     if (!field) {
@@ -114,18 +115,20 @@ export default function IncomingLettersEdit({
 
     function triggerReExtract() {
         setExtractNotice(null);
-        void extractHttp.post(`/api/incoming-letters/${letter.id}/ai-extract`, {
-            onSuccess: () => {
-                setExtractNotice(null);
-                router.reload({ only: ['letter'] });
-            },
-            onError: () => {
-                setExtractNotice(
-                    'Ekstraksi AI gagal dijalankan. Periksa detail kesalahan di bawah.',
-                );
-                router.reload({ only: ['letter'] });
-            },
-        });
+        void extractHttp
+            .post(`/api/incoming-letters/${letter.id}/ai-extract`, {
+                onSuccess: () => {
+                    setExtractNotice(null);
+                    router.reload({ only: ['letter'] });
+                },
+                onError: () => {
+                    setExtractNotice(
+                        'Ekstraksi AI gagal dijalankan. Periksa detail kesalahan di bawah.',
+                    );
+                    router.reload({ only: ['letter'] });
+                },
+            })
+            .catch(notifyHttpError);
     }
 
     return (

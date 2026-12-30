@@ -21,6 +21,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { useListLoading } from '@/lib/useListLoading';
 import type { IncomingLetter, Paginated, SharedPageProps } from '@/types';
+import { notifyHttpError } from '@/lib/httpError';
 
 export default function IncomingLettersIndex({
     letters,
@@ -120,14 +121,16 @@ export default function IncomingLettersIndex({
     function submitImport(e: React.FormEvent) {
         e.preventDefault();
         setImportMessage(null);
-        void importHttp.post('/api/incoming-letters/import', {
-            onSuccess: (response: unknown) => {
-                const res = response as { message?: string };
-                setImportMessage(res.message ?? 'Impor berhasil.');
-                setShowImport(false);
-                router.reload();
-            },
-        });
+        void importHttp
+            .post('/api/incoming-letters/import', {
+                onSuccess: (response: unknown) => {
+                    const res = response as { message?: string };
+                    setImportMessage(res.message ?? 'Impor berhasil.');
+                    setShowImport(false);
+                    router.reload();
+                },
+            })
+            .catch(notifyHttpError);
     }
 
     const hasActiveFilters = Boolean(

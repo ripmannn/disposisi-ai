@@ -18,6 +18,7 @@ import type {
     ForwardRosterOption,
     SharedPageProps,
 } from '@/types';
+import { notifyHttpError } from '@/lib/httpError';
 
 type DispositionActionOption = {
     number: number;
@@ -121,12 +122,17 @@ export default function DispositionsShow({
     }
 
     function generateDocx() {
-        void generateHttp.post(`/api/dispositions/${disposition.id}/generate`, {
-            onSuccess: () => {
-                toast('Lembar disposisi (DOCX) berhasil dibuat.', 'success');
-                router.reload({ only: ['disposition'] });
-            },
-        });
+        void generateHttp
+            .post(`/api/dispositions/${disposition.id}/generate`, {
+                onSuccess: () => {
+                    toast(
+                        'Lembar disposisi (DOCX) berhasil dibuat.',
+                        'success',
+                    );
+                    router.reload({ only: ['disposition'] });
+                },
+            })
+            .catch(notifyHttpError);
     }
 
     const letter = disposition.incoming_letter;

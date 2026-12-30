@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { DateField } from '@/components/DateField';
 import AppLayout from '@/layouts/AppLayout';
 import type { Classification, LetterLevel, ManuscriptType } from '@/types';
+import { notifyHttpError } from '@/lib/httpError';
 
 export default function OutgoingLettersCreate({
     classifications,
@@ -69,14 +70,18 @@ export default function OutgoingLettersCreate({
     ]);
 
     function fetchPreview() {
-        void previewHttp.post('/api/outgoing-letters/preview-number', {
-            onSuccess: (response: unknown) => {
-                const res = response as { data?: { letter_number?: string } };
-                if (res.data?.letter_number) {
-                    setPreviewNumber(res.data.letter_number);
-                }
-            },
-        });
+        void previewHttp
+            .post('/api/outgoing-letters/preview-number', {
+                onSuccess: (response: unknown) => {
+                    const res = response as {
+                        data?: { letter_number?: string };
+                    };
+                    if (res.data?.letter_number) {
+                        setPreviewNumber(res.data.letter_number);
+                    }
+                },
+            })
+            .catch(notifyHttpError);
     }
 
     function submit(e: React.FormEvent) {

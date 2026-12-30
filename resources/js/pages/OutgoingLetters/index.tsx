@@ -198,7 +198,7 @@ export default function OutgoingLettersIndex({
                     onClick={applyFilters}
                     className="min-h-11 w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10"
                 >
-                    Filter
+                    Terapkan Filter
                 </button>
                 {(search || classificationId || manuscriptTypeId) && (
                     <button

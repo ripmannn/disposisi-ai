@@ -307,7 +307,7 @@ export default function DispositionsIndex({
                     onClick={applyFilters}
                     className="min-h-11 w-full shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:min-h-10 sm:w-auto"
                 >
-                    Filter
+                    Terapkan Filter
                 </button>
                 {hasActiveFilters && (
                     <button
@@ -429,18 +429,14 @@ export default function DispositionsIndex({
                         <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
                             <tr>
                                 <th className="px-4 py-3">No. Disposisi</th>
-                                <th className="min-w-56 px-4 py-3">
+                                <th className="min-w-48 px-4 py-3">
                                     Surat Masuk Terkait
                                 </th>
-                                <th className="min-w-44 px-4 py-3">Dari</th>
-                                <th className="px-4 py-3 whitespace-nowrap">
-                                    Tgl Terima
+                                <th className="min-w-40 px-4 py-3">
+                                    Dari / Diterima
                                 </th>
                                 <th className="px-4 py-3">Penerima</th>
-                                <th className="px-4 py-3">Tahap</th>
-                                <th className="px-4 py-3 whitespace-nowrap">
-                                    Tgl Selesai
-                                </th>
+                                <th className="min-w-40 px-4 py-3">Tahap</th>
                                 <th className="px-4 py-3">Tim</th>
                                 <th className="px-4 py-3 text-right">Aksi</th>
                             </tr>
@@ -471,6 +467,12 @@ export default function DispositionsIndex({
                                             <p className="text-slate-400">
                                                 {letter.letter_number}
                                             </p>
+                                            <p className="text-slate-500">
+                                                Diterima{' '}
+                                                {formatDate(
+                                                    letter.received_date,
+                                                )}
+                                            </p>
                                             {letter.urgency && (
                                                 <div className="mt-1">
                                                     <UrgencyBadge
@@ -479,19 +481,13 @@ export default function DispositionsIndex({
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                            {formatDate(letter.received_date)}
-                                        </td>
                                         <td className="px-4 py-3 text-xs text-slate-400">
                                             -
                                         </td>
-                                        <td className="px-4 py-3 whitespace-nowrap">
+                                        <td className="px-4 py-3">
                                             <Badge variant="amber">
                                                 Belum didisposisi
                                             </Badge>
-                                        </td>
-                                        <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-400">
-                                            -
                                         </td>
                                         <td className="px-4 py-3 text-xs text-slate-400">
                                             -
@@ -547,6 +543,16 @@ export default function DispositionsIndex({
                                                     ?.letter_number
                                             }
                                         </p>
+                                        {disp.incoming_letter
+                                            ?.received_date && (
+                                            <p className="text-slate-500">
+                                                Diterima{' '}
+                                                {formatDate(
+                                                    disp.incoming_letter
+                                                        .received_date,
+                                                )}
+                                            </p>
+                                        )}
                                         {disp.incoming_letter?.urgency && (
                                             <div className="mt-1">
                                                 <UrgencyBadge
@@ -558,21 +564,20 @@ export default function DispositionsIndex({
                                             </div>
                                         )}
                                     </td>
-                                    <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                        {disp.incoming_letter?.received_date ??
-                                            '-'}
-                                    </td>
                                     <td className="px-4 py-3 text-xs text-slate-700">
                                         {renderRecipients(disp)}
                                     </td>
-                                    <td className="px-4 py-3 whitespace-nowrap">
+                                    <td className="px-4 py-3">
                                         <DispositionStageBadge
                                             stage={disp.stage}
                                             progress={teamProgress(disp)}
                                         />
-                                    </td>
-                                    <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-600">
-                                        {formatDate(disp.completed_at)}
+                                        {disp.completed_at && (
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Selesai{' '}
+                                                {formatDate(disp.completed_at)}
+                                            </p>
+                                        )}
                                     </td>
                                     <td className="px-4 py-3 text-xs text-slate-700">
                                         {disp.forward_entry_ids &&
@@ -630,7 +635,7 @@ export default function DispositionsIndex({
                                 0 &&
                                 dispositionsToShow.length === 0 && (
                                     <tr>
-                                        <td colSpan={9}>{emptyState}</td>
+                                        <td colSpan={7}>{emptyState}</td>
                                     </tr>
                                 )}
                         </tbody>

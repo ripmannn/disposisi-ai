@@ -6,6 +6,7 @@ import { Badge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import AppLayout from '@/layouts/AppLayout';
 import type { AiConversationItem, AiMessageItem } from '@/types';
+import { notifyHttpError } from '@/lib/httpError';
 
 const suggestedPrompts = [
     'Carikan surat undangan rapat dari Bappenas bulan Agustus.',
@@ -61,27 +62,29 @@ export default function AiAssistantIndex({
             conversation_id: activeConversation?.id ?? null,
         });
 
-        void chatHttp.post('/api/ai/chat', {
-            onSuccess: (response: unknown) => {
-                const res = response as {
-                    data?: { conversation?: AiConversationItem };
-                };
-                const updated = res.data?.conversation;
-                if (updated) {
-                    setActiveConversation(updated);
-                    setConversations((prev) => {
-                        const filtered = prev.filter(
-                            (c) => c.id !== updated.id,
-                        );
-                        return [updated, ...filtered];
-                    });
-                    chatHttp.setData({
-                        question: '',
-                        conversation_id: updated.id,
-                    });
-                }
-            },
-        });
+        void chatHttp
+            .post('/api/ai/chat', {
+                onSuccess: (response: unknown) => {
+                    const res = response as {
+                        data?: { conversation?: AiConversationItem };
+                    };
+                    const updated = res.data?.conversation;
+                    if (updated) {
+                        setActiveConversation(updated);
+                        setConversations((prev) => {
+                            const filtered = prev.filter(
+                                (c) => c.id !== updated.id,
+                            );
+                            return [updated, ...filtered];
+                        });
+                        chatHttp.setData({
+                            question: '',
+                            conversation_id: updated.id,
+                        });
+                    }
+                },
+            })
+            .catch(notifyHttpError);
     }
 
     async function deleteConv(id: number) {
