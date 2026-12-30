@@ -87,5 +87,25 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(10)->by(Str::transliterate($email.'|'.$request->ip()));
         });
+
+        // Tanya AI: tiap pertanyaan memanggil Gemini, jadi dibatasi per pengguna
+        // (per menit untuk spam, per hari untuk biaya).
+        RateLimiter::for('ai-chat', function (Request $request): array {
+            $key = 'ai-chat|'.($request->user()?->getAuthIdentifier() ?? $request->ip());
+            $tooMany = static fn (string $message) => static fn (Request $request, array $headers) => response()->json(
+                ['message' => $message],
+                429,
+                $headers,
+            );
+
+            return [
+                Limit::perMinute(max(1, (int) config('arsify.ai.chat_per_minute', 10)))
+                    ->by($key.'|minute')
+                    ->response($tooMany('Terlalu banyak pertanyaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.')),
+                Limit::perDay(max(1, (int) config('arsify.ai.chat_per_day', 200)))
+                    ->by($key.'|day')
+                    ->response($tooMany('Batas pertanyaan Tanya AI hari ini sudah tercapai. Coba lagi besok.')),
+            ];
+        });
     }
 }

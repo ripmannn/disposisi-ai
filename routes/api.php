@@ -38,7 +38,9 @@ Route::middleware(['auth', 'active'])->name('api.')->group(function (): void {
     Route::post('/ocr/render', [OcrApiController::class, 'render'])->name('ocr.render');
 
     // AI Assistant RAG chat & history
-    Route::post('/ai/chat', [AiChatApiController::class, 'chat'])->name('ai.chat');
+    Route::post('/ai/chat', [AiChatApiController::class, 'chat'])
+        ->middleware('throttle:ai-chat')
+        ->name('ai.chat');
     Route::get('/ai/conversations', [AiChatApiController::class, 'conversations'])->name('ai.conversations.index');
     Route::get('/ai/conversations/{conversation}', [AiChatApiController::class, 'showConversation'])->name('ai.conversations.show');
     Route::delete('/ai/conversations/{conversation}', [AiChatApiController::class, 'deleteConversation'])->name('ai.conversations.destroy');

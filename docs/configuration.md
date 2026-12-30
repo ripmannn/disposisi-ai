@@ -74,6 +74,8 @@ Lihat [architecture.md](architecture.md) untuk cara kerjanya.
 | `ARSIFY_MAX_PDF_PAGES`        | `10`                    | Batas jumlah halaman PDF                                                                               |
 | `ARSIFY_BLOCK_CONFIDENTIAL`   | `true`                  | Larang dokumen _Rahasia / Sangat Rahasia_ diproses AI                                                  |
 | `ARSIFY_AI_USE_VISION`        | `false`                 | `true` = kirim gambar/PDF langsung ke Gemini (vision); `false` (default) = hanya pakai hasil OCR lokal |
+| `ARSIFY_AI_CHAT_PER_MINUTE`   | `10`                    | Batas pertanyaan Tanya AI per pengguna per menit (lebih dari itu → HTTP 429)                           |
+| `ARSIFY_AI_CHAT_PER_DAY`      | `200`                   | Batas pertanyaan Tanya AI per pengguna per hari, untuk mengendalikan biaya Gemini                      |
 | `ARSIFY_AUTO_INDEX_ON_SEARCH` | `false`                 | (Demo) auto-index saat pencarian kosong — jangan di produksi                                           |
 
 ### Gemini

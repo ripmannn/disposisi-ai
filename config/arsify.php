@@ -15,6 +15,9 @@ return [
         'pdftotext_binary' => env('PDFTOTEXT_BINARY', 'pdftotext'),
         'min_confidence' => (float) env('ARSIFY_AI_MIN_CONFIDENCE', 0.45),
         'use_vision' => (bool) env('ARSIFY_AI_USE_VISION', false),
+        // Batas pertanyaan Tanya AI per pengguna (melindungi kuota/biaya Gemini).
+        'chat_per_minute' => (int) env('ARSIFY_AI_CHAT_PER_MINUTE', 10),
+        'chat_per_day' => (int) env('ARSIFY_AI_CHAT_PER_DAY', 200),
     ],
 
     'indexing' => [

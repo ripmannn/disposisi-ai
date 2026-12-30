@@ -77,3 +77,27 @@ test('ai assistant enforces permission-aware retrieval and excludes confidential
     expect($adminRefs)->toContain($publicLetter->id)
         ->toContain($secretLetter->id);
 });
+
+test('tanya AI dibatasi per pengguna per menit dan per hari', function () {
+    config(['arsify.ai.chat_per_minute' => 2, 'arsify.ai.chat_per_day' => 3]);
+    $pegawai = User::factory()->withRole('pegawai')->create();
+    $lain = User::factory()->withRole('pegawai')->create();
+    $ask = fn (User $user) => $this->actingAs($user)->postJson('/api/ai/chat', ['question' => 'Surat terbaru?']);
+
+    $ask($pegawai)->assertOk();
+    $ask($pegawai)->assertOk();
+    $ask($pegawai)
+        ->assertStatus(429)
+        ->assertJsonPath('message', 'Terlalu banyak pertanyaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.')
+        ->assertHeader('Retry-After');
+
+    // Batas dihitung per pengguna: pengguna lain tidak ikut terblokir.
+    $ask($lain)->assertOk();
+
+    // Setelah menit berganti, batas harian (3) yang berlaku.
+    $this->travel(2)->minutes();
+    $ask($pegawai)->assertOk();
+    $ask($pegawai)
+        ->assertStatus(429)
+        ->assertJsonPath('message', 'Batas pertanyaan Tanya AI hari ini sudah tercapai. Coba lagi besok.');
+});

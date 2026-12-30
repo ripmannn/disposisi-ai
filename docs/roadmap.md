@@ -27,7 +27,8 @@ status: ✅ selesai · 🚧 berjalan · ⏳ direncanakan.
 - ⏳ **Transaksi** pada operasi multi-tulis (impor, surat keluar). Penomoran
   agenda masuk/disposisi sudah aman terhadap bentrok (`withUniqueNumber`) dan
   ACC disposisi sudah memakai transaksi.
-- ⏳ **Rate limiting** untuk endpoint API (terutama `/api/ai/chat`).
+- ⏳ **Rate limiting** endpoint API lain (mis. ekstraksi AI). `/api/ai/chat` sudah
+  dibatasi per pengguna (`throttle:ai-chat`, lihat [configuration.md](configuration.md#ai--ocr)).
 - ⏳ **Paginate** endpoint yang saat ini memuat semua baris (agenda, percakapan AI).
 - ⏳ Cache `SystemSetting` agar tidak query berulang.
 - ⏳ Pembersihan berkas temp XLSX.
