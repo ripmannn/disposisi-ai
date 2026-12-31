@@ -4,6 +4,7 @@ import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { IconSparkles } from '@/components/Icons';
 import { Badge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
+import { MiniMarkdown } from '@/components/MiniMarkdown';
 import AppLayout from '@/layouts/AppLayout';
 import type { AiConversationItem, AiMessageItem } from '@/types';
 import { notifyHttpError } from '@/lib/httpError';
@@ -232,13 +233,17 @@ export default function AiAssistantIndex({
                                     className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                                 >
                                     <div
-                                        className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm break-words whitespace-pre-line sm:max-w-2xl ${
+                                        className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed break-words sm:max-w-2xl ${
                                             msg.role === 'user'
-                                                ? 'bg-blue-700 text-white'
+                                                ? 'bg-blue-700 whitespace-pre-line text-white'
                                                 : 'border border-slate-200 bg-slate-50 text-slate-800'
                                         }`}
                                     >
-                                        {msg.content}
+                                        {msg.role === 'assistant' ? (
+                                            <MiniMarkdown text={msg.content} />
+                                        ) : (
+                                            msg.content
+                                        )}
                                     </div>
 
                                     {msg.role === 'assistant' &&

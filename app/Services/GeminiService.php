@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -275,16 +276,58 @@ PROMPT;
                 ]);
 
             if ($response->successful()) {
-                $answer = $response->json('candidates.0.content.parts.0.text');
-                if (is_string($answer) && trim($answer) !== '') {
-                    return trim($answer);
+                $answer = $this->completeAnswer($response->json('candidates.0'));
+                if ($answer !== null) {
+                    return $answer;
                 }
+            } else {
+                Log::warning('Gemini chat gagal.', ['status' => $response->status()]);
             }
-        } catch (Throwable) {
-            // Fall through to structured context summary.
+        } catch (Throwable $e) {
+            Log::warning('Gemini chat error.', ['error' => $e->getMessage()]);
         }
 
         return $this->buildOfflineContextSummary($question, $contexts);
+    }
+
+    /**
+     * Ambil teks jawaban yang utuh dari satu kandidat Gemini.
+     *
+     * Jawaban bisa terbagi ke beberapa `parts` (bagian "thought" diabaikan),
+     * jadi semuanya digabung. Bila model berhenti bukan karena selesai
+     * (SAFETY, RECITATION, dll.), teksnya bisa terpotong di tengah kalimat;
+     * kembalikan null agar pemanggil memakai ringkasan arsip terstruktur.
+     * MAX_TOKENS tetap dipakai dengan catatan bahwa jawaban dipersingkat.
+     */
+    private function completeAnswer(mixed $candidate): ?string
+    {
+        if (! is_array($candidate)) {
+            return null;
+        }
+
+        $text = '';
+        foreach ($candidate['content']['parts'] ?? [] as $part) {
+            if (is_array($part) && ! ($part['thought'] ?? false) && is_string($part['text'] ?? null)) {
+                $text .= $part['text'];
+            }
+        }
+        $text = trim($text);
+        $finish = (string) ($candidate['finishReason'] ?? 'STOP');
+
+        if ($text === '' || ! in_array($finish, ['STOP', 'MAX_TOKENS'], true)) {
+            Log::warning('Gemini chat: jawaban tidak lengkap, memakai ringkasan arsip.', [
+                'finish_reason' => $finish,
+                'length' => mb_strlen($text),
+            ]);
+
+            return null;
+        }
+
+        if ($finish === 'MAX_TOKENS') {
+            $text .= "\n\n*(Jawaban dipersingkat karena terlalu panjang. Persempit pertanyaan untuk detail lebih lanjut.)*";
+        }
+
+        return $text;
     }
 
     /**
