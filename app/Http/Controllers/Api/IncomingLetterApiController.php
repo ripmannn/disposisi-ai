@@ -16,6 +16,7 @@ use App\Services\NumberingService;
 use App\Services\SpreadsheetService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -137,26 +138,35 @@ class IncomingLetterApiController extends Controller
             $uploaded->getClientOriginalExtension(),
         );
 
-        $imported = 0;
-        foreach ($parsed['rows'] as $row) {
-            $letter = IncomingLetter::query()->create([
-                'agenda_number' => $numberingService->generateIncomingAgendaNumber(),
-                'letter_number' => $row['letter_number'] ?: null,
-                'letter_date' => $row['letter_date'],
-                'received_date' => $row['received_date'],
-                'sender' => $row['sender'],
-                'subject' => $row['subject'],
-                'urgency' => $row['urgency'],
-                'status' => IncomingLetterStatus::Final,
-                'extraction_status' => ExtractionStatus::Skipped,
-                'verified_by' => $user->id,
-                'verified_at' => now(),
-                'created_by' => $user->id,
-            ]);
+        // Semua baris dalam satu transaksi: bila satu baris gagal disimpan,
+        // tidak ada data setengah jadi. Nomor agenda tiap baris memakai
+        // withUniqueNumber agar aman bila ada yang menyimpan bersamaan.
+        $letterIds = DB::transaction(function () use ($parsed, $numberingService, $user): array {
+            $ids = [];
+            foreach ($parsed['rows'] as $row) {
+                $ids[] = $numberingService->withUniqueNumber(fn (): IncomingLetter => IncomingLetter::query()->create([
+                    'agenda_number' => $numberingService->generateIncomingAgendaNumber(),
+                    'letter_number' => $row['letter_number'] ?: null,
+                    'letter_date' => $row['letter_date'],
+                    'received_date' => $row['received_date'],
+                    'sender' => $row['sender'],
+                    'subject' => $row['subject'],
+                    'urgency' => $row['urgency'],
+                    'status' => IncomingLetterStatus::Final,
+                    'extraction_status' => ExtractionStatus::Skipped,
+                    'verified_by' => $user->id,
+                    'verified_at' => now(),
+                    'created_by' => $user->id,
+                ]), 'file')->id;
+            }
 
-            IndexDocumentJob::dispatch('incoming_letter', $letter->id);
-            $imported++;
+            return $ids;
+        });
+
+        foreach ($letterIds as $letterId) {
+            IndexDocumentJob::dispatch('incoming_letter', $letterId);
         }
+        $imported = count($letterIds);
 
         $activityLogger->log(
             action: 'import',

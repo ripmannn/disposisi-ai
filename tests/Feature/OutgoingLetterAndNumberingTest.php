@@ -4,6 +4,7 @@ use App\Models\Classification;
 use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\LetterLevel;
+use App\Models\LetterNumberSequence;
 use App\Models\ManuscriptType;
 use App\Models\OutgoingLetter;
 use App\Models\User;
@@ -137,4 +138,32 @@ test('nomor agenda saran yang tidak diubah tetap tersimpan berurutan', function 
     ])->assertRedirect()->assertSessionHasNoErrors();
 
     expect(IncomingLetter::query()->where('agenda_number', $suggested)->exists())->toBeTrue();
+});
+
+test('nomor surat keluar tidak terpakai bila penyimpanan surat gagal', function () {
+    $admin = User::factory()->withRole('sekretaris')->create();
+    $classification = Classification::query()->firstOrFail();
+    $payload = [
+        'manuscript_type_id' => ManuscriptType::query()->firstOrFail()->id,
+        'letter_level_id' => LetterLevel::query()->firstOrFail()->id,
+        'classification_id' => $classification->id,
+        'letter_date' => '2026-11-25',
+        'recipient' => 'Kepala Biro Umum',
+        'subject' => 'Surat Gagal',
+    ];
+
+    OutgoingLetter::creating(function (OutgoingLetter $letter): void {
+        if ($letter->subject === 'Surat Gagal') {
+            throw new RuntimeException('Simulasi gagal simpan');
+        }
+    });
+
+    $this->withoutExceptionHandling();
+    expect(fn () => $this->actingAs($admin)->post('/outgoing-letters', $payload))->toThrow(RuntimeException::class);
+
+    $lastNumber = LetterNumberSequence::query()
+        ->where('classification_id', $classification->id)
+        ->where('year', 2026)
+        ->value('last_number');
+    expect($lastNumber ?? 0)->toBe(0);
 });

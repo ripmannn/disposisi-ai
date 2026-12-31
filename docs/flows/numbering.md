@@ -62,6 +62,6 @@ Placeholder yang tersedia: `{level_code}`, `{sequence}` (3 digit), `{manuscript_
 
 ### Catatan
 
-`OutgoingLetterController::store` saat ini mengalokasikan nomor lalu membuat
-record di luar satu transaksi; bila pembuatan record gagal, nomor bisa "bolong".
-Membungkus keduanya dalam satu transaksi ada di [roadmap](../roadmap.md).
+`OutgoingLetterController::store` mengalokasikan nomor dan membuat record dalam
+**satu transaksi**: bila pembuatan record gagal, urutan nomor ikut dibatalkan
+(tidak "bolong") dan berkas lampiran yang sudah terunggah dihapus.

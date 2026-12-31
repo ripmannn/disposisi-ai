@@ -278,3 +278,24 @@ test('incoming letters can be filtered to those awaiting disposition', function 
             ->where('letters.data.0.dispositions_count', 0)
         );
 });
+
+test('impor surat masuk dibatalkan seluruhnya bila satu baris gagal disimpan', function () {
+    $admin = User::factory()->withRole('sekretaris')->create();
+    $csvContent = "nomor_surat,tanggal_surat,tanggal_terima,asal_surat,perihal,urgensi\n"
+        ."B-201/SET/11/2026,2026-11-10,2026-11-11,BPS Provinsi,Baris Satu,Biasa\n"
+        ."B-202/SET/11/2026,2026-11-10,2026-11-11,BPS Provinsi,Baris Gagal,Biasa\n";
+
+    // Simulasikan kegagalan database pada baris kedua.
+    IncomingLetter::creating(function (IncomingLetter $letter): void {
+        if ($letter->subject === 'Baris Gagal') {
+            throw new RuntimeException('Simulasi gagal simpan');
+        }
+    });
+
+    $this->withoutExceptionHandling();
+    expect(fn () => $this->actingAs($admin)->postJson('/api/incoming-letters/import', [
+        'file' => UploadedFile::fake()->createWithContent('import.csv', $csvContent),
+    ]))->toThrow(RuntimeException::class);
+
+    expect(IncomingLetter::query()->whereIn('letter_number', ['B-201/SET/11/2026', 'B-202/SET/11/2026'])->count())->toBe(0);
+});

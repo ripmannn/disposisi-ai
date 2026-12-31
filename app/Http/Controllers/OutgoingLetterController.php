@@ -16,11 +16,13 @@ use App\Services\NumberingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class OutgoingLetterController extends Controller
 {
@@ -94,13 +96,6 @@ class OutgoingLetterController extends Controller
         $classification = Classification::query()->findOrFail((int) $validated['classification_id']);
         $letterDate = CarbonImmutable::parse($validated['letter_date']);
 
-        $letterNumber = $numberingService->allocateOutgoingNumber(
-            $manuscriptType,
-            $letterLevel,
-            $classification,
-            $letterDate,
-        );
-
         $filePath = null;
         $fileName = null;
         if ($request->hasFile('file')) {
@@ -110,19 +105,39 @@ class OutgoingLetterController extends Controller
             $fileName = $uploaded->getClientOriginalName();
         }
 
-        $letter = OutgoingLetter::query()->create([
-            'letter_number' => $letterNumber,
-            'manuscript_type_id' => $manuscriptType->id,
-            'letter_level_id' => $letterLevel->id,
-            'classification_id' => $classification->id,
-            'letter_date' => $letterDate->toDateString(),
-            'recipient' => $validated['recipient'],
-            'subject' => $validated['subject'],
-            'notes' => $validated['notes'] ?? null,
-            'file_path' => $filePath,
-            'file_name' => $fileName,
-            'created_by' => $user->id,
-        ]);
+        // Alokasi nomor & pembuatan record dalam satu transaksi: bila
+        // penyimpanan gagal, urutan nomor ikut dibatalkan (tidak "bolong").
+        try {
+            $letter = DB::transaction(function () use ($numberingService, $manuscriptType, $letterLevel, $classification, $letterDate, $validated, $filePath, $fileName, $user): OutgoingLetter {
+                $letterNumber = $numberingService->allocateOutgoingNumber(
+                    $manuscriptType,
+                    $letterLevel,
+                    $classification,
+                    $letterDate,
+                );
+
+                return OutgoingLetter::query()->create([
+                    'letter_number' => $letterNumber,
+                    'manuscript_type_id' => $manuscriptType->id,
+                    'letter_level_id' => $letterLevel->id,
+                    'classification_id' => $classification->id,
+                    'letter_date' => $letterDate->toDateString(),
+                    'recipient' => $validated['recipient'],
+                    'subject' => $validated['subject'],
+                    'notes' => $validated['notes'] ?? null,
+                    'file_path' => $filePath,
+                    'file_name' => $fileName,
+                    'created_by' => $user->id,
+                ]);
+            });
+        } catch (Throwable $e) {
+            if ($filePath !== null) {
+                Storage::disk('local')->delete($filePath);
+            }
+
+            throw $e;
+        }
+        $letterNumber = $letter->letter_number;
 
         IndexDocumentJob::dispatch('outgoing_letter', $letter->id);
 

@@ -32,6 +32,10 @@ Catatan penting:
   penerima saat disposisi diteruskan; dipakai ringkasan per tim.
 - `incoming_letters.agenda_number` dan `dispositions.disposition_number` unik;
   nomor otomatis dihitung ulang bila bentrok (`NumberingService::withUniqueNumber`).
+- `system_settings` dibaca lewat `SystemSetting::getValue()` dari **cache**
+  (kunci `system_settings.all`); cache dibersihkan otomatis saat pengaturan
+  diubah. Bila mengubah tabel ini langsung lewat SQL, jalankan
+  `php artisan cache:clear`.
 - `letter_number_sequences` menyimpan urutan nomor surat keluar per
   klasifikasi + tahun; diakses dengan `lockForUpdate` agar bebas duplikat.
 - `senders` adalah master **pengirim** (singkatan divisi + nama divisi);

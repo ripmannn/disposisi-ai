@@ -88,7 +88,9 @@ unggah ─▶ draft(pending) ─▶ processing ─┬─▶ success  ─▶ [ver
 
 - `GET /api/incoming-letters/export` → XLSX (butuh `incoming_letters.import_export`).
 - `POST /api/incoming-letters/import` → XLSX/CSV; setiap baris jadi surat **final**
-  dan diindeks. Baris yang tidak valid dicatat di `errors`.
+  dan diindeks. Baris yang tidak valid dicatat di `errors`. Baris yang valid
+  disimpan dalam **satu transaksi**: bila satu baris gagal disimpan, seluruh
+  impor dibatalkan (tidak ada data setengah jadi).
 
 ## Hapus
 
